@@ -44,6 +44,32 @@ extends Node
 @export var bactericide_button: Button
 @export var protectant_button: Button
 @export var enhancer_button: Button
+
+@export_group("Vignette")
+## Screen-edge opacity. Zero disables the effect; preview by running the scene.
+@export_range(0.0, 1.0, 0.01) var vignette_strength: float = 0.35:
+	set(value):
+		vignette_strength = value
+		_update_vignette()
+## Size of the clear center in normalized viewport coordinates.
+@export_range(0.0, 1.5, 0.01) var vignette_radius: float = 0.55:
+	set(value):
+		vignette_radius = value
+		_update_vignette()
+@export_range(0.01, 1.0, 0.01) var vignette_softness: float = 0.65:
+	set(value):
+		vignette_softness = value
+		_update_vignette()
+@export var vignette_tint: Color = Color.BLACK:
+	set(value):
+		vignette_tint = value
+		_update_vignette()
+@export var vignette_center: Vector2 = Vector2(0.5, 0.5):
+	set(value):
+		vignette_center = value
+		_update_vignette()
+@export_group("")
+var _vignette: CanvasLayer
 enum ToolMode { INSPECT, PLANT, TOOL_REMOVE, TOOL_TRANSFER, TOOL_HARVEST, TOOL_WATER, TOOL_FERTILIZE, TOOL_WATER_BUCKET, TOOL_FUNGICIDE, TOOL_BACTERICIDE, TOOL_PROTECTANT, TOOL_ENHANCER, TOOL_FENCE, TOOL_HOE }
 var _tool_mode: ToolMode = ToolMode.INSPECT
 var _transfer_source: Vector2i = Vector2i(-1, -1)
@@ -63,6 +89,9 @@ var _score_label: Label
 
 
 func _ready() -> void:
+	_vignette = preload("res://src/presentation/world/vignette_overlay.gd").new()
+	add_child(_vignette)
+	_update_vignette()
 	var errors: PackedStringArray = _validate_references()
 	if not errors.is_empty():
 		_show_failure("\n".join(errors))
@@ -97,6 +126,11 @@ func _ready() -> void:
 	# All listeners are connected before Logic emits its initialization signal.
 	if not farming_controller.initialize_field():
 		_show_failure(farming_controller.last_error)
+
+
+func _update_vignette() -> void:
+	if is_instance_valid(_vignette):
+		_vignette.configure(vignette_strength, vignette_radius, vignette_softness, vignette_tint, vignette_center)
 
 
 func _connect_once(source: Signal, callback: Callable) -> void:

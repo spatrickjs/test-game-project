@@ -12,6 +12,8 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 logs = root / ".godot"
 tests = [
+    "tests/presentation/tree_sway_test.gd",
+    "tests/presentation/vignette_test.gd",
     "tests/presentation/tile_inspector_popup_test.gd",
     "tests/presentation/button_feedback_test.gd",
     "tests/presentation/infection_alert_test.gd",
@@ -67,6 +69,7 @@ for test in tests:
                "--script", "res://" + test, "--log-file", str(logs / (Path(test).stem + ".log"))]
     environment = os.environ.copy()
     environment.pop("GODOT_EDITOR_TEST", None)
+    environment.pop("GODOT_TREE_SWAY_SETUP", None)
     environment.pop("GODOT_PLAYTEST_SETUP", None)
     environment.pop("GODOT_CROP_VISUAL_SETUP", None)
     environment.pop("GODOT_FIELD_TOOLS_SETUP", None)

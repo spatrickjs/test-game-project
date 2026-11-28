@@ -3,6 +3,9 @@ extends EditorPlugin
 
 
 func _enter_tree() -> void:
+	if OS.get_environment("GODOT_TREE_SWAY_SETUP") == "1":
+		_run_tree_sway_setup.call_deferred()
+		return
 	if OS.get_environment("GODOT_DRAFT_DISEASE_PLAYTEST_SETUP") == "1":
 		_run_draft_disease_playtest_setup.call_deferred()
 		return
@@ -38,6 +41,13 @@ func _enter_tree() -> void:
 		return
 	if OS.get_environment("GODOT_EDITOR_TEST") in ["tile_inspector_builder", "terrain_preview"]:
 		_run_test.call_deferred()
+
+
+func _run_tree_sway_setup() -> void:
+	var setup: EditorScript = (load("res://tools/setup_tree_sway.gd") as Script).new() as EditorScript
+	var result: int = await setup.run_setup()
+	setup = null
+	get_tree().quit(result)
 
 
 func _run_test() -> void:

@@ -24,6 +24,8 @@ Verified by static inspection of [spatrickjs/test-game-project](https://github.c
 | Runtime data | `src/data/state/field_grid_state.gd`, `field_cell_state.gd`, `field_action.gd`; resource classes in `src/data/resources/`, catalogs in `src/data/databases/`. |
 | Disease introductions | `src/logic/environment/disease_activation_controller.gd`; `disease_activation_policy.gd` defaults: turn 3, chance 0.25, cooldown 3, limit 2, seed 2026. Saved policy allows all nine catalog IDs. |
 | World/UI wiring | `src/presentation/world/field_prototype_presenter.gd`; `field_world_view.gd`, `farmer_agent.gd`, and `src/presentation/ui/inspectors/tile_inspector_view.gd`. |
+| Vignette | `FieldPrototypePresenter` Inspector > Vignette: strength (0 disables), radius, softness, tint, center. Creates `vignette_overlay.gd` at runtime on canvas layer 0 below HUD; preview by running the scene. Shader: `src/presentation/world/vignette.gdshader`. |
+| Tree motion comparison | `World/Trees` uses `tree_sway.gd`: Inspector > Tree Motion offers Sway (default), Original Frames, Still, strength/speed/anchor. Runtime atlas copies isolate trees from shared scenery; original textures remain shared. Run to preview, or use Remote Inspector for live comparison. |
 | Menu/settings | `src/presentation/menu/main_menu_presenter.gd`; `src/logic/menu/` controllers. SettingsController persists working settings to `user://settings.cfg` and supports save/revert/dirty state. |
 | Save gap | `SaveGameController` detects `user://savegame.dat` and reads metadata only. MainMenuPresenter routes New Game and Continue to the same `_start_game()`; restoration is not implemented there. |
 

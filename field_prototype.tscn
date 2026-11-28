@@ -15,10 +15,11 @@
 [ext_resource type="Resource" uid="uid://cp5eu6rwmxfxc" path="res://src/presentation/world/fence_visual.tres" id="11_11m5t"]
 [ext_resource type="Script" uid="uid://dphgo78jfmxeh" path="res://src/presentation/ui/inspectors/tile_inspector_view.gd" id="12_56fpe"]
 [ext_resource type="TileSet" uid="uid://bh0d55kljfsfl" path="res://assets/art/tilesets/terrain/resource/tile_set.tres" id="13_aotfg"]
-[ext_resource type="Texture2D" uid="uid://dnfltekubkekq" path="res://assets/art/tilesets/tree/Isometric Assets 5.png" id="14_aotfg"]
+[ext_resource type="Script" path="res://src/presentation/world/foliage_sway.gd" id="13_o1eil"]
 [ext_resource type="Texture2D" uid="uid://bg1dp5fsf3rn2" path="res://assets/art/tilesets/tree/sprite_sheettree.png" id="15_7a55d"]
 [ext_resource type="Texture2D" uid="uid://cpygagx0xslap" path="res://assets/art/tilesets/tree/sprite_sheettree2.png" id="16_0n7ni"]
 [ext_resource type="Texture2D" uid="uid://dblvnis68hd22" path="res://assets/art/tilesets/tree/sprite_sheettree3.png" id="17_0xwph"]
+[ext_resource type="Script" uid="uid://cpbkj57tukql6" path="res://src/presentation/world/tree_sway.gd" id="18_ga15o"]
 [ext_resource type="Texture2D" uid="uid://dd5g50odryvvs" path="res://assets/art/tilesets/crops/rice/healthy/rice_stage_0.png" id="22_o1eil"]
 [ext_resource type="Texture2D" uid="uid://c4a4epqnfv8gd" path="res://assets/art/tilesets/crops/rice/healthy/rice_stage_1.png" id="23_rtnsn"]
 [ext_resource type="Texture2D" uid="uid://datd4nhylg86u" path="res://assets/art/tilesets/crops/sugarcane/healthy/sugarcane_stage_2.png" id="24_myts5"]
@@ -33,7 +34,6 @@
 [ext_resource type="Script" uid="uid://bh07j7g2ueac1" path="res://src/presentation/world/field_selection_overlay.gd" id="28_3wfy2"]
 [ext_resource type="Script" uid="uid://c0xjvj7idv2fq" path="res://src/logic/farming/soil_tool_controller.gd" id="28_gxe8k"]
 [ext_resource type="Texture2D" uid="uid://bgac2sq2gpt5f" path="res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_2.png" id="28_xcv2r"]
-[ext_resource type="Script" uid="uid://q2tph6b4xeio" path="res://src/presentation/world/crop_shadow_overlay.gd" id="29_3wfy2"]
 [ext_resource type="Texture2D" uid="uid://ckgm574hsptat" path="res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_3.png" id="29_b0pje"]
 [ext_resource type="Script" uid="uid://ma86048skmrv" path="res://src/presentation/ui/pause_menu_view.gd" id="29_pause"]
 [ext_resource type="Texture2D" uid="uid://htpjbr58ei5u" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_0.png" id="30_8xqhb"]
@@ -103,7 +103,6 @@ script = ExtResource("8_yhesb")
 metadata/_custom_type_script = "uid://ddq1k2v5ci1j1"
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_og163"]
-load_path = "res://.godot/imported/dry_soil.png.png-1a6462df813c7b924cf0c9552dd5120a.ctex"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_k753q"]
 resource_name = "dry_soil"
@@ -113,7 +112,6 @@ texture_region_size = Vector2i(512, 478)
 0:0/0/texture_origin = Vector2i(4, -14)
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_q6xei"]
-load_path = "res://.godot/imported/grass.png.png-b7a38354c4577d6470e0b8cbdcc01659.ctex"
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_34q4o"]
 resource_name = "grass"
@@ -144,50 +142,37 @@ texture_region_size = Vector2i(875, 875)
 texture = ExtResource("15_7a55d")
 texture_region_size = Vector2i(571, 853)
 0:0/animation_columns = 4
-0:0/animation_speed = 7.0
+0:0/animation_speed = 8.0
 0:0/animation_frame_0/duration = 1.0
 0:0/animation_frame_1/duration = 1.0
 0:0/animation_frame_2/duration = 1.0
 0:0/animation_frame_3/duration = 1.0
 0:0/0 = 0
-0:0/0/texture_origin = Vector2i(-32, 310)
+0:0/0/texture_origin = Vector2i(-40, 346)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ch6sd"]
 texture = ExtResource("16_0n7ni")
 texture_region_size = Vector2i(571, 853)
 0:0/animation_columns = 4
-0:0/animation_speed = 7.0
-0:0/animation_mode = 1
+0:0/animation_speed = 8.0
 0:0/animation_frame_0/duration = 1.0
 0:0/animation_frame_1/duration = 1.0
 0:0/animation_frame_2/duration = 1.0
 0:0/animation_frame_3/duration = 1.0
 0:0/0 = 0
-0:0/0/texture_origin = Vector2i(29, 315)
+0:0/0/texture_origin = Vector2i(63, 341)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_pj3s3"]
 texture = ExtResource("17_0xwph")
 texture_region_size = Vector2i(571, 853)
 0:0/animation_columns = 4
-0:0/animation_speed = 7.0
-0:0/animation_mode = 1
+0:0/animation_speed = 8.0
 0:0/animation_frame_0/duration = 1.0
 0:0/animation_frame_1/duration = 1.0
 0:0/animation_frame_2/duration = 1.0
 0:0/animation_frame_3/duration = 1.0
 0:0/0 = 0
-0:0/0/texture_origin = Vector2i(24, 322)
-
-[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_aotfg"]
-polygon = PackedVector2Array(-105, -544.5, -38, -699.5, -2, -713.5, 216, -683.5, 268, -522.5, 35, 19.5, 2, 33.5, -29, 24.5)
-
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0n7ni"]
-resource_name = "tree"
-texture = ExtResource("14_aotfg")
-texture_region_size = Vector2i(572, 853)
-2:2/0 = 0
-2:2/0/texture_origin = Vector2i(-50, 352)
-2:2/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_aotfg")
+0:0/0/texture_origin = Vector2i(24, 349)
 
 [sub_resource type="TileSet" id="TileSet_cmj2x"]
 tile_shape = 1
@@ -198,7 +183,6 @@ sources/2 = SubResource("TileSetAtlasSource_es10w")
 sources/1 = SubResource("TileSetAtlasSource_34q4o")
 sources/0 = SubResource("TileSetAtlasSource_k753q")
 sources/3 = SubResource("TileSetAtlasSource_fe2in")
-sources/7 = SubResource("TileSetAtlasSource_0n7ni")
 sources/4 = SubResource("TileSetAtlasSource_0xwph")
 sources/5 = SubResource("TileSetAtlasSource_ch6sd")
 sources/6 = SubResource("TileSetAtlasSource_pj3s3")
@@ -1234,19 +1218,6 @@ sources/45 = SubResource("TileSetAtlasSource_fwll2")
 sources/46 = SubResource("TileSetAtlasSource_4xsk4")
 sources/47 = SubResource("TileSetAtlasSource_iygra")
 
-[sub_resource type="Gradient" id="Gradient_aotfg"]
-interpolation_mode = 2
-offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
-colors = PackedColorArray(1, 1, 1, 1, 0.8, 0.8, 0.8, 1, 0.28, 0.28, 0.28, 1, 0, 0, 0, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_ia13u"]
-gradient = SubResource("Gradient_aotfg")
-width = 512
-height = 512
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
 [node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
@@ -1275,6 +1246,7 @@ pause_menu = NodePath("PauseLayer/PauseMenu")
 soil_tool_controller = NodePath("SoilToolController")
 water_bucket_button = NodePath("HUD/FieldToolArc/WaterBucketButton")
 game_state_manager = NodePath("GameStateManager")
+vignette_strength = 0.25
 
 [node name="FarmingController" type="Node" parent="." unique_id=889834426]
 script = ExtResource("2_jfjlv")
@@ -1293,7 +1265,7 @@ disease_activation_controller = NodePath("../DiseaseActivationController")
 game_state_manager = NodePath("../GameStateManager")
 disease_database = ExtResource("8_qayry")
 
-[node name="World" type="Node2D" parent="." unique_id=369827757 node_paths=PackedStringArray("terrain_layer", "background_terrain_layer", "background_decorations", "crop_overlay", "crop_layer", "crop_shadows", "fence_layer", "camera", "farmer_agent", "selection_overlay", "grass_overlay_layer")]
+[node name="World" type="Node2D" parent="." unique_id=369827757 node_paths=PackedStringArray("terrain_layer", "background_terrain_layer", "background_decorations", "crop_overlay", "crop_layer", "fence_layer", "camera", "farmer_agent", "selection_overlay")]
 y_sort_enabled = true
 script = ExtResource("4_34f8n")
 terrain_layer = NodePath("Terrain")
@@ -1302,14 +1274,12 @@ background_decorations = NodePath("Foliage")
 visual_map = ExtResource("5_jfjlv")
 crop_overlay = NodePath("CropOverlay")
 crop_layer = NodePath("Crops")
-crop_shadows = NodePath("CropShadows")
 fence_layer = NodePath("FenceLayer")
 fence_visual = ExtResource("11_11m5t")
 camera = NodePath("Camera2D")
 farmer_agent = NodePath("FarmerAgent")
 selection_overlay = NodePath("SelectionOverlay")
 camera_center_offset = Vector2(0, -260)
-grass_overlay_layer = NodePath("GrassOverlayLayer")
 animated_grass_source_id = 3
 
 [node name="BackgroundTerrain" type="TileMapLayer" parent="World" unique_id=30330249]
@@ -1334,9 +1304,10 @@ navigation_enabled = false
 editor_description = "DESIGN HERE: scenery tiles and child sprites/scenes such as trees, roads and foliage."
 z_index = 2
 y_sort_enabled = true
-tile_map_data = PackedByteArray("AAD7/wIABAAAAAAAAAD7/wQABQAAAAAAAAABAP7/BQAAAAAAAAADAP7/BQAAAAAAAAD+////AwAAAAAAAAD7/wEABwAAAAAAAAD+/wUAAwAAAAAAAAD+/wkAAwAAAAAAAAAGAAoAAwAAAAAAAAAFAAoAAwAAAAAAAAAFAAsAAwAAAAAAAAAKAP//AwAAAAAAAAAKAP7/AwAAAAAAAAABAP//CQAEAAQAAAACAP//CQAEAAQAAAADAP//CQAEAAQAAAAEAP//CQAEAAQAAAAFAP//CQAEAAQAAAAGAP//CQAEAAQAAAAHAP//CQAEAAQAAAAJAP//AwAAAAAAAAAIAP//CQAEAAQAAAAJAAAACQAFAAQAAAAJAAEACQAFAAQAAAAJAAIACQAFAAQAAAAJAAMACQAFAAQAAAAJAAQACQAFAAQAAAAJAAYACQAFAAQAAAAJAAUACQAFAAQAAAAJAAcACQAFAAQAAAAJAAgACQAFAAQAAAAJAAkABQAAAAAAAAAIAAkACQAEAAQAAAAHAAkACQAEAAQAAAAGAAkACQAEAAQAAAAFAAkACQAEAAQAAAAEAAkACQAEAAQAAAADAAkACQAEAAQAAAACAAkACQAEAAQAAAABAAkACQAEAAQAAAAAAAkACQAEAAQAAAD//wkABQAAAAAAAAD/////BAAAAAAAAAAAAP//CQAEAAQAAAD+/wQABAAAAAAAAAAEAAoABAAAAAAAAAAEAAsABQAAAAAAAAACAP7/BAAAAAAAAAAJAP7/BQAAAAAAAAAJAAoABAAAAAAAAAD7/woABAAAAAAAAAD8/woAAwAAAAAAAAD7/wsABQAAAAAAAAD8/wwABQAAAAAAAAD9/wMABQAAAAAAAAD8/wIADAAAAAAAAAD8/wgABQAAAAAAAAD9/wkABQAAAAAAAAAEAP7/BAAAAAAAAAD+/wAABAAAAAAAAAD//woABAAAAAAAAAD+/woABAAAAAAAAAD9/woABAAAAAAAAAADAAsABAAAAAAAAAACAAsABQAAAAAAAAADAA0ABQAAAAAAAAACAA0ABQAAAAAAAAABAP3/BAAAAAAAAAAGAP3/BAAAAAAAAAAGAPz/BAAAAAAAAAAIAP3/BAAAAAAAAAAIAP7/BAAAAAAAAAAFAPz/AwAAAAAAAAAFAP3/AwAAAAAAAAAHAP3/AwAAAAAAAAACAPz/AwAAAAAAAAD6//7/BAAAAAAAAAD6////BQAAAAAAAAD5//7/BQAAAAAAAAD7/wMADQAAAAAAAAALAP//BQAAAAAAAAALAAgABQAAAAAAAAAIAPr/BQAAAAAAAAADAPj/BQAAAAAAAAAKAPv/BQAAAAAAAAAEABAABQAAAAAAAAAGAA0ABAAAAAAAAAAJAAwABAAAAAAAAAABABAAAwAAAAAAAAAEAA8AAwAAAAAAAAAIAA4AAwAAAAAAAAAJAA4AAwAAAAAAAAAHAAsAAwAAAAAAAAA=")
+tile_map_data = PackedByteArray("AAD7/wIABAAAAAAAAAD7/wQABQAAAAAAAAABAP7/BQAAAAAAAAADAP7/BQAAAAAAAAD+////AwAAAAAAAAD7/wEABwAAAAAAAAD+/wUAAwAAAAAAAAD+/wkAAwAAAAAAAAAGAAoAAwAAAAAAAAAFAAoAAwAAAAAAAAAFAAsAAwAAAAAAAAAKAP//AwAAAAAAAAAKAP7/AwAAAAAAAAABAP//CQAEAAQAAAACAP//CQAEAAQAAAADAP//CQAEAAQAAAAEAP//CQAEAAQAAAAFAP//CQAEAAQAAAAGAP//CQAEAAQAAAAHAP//CQAEAAQAAAAJAP//AwAAAAAAAAAIAP//CQAEAAQAAAAJAAAACQAFAAQAAAAJAAEACQAFAAQAAAAJAAIACQAFAAQAAAAJAAMACQAFAAQAAAAJAAQACQAFAAQAAAAJAAYACQAFAAQAAAAJAAUACQAFAAQAAAAJAAcACQAFAAQAAAAJAAgACQAFAAQAAAAJAAkABQAAAAAAAAAIAAkACQAEAAQAAAAHAAkACQAEAAQAAAAGAAkACQAEAAQAAAAFAAkACQAEAAQAAAAEAAkACQAEAAQAAAADAAkACQAEAAQAAAACAAkACQAEAAQAAAABAAkACQAEAAQAAAAAAAkACQAEAAQAAAD//wkABQAAAAAAAAD/////BAAAAAAAAAAAAP//CQAEAAQAAAD+/wQABAAAAAAAAAAEAAoABAAAAAAAAAAEAAsABQAAAAAAAAACAP7/BAAAAAAAAAAJAP7/BQAAAAAAAAAJAAoABAAAAAAAAAD7/woABAAAAAAAAAD8/woAAwAAAAAAAAD7/wsABQAAAAAAAAD8/wwABQAAAAAAAAD9/wMABQAAAAAAAAD8/wIADAAAAAAAAAD8/wgABQAAAAAAAAD9/wkABQAAAAAAAAAEAP7/BAAAAAAAAAD+/wAABAAAAAAAAAD//woABAAAAAAAAAD+/woABAAAAAAAAAD9/woABAAAAAAAAAADAAsABAAAAAAAAAACAAsABQAAAAAAAAADAA0ABQAAAAAAAAACAA0ABQAAAAAAAAABAP3/BAAAAAAAAAAGAP3/BAAAAAAAAAAGAPz/BAAAAAAAAAAIAP3/BAAAAAAAAAAIAP7/BAAAAAAAAAAFAPz/AwAAAAAAAAAFAP3/AwAAAAAAAAACAPz/AwAAAAAAAAD6//7/BAAAAAAAAAD6////BQAAAAAAAAD5//7/BQAAAAAAAAD7/wMADQAAAAAAAAALAP//BQAAAAAAAAALAAgABQAAAAAAAAAIAPr/BQAAAAAAAAADAPj/BQAAAAAAAAAKAPv/BQAAAAAAAAAEABAABQAAAAAAAAAGAA0ABAAAAAAAAAAJAAwABAAAAAAAAAABABAAAwAAAAAAAAAEAA8AAwAAAAAAAAAIAA4AAwAAAAAAAAAJAA4AAwAAAAAAAAAHAAsAAwAAAAAAAAA=")
 tile_set = ExtResource("13_aotfg")
 navigation_enabled = false
+script = ExtResource("13_o1eil")
 
 [node name="Trees" type="TileMapLayer" parent="World" unique_id=707212342]
 editor_description = "DESIGN HERE: scenery tiles and child sprites/scenes such as trees, roads and foliage."
@@ -1346,6 +1317,7 @@ tile_map_data = PackedByteArray("AAD+//z/BgAAAAAAAAD///3/BgAAAAAAAAD9////BgAAAAA
 tile_set = SubResource("TileSet_cmj2x")
 collision_enabled = false
 navigation_enabled = false
+script = ExtResource("18_ga15o")
 
 [node name="TerrainPreview" type="Node2D" parent="World" unique_id=405278774 node_paths=PackedStringArray("field_configuration", "world_view")]
 editor_description = "EDITOR GUIDE: previews the 9x9 playable area. Do not paint here; generated preview is not saved."
@@ -1358,13 +1330,6 @@ world_view = NodePath("..")
 
 [node name="Terrain" type="TileMapLayer" parent="World" unique_id=103210629]
 editor_description = "RUNTIME: playable terrain generated by FarmingController. Manual tiles here are overwritten."
-tile_set = ExtResource("13_aotfg")
-
-[node name="GrassOverlayLayer" type="TileMapLayer" parent="World" unique_id=244161567]
-editor_description = "RUNTIME: animated grass tufts on playable grass cells; cleared when plots are dug."
-visible = false
-z_index = 2
-y_sort_enabled = true
 tile_set = ExtResource("13_aotfg")
 
 [node name="SelectionOverlay" type="Node2D" parent="World" unique_id=1356376111 node_paths=PackedStringArray("terrain_layer")]
@@ -1395,41 +1360,6 @@ editor_description = "RUNTIME: placeholder farmer that walks to queued tasks."
 z_index = 2
 script = ExtResource("27_bct15")
 
-[node name="CropShadows" type="Node2D" parent="World" unique_id=1294482079 node_paths=PackedStringArray("terrain_layer")]
-editor_description = "RUNTIME: procedural shadows beneath occupied plots."
-z_index = 1
-scale = Vector2(1.3, 1.3)
-script = ExtResource("29_3wfy2")
-terrain_layer = NodePath("../Terrain")
-
-[node name="Lighting" type="Node2D" parent="World" unique_id=832886728]
-editor_description = "Warm daylight inspired by the golden tropical reference. Ambient controls the green shade, Sunlight the golden highlights, and SoftLight the warm local glow."
-visible = false
-
-[node name="Ambient" type="CanvasModulate" parent="World/Lighting" unique_id=750346854]
-position = Vector2(1362, -728)
-color = Color(0.8, 0.82, 0.69, 1)
-
-[node name="Sunlight" type="DirectionalLight2D" parent="World/Lighting" unique_id=838271170]
-position = Vector2(-312, -239)
-color = Color(1, 0.91, 0.69, 1)
-energy = 0.2
-max_distance = 7769.0
-
-[node name="SoftLight" type="PointLight2D" parent="World/Lighting" unique_id=883445928]
-editor_description = "Soft scenery shadows: PCF5. Adjust Shadow Filter Smooth and Color alpha. Occluder mask uses layer 2."
-texture_filter = 2
-position = Vector2(-693, -997)
-color = Color(1, 0.85, 0.53, 1)
-energy = 0.2
-shadow_enabled = true
-shadow_color = Color(0.12, 0.18, 0.1, 0.48)
-shadow_filter = 1
-shadow_filter_smooth = 2.0
-shadow_item_cull_mask = 2
-texture = SubResource("GradientTexture2D_ia13u")
-texture_scale = 6.62
-
 [node name="FenceLayer" type="TileMapLayer" parent="World" unique_id=725239561]
 z_index = 2
 y_sort_enabled = true
@@ -1442,6 +1372,7 @@ navigation_enabled = false
 [node name="Panel" type="PanelContainer" parent="HUD" unique_id=423698777]
 offset_right = 454.0
 offset_bottom = 184.0
+scale = Vector2(0.7435296, 0.8399997)
 mouse_force_pass_scroll_events = false
 
 [node name="Margin" type="MarginContainer" parent="HUD/Panel" unique_id=1575669002]
@@ -1753,10 +1684,10 @@ mouse_filter = 2
 
 [node name="NextTurnButton" type="Button" parent="HUD/FieldToolArc" unique_id=1080894110]
 layout_mode = 0
-offset_left = -136.0
-offset_top = -171.0
-offset_right = -56.0
-offset_bottom = -91.0
+offset_left = -143.99998
+offset_top = -164.99997
+offset_right = -63.999985
+offset_bottom = -84.99997
 scale = Vector2(2.075, 2.075)
 mouse_force_pass_scroll_events = false
 theme_override_constants/icon_max_width = 72
@@ -2037,10 +1968,10 @@ farming_controller = NodePath("../FarmingController")
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -104.0
-offset_top = 24.0
-offset_right = -24.0
-offset_bottom = 104.0
+offset_left = -81.0
+offset_top = 1.0
+offset_right = -1.0
+offset_bottom = 81.0
 grow_horizontal = 0
 mouse_force_pass_scroll_events = false
 icon = ExtResource("76_xq5lu")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kd7810t1c5p5"
-path="res://.godot/imported/grass1.png.png-6d37331aa7fdb791eebd6c3960e5c75a.ctex"
+uid="uid://seqpqc217qn6"
+path="res://.godot/imported/end_turn_button3.png-a4c8c889bce0e1534cacb2502093ce1d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/tilesets/terrain/grass1.png.png"
-dest_files=["res://.godot/imported/grass1.png.png-6d37331aa7fdb791eebd6c3960e5c75a.ctex"]
+source_file="res://assets/art/buttons/end_turn_button3.png"
+dest_files=["res://.godot/imported/end_turn_button3.png-a4c8c889bce0e1534cacb2502093ce1d.ctex"]
 
 [params]
 
