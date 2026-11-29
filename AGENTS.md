@@ -5,6 +5,7 @@ Turn-based isometric crop-disease education prototype for Android, with PC devel
 ## Load context on demand
 
 - Before implementation: read [.agents/spec-driven-workflow.md](.agents/spec-driven-workflow.md).
+- When preparing a GitHub issue or local ticket, read [.agents/issue-creation.md](.agents/issue-creation.md).
 - For code, scene, or resource changes: read [.agents/architecture.md](.agents/architecture.md).
 - When planning verification, changing tests, or finishing implementation: read [.agents/testing-guidelines.md](.agents/testing-guidelines.md).
 - For entry points, reusable modules, and known documentation drift: consult [repo-findings.md](repo-findings.md); read only relevant sections.
