@@ -419,10 +419,10 @@ offset_top = 550.0
 offset_right = 900.0
 offset_bottom = 590.0
 
-[node name="LoadingLayer" type="CanvasLayer" parent="."]
+[node name="LoadingLayer" type="CanvasLayer" parent="." unique_id=1034746484]
 layer = 10
 
-[node name="LoadingScreen" type="ColorRect" parent="LoadingLayer"]
+[node name="LoadingScreen" type="ColorRect" parent="LoadingLayer" unique_id=1354430108]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -431,7 +431,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 1)
 
-[node name="GameTitle" type="TextureRect" parent="LoadingLayer/LoadingScreen"]
+[node name="GameTitle" type="TextureRect" parent="LoadingLayer/LoadingScreen" unique_id=1918108152]
 material = SubResource("ShaderMaterial_game_title")
 layout_mode = 1
 anchors_preset = 8
@@ -440,16 +440,19 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -310.0
-offset_top = -150.0
+offset_top = -181.0
 offset_right = 310.0
-offset_bottom = 150.0
+offset_bottom = 119.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("7_cypet")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Tip" type="Label" parent="LoadingLayer/LoadingScreen"]
+[node name="Tip" type="Label" parent="LoadingLayer/LoadingScreen" unique_id=744799484]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.2
 anchor_top = 0.5
 anchor_right = 0.8
@@ -462,8 +465,9 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Progress" type="ProgressBar" parent="LoadingLayer/LoadingScreen"]
+[node name="Progress" type="ProgressBar" parent="LoadingLayer/LoadingScreen" unique_id=2041246153]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.35
 anchor_top = 0.5
 anchor_right = 0.65

@@ -786,31 +786,55 @@ func _on_queued_harvest_completed(result: HarvestResult) -> void:
 	game_state_manager.record_harvest(result)
 
 
-func _create_overlays() -> void:
-	# --- Start screen overlay ---
+func _create_start_overlay() -> void:
 	_start_overlay = CanvasLayer.new()
 	_start_overlay.layer = 10
 	_start_overlay.visible = false
 	add_child(_start_overlay)
+
 	var start_bg := ColorRect.new()
 	start_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	start_bg.color = Color(0.0, 0.0, 0.0, 0.7)
+	start_bg.color = Color(0.05, 0.04, 0.02, 0.58)
 	start_bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	_start_overlay.add_child(start_bg)
+
 	var start_center := CenterContainer.new()
 	start_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_start_overlay.add_child(start_center)
+
+	var panel_style := StyleBoxTexture.new()
+	panel_style.texture = preload("res://assets/art/background/panel_gold.png")
+	panel_style.content_margin_left = 52.0
+	panel_style.content_margin_right = 52.0
+	panel_style.content_margin_top = 38.0
+	panel_style.content_margin_bottom = 38.0
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(680, 410)
+	panel.add_theme_stylebox_override("panel", panel_style)
+	start_center.add_child(panel)
+
 	var start_vbox := VBoxContainer.new()
-	start_vbox.custom_minimum_size = Vector2(420, 0)
-	start_vbox.add_theme_constant_override("separation", 16)
-	start_center.add_child(start_vbox)
-	var start_title := Label.new()
-	start_title.text = "Farming Simulator"
-	start_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	start_title.add_theme_font_size_override("font_size", 28)
+	start_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	start_vbox.add_theme_constant_override("separation", 14)
+	panel.add_child(start_vbox)
+
+	var heading_font := FontVariation.new()
+	heading_font.base_font = ThemeDB.fallback_font
+	heading_font.variation_embolden = 1.0
+	var start_title := _make_start_label("FARMING SIMULATOR", 36, Color("#432a16"))
+	start_title.add_theme_font_override("font", heading_font)
 	start_vbox.add_child(start_title)
-	var start_blurb := Label.new()
-	var start_blurb_text := "Plant crops, manage soil, and harvest before the turn limit.\nGoal: reach %d points in %d turns." % [game_state_manager.score_goal, game_state_manager.turn_limit]
+	start_vbox.add_child(_make_start_label(
+		"Plant crops, manage soil, and harvest before the turn limit.",
+		19, Color("#55422b")
+	))
+	var goal := _make_start_label(
+		"Reach %d points in %d turns." % [game_state_manager.score_goal, game_state_manager.turn_limit],
+		24, Color("#432a16")
+	)
+	goal.add_theme_font_override("font", heading_font)
+	start_vbox.add_child(goal)
+
 	if farming_controller != null and farming_controller.crop_database != null:
 		var values := PackedStringArray()
 		var crop_types: Array[SimulationEnums.CropType] = [SimulationEnums.CropType.SUGARCANE, SimulationEnums.CropType.CORN, SimulationEnums.CropType.RICE]
@@ -819,16 +843,39 @@ func _create_overlays() -> void:
 			if c != null:
 				values.append("%s: %d" % [c.display_name, c.base_score])
 		if not values.is_empty():
-			start_blurb_text += "\nPer harvest: " + " - ".join(values) + " (quality reduces score)."
-	start_blurb.text = start_blurb_text
-	start_blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	start_vbox.add_child(start_blurb)
+			start_vbox.add_child(_make_start_label(
+				"Points per harvest\n%s\nLower-quality harvests earn fewer points." % "  •  ".join(values),
+				17, Color("#55422b")
+			))
+
 	var start_button := Button.new()
-	start_button.text = "Start Game"
-	start_button.custom_minimum_size = Vector2(200, 48)
-	start_button.size_flags_horizontal = Control.SIZE_EXPAND
+	start_button.accessibility_name = "Start Game"
+	start_button.icon = preload("res://assets/art/buttons/start_game_button.png")
+	start_button.custom_minimum_size = Vector2(280, 88)
+	start_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	start_button.expand_icon = true
+	start_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	start_button.flat = true
+	var empty_style := StyleBoxEmpty.new()
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		start_button.add_theme_stylebox_override(state, empty_style)
+	start_button.add_theme_color_override("icon_pressed_color", Color(0.83, 0.79, 0.71))
 	_connect_once(start_button.pressed, _on_start_pressed)
 	start_vbox.add_child(start_button)
+
+
+func _make_start_label(content: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = content
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _create_overlays() -> void:
+	_create_start_overlay()
 	# --- End screen overlay ---
 	_end_overlay = CanvasLayer.new()
 	_end_overlay.layer = 10
