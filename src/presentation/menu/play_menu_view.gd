@@ -1,18 +1,19 @@
 class_name PlayMenuView
 extends Control
 ## Game selection panel shown from the Main Menu.
-## Exposes New Game and Continue buttons; emits new_game_pressed and
-## continue_pressed when the player selects them. The Continue button's
+## Exposes New Game, Continue, and Back buttons. The Continue button's
 ## disabled state is controlled externally by the presenter based on
 ## SaveGameController.has_saved_game(). Visibility is toggled by the
 ## presenter in response to NavigationController.screen_changed.
 
 signal new_game_pressed
 signal continue_pressed
+signal back_pressed
 
 @export_group("Structure")
 @export var new_game_button: Button
 @export var continue_button: Button
+@export var back_button: Button
 
 
 func _ready() -> void:
@@ -20,6 +21,8 @@ func _ready() -> void:
 		new_game_button.pressed.connect(_on_new_game_pressed)
 	if continue_button != null and not continue_button.pressed.is_connected(_on_continue_pressed):
 		continue_button.pressed.connect(_on_continue_pressed)
+	if back_button != null and not back_button.pressed.is_connected(_on_back_pressed):
+		back_button.pressed.connect(_on_back_pressed)
 
 
 func validate_configuration() -> PackedStringArray:
@@ -28,6 +31,8 @@ func validate_configuration() -> PackedStringArray:
 		errors.append("PlayMenuView: assign new_game_button.")
 	if continue_button == null:
 		errors.append("PlayMenuView: assign continue_button.")
+	if back_button == null:
+		errors.append("PlayMenuView: assign back_button.")
 	return errors
 
 
@@ -50,3 +55,7 @@ func _on_new_game_pressed() -> void:
 
 func _on_continue_pressed() -> void:
 	continue_pressed.emit()
+
+
+func _on_back_pressed() -> void:
+	back_pressed.emit()

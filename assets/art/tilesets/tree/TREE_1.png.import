@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8pt2vigh2e6y"
-path="res://.godot/imported/paddy_mud1.png.png-4fe6c024697bef48eb30a4e43c60a1ab.ctex"
+uid="uid://dfnri2al5mflv"
+path="res://.godot/imported/TREE_1.png-bd0874f38d16fb3f78b9a0bf748aca23.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/tilesets/terrain/paddy_mud1.png.png"
-dest_files=["res://.godot/imported/paddy_mud1.png.png-4fe6c024697bef48eb30a4e43c60a1ab.ctex"]
+source_file="res://assets/art/tilesets/tree/TREE_1.png"
+dest_files=["res://.godot/imported/TREE_1.png-bd0874f38d16fb3f78b9a0bf748aca23.ctex"]
 
 [params]
 

@@ -4,9 +4,14 @@ uniform vec2 button_center = vec2(0.0);
 uniform float press_amount = 0.0;
 uniform float press_scale = 0.95;
 uniform float disabled_amount = 0.0;
+uniform float idle_pulse_scale = 0.0;
 
 void vertex() {
-	VERTEX = button_center + (VERTEX - button_center) * mix(1.0, press_scale, press_amount);
+	float idle_scale = 1.0;
+	if (idle_pulse_scale > 0.0) {
+		idle_scale += idle_pulse_scale * (0.5 - 0.5 * cos(TAU * TIME / 5.0));
+	}
+	VERTEX = button_center + (VERTEX - button_center) * mix(idle_scale, press_scale, press_amount);
 }
 
 void fragment() {

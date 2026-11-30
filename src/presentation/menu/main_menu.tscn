@@ -1,79 +1,277 @@
-[gd_scene format=3 uid="uid://b1mainmenu2nav0"]
+[gd_scene format=3 uid="uid://dubeyhidqhfap"]
 
-[ext_resource type="Script" path="res://src/presentation/menu/main_menu_presenter.gd" id="1_presenter"]
-[ext_resource type="Script" path="res://src/logic/menu/navigation_controller.gd" id="2_nav"]
-[ext_resource type="Script" path="res://src/logic/menu/settings_controller.gd" id="3_settings"]
-[ext_resource type="Script" path="res://src/logic/menu/save_game_controller.gd" id="4_save"]
-[ext_resource type="Script" path="res://src/presentation/menu/main_menu_view.gd" id="5_mm_view"]
-[ext_resource type="Script" path="res://src/presentation/menu/settings_view.gd" id="6_settings_view"]
-[ext_resource type="Script" path="res://src/presentation/menu/about_us_view.gd" id="7_about_view"]
-[ext_resource type="Script" path="res://src/presentation/menu/play_menu_view.gd" id="8_play_view"]
-[ext_resource type="PackedScene" uid="uid://beit4bfuaevfp" path="res://field_prototype.tscn" id="9_game_scene"]
+[ext_resource type="Script" uid="uid://0bp3lv21wq2p" path="res://src/presentation/menu/main_menu_presenter.gd" id="1_presenter"]
+[ext_resource type="Script" uid="uid://dys0f1fft6y72" path="res://src/logic/menu/navigation_controller.gd" id="2_nav"]
+[ext_resource type="Script" uid="uid://by2xjc4wnvacn" path="res://src/logic/menu/settings_controller.gd" id="3_settings"]
+[ext_resource type="Script" uid="uid://batixwwdmnigi" path="res://src/logic/menu/save_game_controller.gd" id="4_save"]
+[ext_resource type="Script" uid="uid://dy6458x1yrq2t" path="res://src/presentation/menu/main_menu_view.gd" id="5_mm_view"]
+[ext_resource type="Script" uid="uid://yka50vgld24w" path="res://src/presentation/menu/settings_view.gd" id="6_settings_view"]
+[ext_resource type="Script" uid="uid://ctqx1rq1qvsb0" path="res://src/presentation/menu/about_us_view.gd" id="7_about_view"]
+[ext_resource type="Texture2D" uid="uid://bjksyfyvq2g77" path="res://assets/art/buttons/settings_button.png" id="7_c1jir"]
+[ext_resource type="Texture2D" uid="uid://52wakgipjao6" path="res://assets/art/buttons/title.png" id="7_cypet"]
+[ext_resource type="Texture2D" uid="uid://cc6c3he5c3x8b" path="res://assets/art/buttons/play_button.png" id="7_n2g81"]
+[ext_resource type="Script" uid="uid://ce6lslk6qcgya" path="res://src/presentation/menu/play_menu_view.gd" id="8_play_view"]
+[ext_resource type="Texture2D" uid="uid://c85fq0caloq1l" path="res://assets/art/buttons/about_button.png" id="9_cypet"]
+[ext_resource type="Script" uid="uid://dyy6sh6j8c5ni" path="res://src/presentation/ui/button_feedback.gd" id="10_button_feedback"]
+[ext_resource type="Texture2D" uid="uid://btmv50qah78kn" path="res://assets/art/buttons/exit_button.png" id="11_ijkoi"]
+[ext_resource type="Texture2D" uid="uid://dyspvjutpok8t" path="res://assets/art/buttons/new_game_button.png" id="16_ijkoi"]
+[ext_resource type="VideoStream" uid="uid://d3kuuy708yhvt" path="res://assets/art/background/background.ogv" id="17_background_video"]
+[ext_resource type="Shader" uid="uid://bokfttiiakskd" path="res://src/presentation/menu/game_title.gdshader" id="18_game_title"]
+[ext_resource type="Texture2D" uid="uid://fk6ks8to6ajg" path="res://assets/art/buttons/continue_button.png" id="19_n4ou2"]
+[ext_resource type="Texture2D" uid="uid://tg08m3v51u61" path="res://assets/art/buttons/back_button.png" id="20_k3jaf"]
 
-[node name="MainMenu" type="Node" node_paths=PackedStringArray("navigation_controller", "settings_controller", "save_game_controller", "main_menu_view", "settings_view", "about_us_view", "play_menu_view", "discard_dialog", "exit_dialog", "status_label")]
+[sub_resource type="Gradient" id="Gradient_menu_vignette"]
+offsets = PackedFloat32Array(0.48, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.46)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_menu_vignette"]
+gradient = SubResource("Gradient_menu_vignette")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_main_menu_button"]
+
+[sub_resource type="Theme" id="Theme_main_menu_buttons"]
+Button/styles/disabled = SubResource("StyleBoxEmpty_main_menu_button")
+Button/styles/hover = SubResource("StyleBoxEmpty_main_menu_button")
+Button/styles/hover_pressed = SubResource("StyleBoxEmpty_main_menu_button")
+Button/styles/normal = SubResource("StyleBoxEmpty_main_menu_button")
+Button/styles/pressed = SubResource("StyleBoxEmpty_main_menu_button")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_game_title"]
+shader = ExtResource("18_game_title")
+shader_parameter/pulse_period = 5.0
+shader_parameter/pulse_scale = 0.035
+shader_parameter/shine_period = 7.0
+shader_parameter/shine_strength = 0.32
+shader_parameter/title_center = Vector2(310, 150)
+
+[node name="MainMenu" type="Node" unique_id=1117614763 node_paths=PackedStringArray("navigation_controller", "settings_controller", "save_game_controller", "main_menu_view", "settings_view", "about_us_view", "play_menu_view", "discard_dialog", "exit_dialog", "menu_frame", "background_video", "loading_screen", "loading_progress", "loading_tip", "status_label")]
 script = ExtResource("1_presenter")
 navigation_controller = NodePath("NavigationController")
 settings_controller = NodePath("SettingsController")
 save_game_controller = NodePath("SaveGameController")
-main_menu_view = NodePath("MainMenuView")
+main_menu_view = NodePath("MenuFrame/MainMenuView")
 settings_view = NodePath("SettingsView")
 about_us_view = NodePath("AboutUsView")
-play_menu_view = NodePath("PlayMenuView")
+play_menu_view = NodePath("MenuFrame/PlayMenuView")
 discard_dialog = NodePath("DiscardDialog")
 exit_dialog = NodePath("ExitDialog")
-game_scene = ExtResource("9_game_scene")
+game_scene_path = "res://field_prototype.tscn"
+menu_frame = NodePath("MenuFrame")
+background_video = NodePath("MenuFrame/MenuBackdrop/BackgroundVideo")
+loading_screen = NodePath("LoadingLayer/LoadingScreen")
+loading_progress = NodePath("LoadingLayer/LoadingScreen/Progress")
+loading_tip = NodePath("LoadingLayer/LoadingScreen/Tip")
+loading_tips = PackedStringArray("Select a field tile to inspect its crop and soil.", "Use End Turn when you are ready to advance the simulation.", "Check soil moisture in the tile inspector before watering.", "Plan where you want fences before planting. A fence needs a tile without a crop.", "Use the camera zoom controls to inspect individual tiles or see more of the field.")
 status_label = NodePath("StatusLabel")
 
-[node name="NavigationController" type="Node" parent="."]
+[node name="NavigationController" type="Node" parent="." unique_id=1705642067]
 script = ExtResource("2_nav")
 
-[node name="SettingsController" type="Node" parent="."]
+[node name="SettingsController" type="Node" parent="." unique_id=1900660977]
 script = ExtResource("3_settings")
 
-[node name="SaveGameController" type="Node" parent="."]
+[node name="SaveGameController" type="Node" parent="." unique_id=1329483391]
 script = ExtResource("4_save")
 
-[node name="MainMenuView" type="Control" parent="." node_paths=PackedStringArray("settings_button", "about_us_button", "play_button", "exit_button")]
+[node name="MenuFrame" type="AspectRatioContainer" parent="." unique_id=1487890393]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+ratio = 1.7777778
+
+[node name="MenuBackdrop" type="Control" parent="MenuFrame" unique_id=42610124]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BackgroundVideo" type="VideoStreamPlayer" parent="MenuFrame/MenuBackdrop" unique_id=1038692930]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stream = ExtResource("17_background_video")
+autoplay = true
+expand = true
+loop = true
+
+[node name="Vignette" type="TextureRect" parent="MenuFrame/MenuBackdrop" unique_id=293108977]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_menu_vignette")
+expand_mode = 1
+
+[node name="MainMenuView" type="Control" parent="MenuFrame" unique_id=60534350 node_paths=PackedStringArray("settings_button", "about_us_button", "play_button", "exit_button")]
+layout_mode = 2
+theme = SubResource("Theme_main_menu_buttons")
 script = ExtResource("5_mm_view")
 settings_button = NodePath("SettingsButton")
 about_us_button = NodePath("AboutUsButton")
 play_button = NodePath("PlayButton")
 exit_button = NodePath("ExitButton")
 
-[node name="SettingsButton" type="Button" parent="MainMenuView"]
-offset_left = 490.0
-offset_top = 200.0
-offset_right = 790.0
-offset_bottom = 250.0
-text = "Settings"
+[node name="GameTitle" type="TextureRect" parent="MenuFrame/MainMenuView" unique_id=2024752866]
+material = SubResource("ShaderMaterial_game_title")
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 72.0
+offset_top = -222.0
+offset_right = 692.0
+offset_bottom = 78.0
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_cypet")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="AboutUsButton" type="Button" parent="MainMenuView"]
-offset_left = 490.0
-offset_top = 270.0
-offset_right = 790.0
-offset_bottom = 320.0
-text = "About Us"
+[node name="SettingsButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1753916978]
+layout_mode = 0
+offset_left = 773.0
+offset_top = 261.0
+offset_right = 1098.0
+offset_bottom = 363.0
+icon = ExtResource("7_c1jir")
 
-[node name="PlayButton" type="Button" parent="MainMenuView"]
-offset_left = 490.0
-offset_top = 340.0
-offset_right = 790.0
-offset_bottom = 390.0
-text = "Play"
+[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/SettingsButton" unique_id=253785156 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("10_button_feedback")
+button = NodePath("..")
 
-[node name="ExitButton" type="Button" parent="MainMenuView"]
-offset_left = 490.0
-offset_top = 410.0
-offset_right = 790.0
-offset_bottom = 460.0
-text = "Exit Game"
+[node name="AboutUsButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1351192586]
+layout_mode = 0
+offset_left = 770.0
+offset_top = 352.0
+offset_right = 1095.0
+offset_bottom = 454.0
+icon = ExtResource("9_cypet")
 
-[node name="SettingsView" type="Control" parent="." node_paths=PackedStringArray("tab_container", "save_button", "exit_button", "master_volume_slider", "music_volume_slider", "sfx_volume_slider", "graphics_quality_option", "fullscreen_checkbox", "vsync_checkbox", "difficulty_option")]
+[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/AboutUsButton" unique_id=573699978 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("10_button_feedback")
+button = NodePath("..")
+
+[node name="PlayButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1120329362]
+layout_mode = 0
+offset_left = 727.0
+offset_top = 137.99998
+offset_right = 1060.0
+offset_bottom = 247.99998
+scale = Vector2(1.2589169, 1.2589169)
+icon = ExtResource("7_n2g81")
+
+[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/PlayButton" unique_id=175397025 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("10_button_feedback")
+button = NodePath("..")
+idle_pulse_scale = 0.025
+
+[node name="ExitButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1320994473]
+layout_mode = 0
+offset_left = 773.0
+offset_top = 444.0
+offset_right = 1098.0
+offset_bottom = 546.0
+icon = ExtResource("11_ijkoi")
+
+[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/ExitButton" unique_id=201020769 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("10_button_feedback")
+button = NodePath("..")
+
+[node name="PlayMenuView" type="Control" parent="MenuFrame" unique_id=1198236430 node_paths=PackedStringArray("new_game_button", "continue_button", "back_button")]
 visible = false
+layout_mode = 2
+theme = SubResource("Theme_main_menu_buttons")
+script = ExtResource("8_play_view")
+new_game_button = NodePath("Buttons/NewGameButton")
+continue_button = NodePath("Buttons/ContinueButton")
+back_button = NodePath("Buttons/BackButton")
+
+[node name="Buttons" type="VBoxContainer" parent="MenuFrame/PlayMenuView" unique_id=1409496747]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -165.0
+offset_top = -162.0
+offset_right = 165.0
+offset_bottom = 162.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="NewGameButton" type="Button" parent="MenuFrame/PlayMenuView/Buttons" unique_id=222092510]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+icon = ExtResource("16_ijkoi")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="MenuFrame/PlayMenuView/Buttons/NewGameButton" unique_id=1769754045 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("10_button_feedback")
+button = NodePath("..")
+
+[node name="ContinueButton" type="Button" parent="MenuFrame/PlayMenuView/Buttons" unique_id=640239972]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+icon = ExtResource("19_n4ou2")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="MenuFrame/PlayMenuView/Buttons/ContinueButton" unique_id=675515154 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("10_button_feedback")
+button = NodePath("..")
+
+[node name="BackButton" type="Button" parent="MenuFrame/PlayMenuView/Buttons" unique_id=1045906396]
+custom_minimum_size = Vector2(0, 100)
+layout_mode = 2
+icon = ExtResource("20_k3jaf")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="MenuFrame/PlayMenuView/Buttons/BackButton" unique_id=1812493095 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("10_button_feedback")
+button = NodePath("..")
+
+[node name="SettingsView" type="Control" parent="." unique_id=1747416213 node_paths=PackedStringArray("tab_container", "save_button", "exit_button", "master_volume_slider", "music_volume_slider", "sfx_volume_slider", "graphics_quality_option", "fullscreen_checkbox", "vsync_checkbox", "difficulty_option")]
+visible = false
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("6_settings_view")
 tab_container = NodePath("TabContainer")
 save_button = NodePath("SaveButton")
@@ -86,131 +284,191 @@ fullscreen_checkbox = NodePath("TabContainer/Graphics/FullscreenCheckbox")
 vsync_checkbox = NodePath("TabContainer/Graphics/VsyncCheckbox")
 difficulty_option = NodePath("TabContainer/Difficulty/DifficultyOption")
 
-[node name="TabContainer" type="TabContainer" parent="SettingsView"]
+[node name="TabContainer" type="TabContainer" parent="SettingsView" unique_id=431261769]
+layout_mode = 0
 offset_left = 40.0
 offset_top = 40.0
 offset_right = 900.0
 offset_bottom = 500.0
+current_tab = 2
 
-[node name="Sound" type="Control" parent="SettingsView/TabContainer"]
+[node name="Sound" type="Control" parent="SettingsView/TabContainer" unique_id=678624446]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 0
 
-[node name="MasterVolumeSlider" type="HSlider" parent="SettingsView/TabContainer/Sound"]
+[node name="MasterVolumeSlider" type="HSlider" parent="SettingsView/TabContainer/Sound" unique_id=913749646]
+layout_mode = 0
 offset_left = 30.0
 offset_top = 30.0
 offset_right = 400.0
 offset_bottom = 50.0
 
-[node name="MusicVolumeSlider" type="HSlider" parent="SettingsView/TabContainer/Sound"]
+[node name="MusicVolumeSlider" type="HSlider" parent="SettingsView/TabContainer/Sound" unique_id=148284483]
+layout_mode = 0
 offset_left = 30.0
 offset_top = 70.0
 offset_right = 400.0
 offset_bottom = 90.0
 
-[node name="SfxVolumeSlider" type="HSlider" parent="SettingsView/TabContainer/Sound"]
+[node name="SfxVolumeSlider" type="HSlider" parent="SettingsView/TabContainer/Sound" unique_id=1559278163]
+layout_mode = 0
 offset_left = 30.0
 offset_top = 110.0
 offset_right = 400.0
 offset_bottom = 130.0
 
-[node name="Graphics" type="Control" parent="SettingsView/TabContainer"]
+[node name="Graphics" type="Control" parent="SettingsView/TabContainer" unique_id=453785385]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
 
-[node name="GraphicsQualityOption" type="OptionButton" parent="SettingsView/TabContainer/Graphics"]
+[node name="GraphicsQualityOption" type="OptionButton" parent="SettingsView/TabContainer/Graphics" unique_id=1348345742]
+layout_mode = 0
 offset_left = 30.0
 offset_top = 30.0
 offset_right = 400.0
 offset_bottom = 60.0
 
-[node name="FullscreenCheckbox" type="CheckBox" parent="SettingsView/TabContainer/Graphics"]
+[node name="FullscreenCheckbox" type="CheckBox" parent="SettingsView/TabContainer/Graphics" unique_id=168350533]
+layout_mode = 0
 offset_left = 30.0
 offset_top = 80.0
 offset_right = 400.0
 offset_bottom = 110.0
 text = "Fullscreen"
 
-[node name="VsyncCheckbox" type="CheckBox" parent="SettingsView/TabContainer/Graphics"]
+[node name="VsyncCheckbox" type="CheckBox" parent="SettingsView/TabContainer/Graphics" unique_id=1585610218]
+layout_mode = 0
 offset_left = 30.0
 offset_top = 120.0
 offset_right = 400.0
 offset_bottom = 150.0
 text = "VSync"
 
-[node name="Difficulty" type="Control" parent="SettingsView/TabContainer"]
+[node name="Difficulty" type="Control" parent="SettingsView/TabContainer" unique_id=224627627]
+layout_mode = 2
+metadata/_tab_index = 2
 
-[node name="DifficultyOption" type="OptionButton" parent="SettingsView/TabContainer/Difficulty"]
+[node name="DifficultyOption" type="OptionButton" parent="SettingsView/TabContainer/Difficulty" unique_id=233653051]
+layout_mode = 0
 offset_left = 30.0
 offset_top = 30.0
 offset_right = 400.0
 offset_bottom = 60.0
 
-[node name="SaveButton" type="Button" parent="SettingsView"]
+[node name="SaveButton" type="Button" parent="SettingsView" unique_id=1456277067]
+layout_mode = 0
 offset_left = 700.0
 offset_top = 520.0
 offset_right = 820.0
 offset_bottom = 560.0
 text = "Save"
 
-[node name="ExitButton" type="Button" parent="SettingsView"]
+[node name="ExitButton" type="Button" parent="SettingsView" unique_id=1889114750]
+layout_mode = 0
 offset_left = 840.0
 offset_top = 520.0
 offset_right = 940.0
 offset_bottom = 560.0
 text = "Exit"
 
-[node name="AboutUsView" type="Control" parent="." node_paths=PackedStringArray("info_label", "back_button")]
+[node name="AboutUsView" type="Control" parent="." unique_id=101450644 node_paths=PackedStringArray("info_label", "back_button")]
 visible = false
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("7_about_view")
 info_label = NodePath("InfoLabel")
 back_button = NodePath("BackButton")
 
-[node name="InfoLabel" type="RichTextLabel" parent="AboutUsView"]
+[node name="InfoLabel" type="RichTextLabel" parent="AboutUsView" unique_id=1447960214]
+layout_mode = 0
 offset_left = 80.0
 offset_top = 60.0
 offset_right = 1000.0
 offset_bottom = 400.0
 
-[node name="BackButton" type="Button" parent="AboutUsView"]
+[node name="BackButton" type="Button" parent="AboutUsView" unique_id=1281208403]
+layout_mode = 0
 offset_left = 80.0
 offset_top = 420.0
 offset_right = 250.0
 offset_bottom = 460.0
 text = "Back"
 
-[node name="PlayMenuView" type="Control" parent="." node_paths=PackedStringArray("new_game_button", "continue_button")]
-visible = false
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("8_play_view")
-new_game_button = NodePath("NewGameButton")
-continue_button = NodePath("ContinueButton")
-
-[node name="NewGameButton" type="Button" parent="PlayMenuView"]
-offset_left = 490.0
-offset_top = 250.0
-offset_right = 790.0
-offset_bottom = 300.0
-text = "New Game"
-
-[node name="ContinueButton" type="Button" parent="PlayMenuView"]
-offset_left = 490.0
-offset_top = 320.0
-offset_right = 790.0
-offset_bottom = 370.0
-text = "Continue"
-
-[node name="DiscardDialog" type="ConfirmationDialog" parent="."]
+[node name="DiscardDialog" type="ConfirmationDialog" parent="." unique_id=293155808]
 title = "Discard Changes?"
-dialog_text = "You have unsaved changes. Discard them?"
 ok_button_text = "Discard"
+dialog_text = "You have unsaved changes. Discard them?"
 
-[node name="ExitDialog" type="ConfirmationDialog" parent="."]
+[node name="ExitDialog" type="ConfirmationDialog" parent="." unique_id=1702976797]
+oversampling_override = 1.0
 title = "Exit Game?"
-dialog_text = "Are you sure you want to exit the game?"
+position = Vector2i(0, 36)
+size = Vector2i(327, 100)
 ok_button_text = "Confirm"
+dialog_text = "Are you sure you want to exit the game?"
 
-[node name="StatusLabel" type="Label" parent="."]
+[node name="StatusLabel" type="Label" parent="." unique_id=658989501]
 offset_left = 300.0
 offset_top = 550.0
 offset_right = 900.0
 offset_bottom = 590.0
+
+[node name="LoadingLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="LoadingScreen" type="ColorRect" parent="LoadingLayer"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="GameTitle" type="TextureRect" parent="LoadingLayer/LoadingScreen"]
+material = SubResource("ShaderMaterial_game_title")
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -310.0
+offset_top = -150.0
+offset_right = 310.0
+offset_bottom = 150.0
+mouse_filter = 2
+texture = ExtResource("7_cypet")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Tip" type="Label" parent="LoadingLayer/LoadingScreen"]
+layout_mode = 1
+anchor_left = 0.2
+anchor_top = 0.5
+anchor_right = 0.8
+anchor_bottom = 0.5
+offset_top = 165.0
+offset_bottom = 221.0
+theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Progress" type="ProgressBar" parent="LoadingLayer/LoadingScreen"]
+layout_mode = 1
+anchor_left = 0.35
+anchor_top = 0.5
+anchor_right = 0.65
+anchor_bottom = 0.5
+offset_top = 242.0
+offset_bottom = 254.0
+mouse_filter = 2
+show_percentage = false
