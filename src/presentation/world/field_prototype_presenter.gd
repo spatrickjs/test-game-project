@@ -249,7 +249,7 @@ func _on_field_initialized() -> void:
 	if world_view.farmer_agent != null:
 		world_view.farmer_agent.global_position = world_view.standing_point(Vector2i.ZERO, world_view.terrain_layer.to_global(world_view.terrain_layer.map_to_local(Vector2i(-1, 0))))
 	_enter_inspect_mode()
-	turn_label.text = "Turn: 0"
+	turn_label.text = "0"
 	if action_bar_view != null:
 		action_bar_view.set_counts(farming_controller.get_actions_remaining(), farming_controller.get_max_actions())
 	_sync_algorithm_selector()
@@ -464,7 +464,7 @@ func _on_turn_completed(turn_index: int) -> void:
 	world_view.refresh_crops(farming_controller.get_grid_snapshot(), farming_controller.crop_database)
 	_refresh_tool_targets()
 	_refresh_inspected_cell()
-	turn_label.text = "Turn: %d" % turn_index
+	turn_label.text = str(turn_index)
 	if treatment_panel != null and treatment_controller != null:
 		treatment_panel.refresh(turn_index)
 	status_label.text = "Growth advanced. Mature crops have reached 100% growth."
@@ -821,7 +821,7 @@ func _create_start_overlay() -> void:
 	var heading_font := FontVariation.new()
 	heading_font.base_font = ThemeDB.fallback_font
 	heading_font.variation_embolden = 1.0
-	var start_title := _make_start_label("FARMING SIMULATOR", 36, Color("#432a16"))
+	var start_title := _make_start_label("SPORE FELD", 36, Color("#432a16"))
 	start_title.add_theme_font_override("font", heading_font)
 	start_vbox.add_child(start_title)
 	start_vbox.add_child(_make_start_label(
@@ -918,7 +918,7 @@ func _create_overlays() -> void:
 	_score_label.text = "Score: 0 / %d" % game_state_manager.score_goal
 	var controls: VBoxContainer = hud_panel.get_node("Margin/Controls")
 	controls.add_child(_score_label)
-	controls.move_child(_score_label, 1)
+	controls.move_child(_score_label, 0)
 
 
 func _connect_game_signals() -> void:

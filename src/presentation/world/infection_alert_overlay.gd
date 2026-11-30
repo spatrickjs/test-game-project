@@ -11,27 +11,10 @@ var _dry_crops: Array[Vector2i] = []
 var _enabled: bool = false
 var _visible_seconds: float = 0.0
 var _cooldown_seconds: float = 0.0
-var _beep: AudioStreamPlayer
 
 
 func _ready() -> void:
 	z_index = 100
-	_beep = AudioStreamPlayer.new()
-	_beep.volume_db = -18.0
-	if AudioServer.get_bus_index("SFX") >= 0:
-		_beep.bus = "SFX"
-	var sound: AudioStreamWAV = AudioStreamWAV.new()
-	sound.format = AudioStreamWAV.FORMAT_16_BITS
-	sound.mix_rate = 22050
-	var samples: PackedByteArray = PackedByteArray()
-	samples.resize(4410 * 2)
-	for index: int in range(4410):
-		var envelope: float = sin(PI * float(index) / 4410.0)
-		var value: int = int(sin(TAU * 880.0 * float(index) / 22050.0) * envelope * 16000.0)
-		samples.encode_s16(index * 2, value)
-	sound.data = samples
-	_beep.stream = sound
-	add_child(_beep)
 
 
 func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null) -> void:
@@ -50,8 +33,6 @@ func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null) -> void
 					_dry_crops.append(cell.coordinates)
 	if _infected.is_empty() and _dry_crops.is_empty():
 		_visible_seconds = 0.0
-		if _beep != null:
-			_beep.stop()
 	queue_redraw()
 
 
@@ -59,8 +40,6 @@ func set_alerts_enabled(enabled: bool) -> void:
 	_enabled = enabled
 	if not enabled:
 		_visible_seconds = 0.0
-		if _beep != null:
-			_beep.stop()
 	queue_redraw()
 
 
@@ -74,7 +53,6 @@ func _process(delta: float) -> void:
 	if (not _infected.is_empty() or not _dry_crops.is_empty()) and _cooldown_seconds <= 0.0:
 		_visible_seconds = ALERT_DURATION
 		_cooldown_seconds = ALERT_DURATION + COOLDOWN_DURATION
-		_beep.play()
 		queue_redraw()
 
 

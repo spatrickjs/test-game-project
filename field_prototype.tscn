@@ -92,6 +92,11 @@
 [ext_resource type="Texture2D" uid="uid://dcoyvifnpnhqm" path="res://assets/art/buttons/corn_button.png" id="82_o1eil"]
 [ext_resource type="Texture2D" uid="uid://nls16yfog8at" path="res://assets/art/buttons/fertilizer.png" id="83_rtnsn"]
 [ext_resource type="Script" uid="uid://dyy6sh6j8c5ni" path="res://src/presentation/ui/button_feedback.gd" id="90_button_feedback"]
+[ext_resource type="Texture2D" uid="uid://ccwif4adeyfww" path="res://assets/art/background/panel_green.png" id="91_pause_panel"]
+[ext_resource type="Texture2D" path="res://assets/art/background/panel_green_long.png" id="94_field_tool_panel"]
+[ext_resource type="Texture2D" uid="uid://bp4eydod1e0yw" path="res://assets/art/background/calendar.png" id="95_turn_calendar"]
+[ext_resource type="Texture2D" uid="uid://fk6ks8to6ajg" path="res://assets/art/buttons/continue_button.png" id="92_pause_continue"]
+[ext_resource type="Texture2D" uid="uid://btmv50qah78kn" path="res://assets/art/buttons/exit_button.png" id="93_pause_exit"]
 
 [sub_resource type="Resource" id="Resource_34f8n"]
 script = ExtResource("7_p35bb")
@@ -1217,6 +1222,21 @@ sources/45 = SubResource("TileSetAtlasSource_fwll2")
 sources/46 = SubResource("TileSetAtlasSource_4xsk4")
 sources/47 = SubResource("TileSetAtlasSource_iygra")
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pause_panel"]
+texture = ExtResource("91_pause_panel")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_field_tool_panel"]
+content_margin_left = 24.0
+content_margin_top = 12.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+texture = ExtResource("94_field_tool_panel")
+
+[sub_resource type="FontVariation" id="FontVariation_turn_calendar"]
+variation_embolden = 1.2
+
 [node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
@@ -1224,7 +1244,7 @@ turn_controller = NodePath("TurnController")
 world_view = NodePath("World")
 tile_inspector = NodePath("HUD/TileInspectorPanel")
 hud_panel = NodePath("HUD/Panel")
-turn_label = NodePath("HUD/Panel/Margin/Controls/TurnLabel")
+turn_label = NodePath("HUD/TurnCalendar/TurnLabel")
 selected_crop_label = NodePath("HUD/Panel/Margin/Controls/SelectedCropLabel")
 status_label = NodePath("HUD/Panel/Margin/Controls/StatusLabel")
 sugarcane_button = NodePath("HUD/PlantingTools/SugarcaneButton")
@@ -1232,18 +1252,18 @@ rice_button = NodePath("HUD/PlantingTools/RiceButton")
 corn_button = NodePath("HUD/PlantingTools/CornButton")
 next_turn_button = NodePath("HUD/FieldToolArc/NextTurnButton")
 algorithm_selector = NodePath("HUD/Panel/Margin/Controls/AlgorithmSelector")
-remove_button = NodePath("HUD/FieldToolArc/RemoveButton")
+remove_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/RemoveButton")
 transfer_button = NodePath("HUD/PlantingTools/TransferButton")
 camera_zoom_button = NodePath("HUD/FieldToolArc/CameraZoomButton")
 harvest_button = NodePath("HUD/FieldToolArc/HarvestButton")
-water_button = NodePath("HUD/FieldToolArc/WaterButton")
+water_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/WaterButton")
 fertilize_button = NodePath("HUD/PlantingTools/FertilizeButton")
 fence_button = NodePath("HUD/PlantingTools/FenceButton")
-hoe_button = NodePath("HUD/FieldToolArc/HoeButton")
+hoe_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/HoeButton")
 pause_button = NodePath("PauseLayer/PauseButton")
 pause_menu = NodePath("PauseLayer/PauseMenu")
 soil_tool_controller = NodePath("SoilToolController")
-water_bucket_button = NodePath("HUD/FieldToolArc/WaterBucketButton")
+water_bucket_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/WaterBucketButton")
 game_state_manager = NodePath("GameStateManager")
 vignette_strength = 0.25
 
@@ -1367,6 +1387,33 @@ navigation_enabled = false
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=222609720]
 
+[node name="TurnCalendar" type="TextureRect" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -32.0
+offset_top = 10.0
+offset_right = 32.0
+offset_bottom = 84.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("95_turn_calendar")
+expand_mode = 1
+
+[node name="TurnLabel" type="Label" parent="HUD/TurnCalendar" unique_id=2116714348]
+layout_mode = 1
+anchor_left = 0.08
+anchor_top = 0.32
+anchor_right = 0.92
+anchor_bottom = 0.89
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
+theme_override_fonts/font = SubResource("FontVariation_turn_calendar")
+theme_override_font_sizes/font_size = 26
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Panel" type="PanelContainer" parent="HUD" unique_id=423698777]
 offset_right = 454.0
 offset_bottom = 184.0
@@ -1380,10 +1427,6 @@ mouse_filter = 2
 [node name="Controls" type="VBoxContainer" parent="HUD/Panel/Margin" unique_id=2059401905]
 layout_mode = 2
 mouse_filter = 2
-
-[node name="TurnLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=2116714348]
-layout_mode = 2
-text = "Turn: 0"
 
 [node name="SelectedCropLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1290996043]
 layout_mode = 2
@@ -1720,51 +1763,72 @@ mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
-[node name="HoeButton" type="Button" parent="HUD/FieldToolArc" unique_id=2028367947]
-layout_mode = 0
-offset_left = -172.0
-offset_top = -240.0
-offset_right = -92.0
-offset_bottom = -160.0
-size_flags_horizontal = 8
+[node name="FieldToolPanels" type="HBoxContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -352.0
+offset_top = -116.0
+offset_right = 352.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="LeftPanel" type="PanelContainer" parent="HUD/FieldToolPanels"]
+custom_minimum_size = Vector2(344, 92)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_field_tool_panel")
+
+[node name="RightPanel" type="PanelContainer" parent="HUD/FieldToolPanels"]
+custom_minimum_size = Vector2(344, 92)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_field_tool_panel")
+
+[node name="FieldToolRow" type="HBoxContainer" parent="HUD/FieldToolPanels/RightPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HoeButton" type="Button" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow" unique_id=2028367947]
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
 mouse_force_pass_scroll_events = false
 toggle_mode = true
 icon = ExtResource("76_qbkfi")
 flat = true
 expand_icon = true
 
-[node name="Feedback" type="Control" parent="HUD/FieldToolArc/HoeButton" unique_id=1082535404 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow/HoeButton" unique_id=1082535404 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
-[node name="RemoveButton" type="Button" parent="HUD/FieldToolArc" unique_id=1666615518]
-layout_mode = 0
-offset_left = -224.0
-offset_top = -183.0
-offset_right = -144.0
-offset_bottom = -103.0
-size_flags_horizontal = 8
+[node name="RemoveButton" type="Button" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow" unique_id=1666615518]
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
 mouse_force_pass_scroll_events = false
 toggle_mode = true
 icon = ExtResource("77_mrgme")
 flat = true
 expand_icon = true
 
-[node name="Feedback" type="Control" parent="HUD/FieldToolArc/RemoveButton" unique_id=261677134 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow/RemoveButton" unique_id=261677134 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
-[node name="WaterButton" type="Button" parent="HUD/FieldToolArc" unique_id=330012234]
-layout_mode = 1
-offset_left = -232.0
-offset_top = -112.0
-offset_right = -152.0
-offset_bottom = -32.0
-size_flags_horizontal = 8
+[node name="WaterButton" type="Button" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow" unique_id=330012234]
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
 mouse_force_pass_scroll_events = false
 toggle_mode = true
 icon = ExtResource("78_k5dj2")
@@ -1772,19 +1836,15 @@ flat = true
 expand_icon = true
 script = ExtResource("26_6a3lw")
 
-[node name="Feedback" type="Control" parent="HUD/FieldToolArc/WaterButton" unique_id=1395926419 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow/WaterButton" unique_id=1395926419 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
-[node name="WaterBucketButton" type="Button" parent="HUD/FieldToolArc" unique_id=1429296836]
-layout_mode = 1
-offset_left = -310.0
-offset_top = -109.0
-offset_right = -230.0
-offset_bottom = -29.0
-size_flags_horizontal = 8
+[node name="WaterBucketButton" type="Button" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow" unique_id=1429296836]
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
 mouse_force_pass_scroll_events = false
 toggle_mode = true
 icon = ExtResource("79_6pmr1")
@@ -1792,7 +1852,7 @@ flat = true
 expand_icon = true
 script = ExtResource("26_6a3lw")
 
-[node name="Feedback" type="Control" parent="HUD/FieldToolArc/WaterBucketButton" unique_id=629335690 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow/WaterBucketButton" unique_id=629335690 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
@@ -1984,6 +2044,7 @@ button = NodePath("..")
 
 [node name="PauseMenu" type="Control" parent="PauseLayer" unique_id=703054139 node_paths=PackedStringArray("continue_button", "exit_to_menu_button")]
 process_mode = 3
+visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -1996,14 +2057,13 @@ continue_button = NodePath("CenterContainer/Panel/Margin/VBox/ContinueButton")
 exit_to_menu_button = NodePath("CenterContainer/Panel/Margin/VBox/ExitToMenuButton")
 
 [node name="DimBackground" type="ColorRect" parent="PauseLayer/PauseMenu" unique_id=967594051]
-visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+color = Color(0.05, 0.04, 0.02, 0.58)
 
 [node name="CenterContainer" type="CenterContainer" parent="PauseLayer/PauseMenu" unique_id=2137092682]
 layout_mode = 1
@@ -2015,38 +2075,61 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="PauseLayer/PauseMenu/CenterContainer" unique_id=479082201]
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(354, 390)
 layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_pause_panel")
 
 [node name="Margin" type="MarginContainer" parent="PauseLayer/PauseMenu/CenterContainer/Panel" unique_id=1922421208]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 44
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 44
 
 [node name="VBox" type="VBoxContainer" parent="PauseLayer/PauseMenu/CenterContainer/Panel/Margin" unique_id=640385892]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
+alignment = 1
 
 [node name="TitleLabel" type="Label" parent="PauseLayer/PauseMenu/CenterContainer/Panel/Margin/VBox" unique_id=828295203]
 layout_mode = 2
-text = "Paused"
+theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
+theme_override_fonts/font = SubResource("FontVariation_turn_calendar")
+theme_override_font_sizes/font_size = 32
+text = "PAUSED"
 horizontal_alignment = 1
 
 [node name="ContinueButton" type="Button" parent="PauseLayer/PauseMenu/CenterContainer/Panel/Margin/VBox" unique_id=1190487198]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
 mouse_force_pass_scroll_events = false
-text = "Continue"
+accessibility_name = "Continue"
+theme_override_colors/icon_pressed_color = Color(0.82, 0.79, 0.71, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_pause_button")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_pause_button")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_pause_button")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_pause_button")
+icon = ExtResource("92_pause_continue")
+flat = true
+icon_alignment = 1
+expand_icon = true
 
 [node name="ExitToMenuButton" type="Button" parent="PauseLayer/PauseMenu/CenterContainer/Panel/Margin/VBox" unique_id=31658864]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
 mouse_force_pass_scroll_events = false
-text = "Exit to Main Menu"
+accessibility_name = "Exit to Main Menu"
+theme_override_colors/icon_pressed_color = Color(0.82, 0.79, 0.71, 1)
+theme_override_styles/normal = SubResource("StyleBoxEmpty_pause_button")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_pause_button")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_pause_button")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_pause_button")
+icon = ExtResource("93_pause_exit")
+flat = true
+icon_alignment = 1
+expand_icon = true
 
 [node name="DiseaseActivationController" type="Node" parent="." unique_id=1604470398]
 script = ExtResource("37_jeedr")
