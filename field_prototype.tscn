@@ -38,7 +38,6 @@
 [ext_resource type="Texture2D" uid="uid://htpjbr58ei5u" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_0.png" id="30_8xqhb"]
 [ext_resource type="Texture2D" uid="uid://c16xwmmk0rlqc" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_1.png" id="31_2hfqp"]
 [ext_resource type="Texture2D" uid="uid://cgvkfrc5ug58k" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_2.png" id="32_hdyqy"]
-[ext_resource type="Texture2D" uid="uid://bsq3ao4sngiq8" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_3.png" id="33_t5ce2"]
 [ext_resource type="Texture2D" uid="uid://bh3ntlmnnuxuo" path="res://assets/art/tilesets/crops/rice/healthy/rice_stage_2.png" id="34_kk280"]
 [ext_resource type="Texture2D" uid="uid://jvpda4iep3rt" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_0.png" id="35_n4nfo"]
 [ext_resource type="Texture2D" uid="uid://dvboof5fdjikv" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_1.png" id="36_8ruwo"]
@@ -147,10 +146,6 @@ texture = ExtResource("15_7a55d")
 texture_region_size = Vector2i(571, 853)
 0:0/animation_columns = 4
 0:0/animation_speed = 8.0
-0:0/animation_frame_0/duration = 1.0
-0:0/animation_frame_1/duration = 1.0
-0:0/animation_frame_2/duration = 1.0
-0:0/animation_frame_3/duration = 1.0
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(-40, 346)
 
@@ -159,10 +154,6 @@ texture = ExtResource("16_0n7ni")
 texture_region_size = Vector2i(571, 853)
 0:0/animation_columns = 4
 0:0/animation_speed = 8.0
-0:0/animation_frame_0/duration = 1.0
-0:0/animation_frame_1/duration = 1.0
-0:0/animation_frame_2/duration = 1.0
-0:0/animation_frame_3/duration = 1.0
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(63, 341)
 
@@ -426,9 +417,12 @@ texture_region_size = Vector2i(216, 320)
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(-1, 157)
 
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_jlgvj"]
+load_path = "res://.godot/imported/rice_bacterial_leaf_blight_stage_3.png-e864339479282eab75ea523df97cc521.ctex"
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_loncs"]
 resource_name = "rice_bacterial_leaf_blight_stage_3"
-texture = ExtResource("33_t5ce2")
+texture = SubResource("CompressedTexture2D_jlgvj")
 texture_region_size = Vector2i(216, 320)
 0:0/animation_columns = 11
 0:0/animation_speed = 20.0
@@ -1411,9 +1405,10 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Panel" type="PanelContainer" parent="HUD" unique_id=423698777]
-offset_right = 454.0
-offset_bottom = 184.0
-scale = Vector2(0.7435296, 0.8399997)
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 174.0
+offset_bottom = 54.0
 mouse_force_pass_scroll_events = false
 
 [node name="Margin" type="MarginContainer" parent="HUD/Panel" unique_id=1575669002]
@@ -1425,10 +1420,12 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="SelectedCropLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1290996043]
+visible = false
 layout_mode = 2
 text = "Mode: Inspect"
 
 [node name="StatusLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1366868233]
+visible = false
 layout_mode = 2
 text = "Click a tile to inspect it."
 autowrap_mode = 3

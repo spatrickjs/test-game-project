@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c33f65di3u8qc"
-path="res://.godot/imported/Isometric Assets 61.png-b744db9bdd077eaba6b40a39db945848.ctex"
+uid="uid://biisv7vfjcjqv"
+path="res://.godot/imported/Character0_InteractHoldingTool.png-83b7646614cf55b92b193633526e7e05.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/tilesets/foliage/Isometric Assets 61.png"
-dest_files=["res://.godot/imported/Isometric Assets 61.png-b744db9bdd077eaba6b40a39db945848.ctex"]
+source_file="res://assets/art/character/Character0_InteractHoldingTool.png"
+dest_files=["res://.godot/imported/Character0_InteractHoldingTool.png-83b7646614cf55b92b193633526e7e05.ctex"]
 
 [params]
 
@@ -36,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=575
 detect_3d/compress_to=1

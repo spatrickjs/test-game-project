@@ -86,6 +86,10 @@ var _end_overlay_score: Label
 var _end_overlay_breakdown: Label
 var _end_overlay_button: Button
 var _score_label: Label
+var _held_tool_button: Button
+var _held_tool_pointer: int = -1
+var _held_tool_origin: Vector2
+var _held_tool_dragging: bool = false
 
 
 func _ready() -> void:
@@ -264,6 +268,8 @@ func _on_field_initialized() -> void:
 
 
 func _set_controls_enabled(enabled: bool) -> void:
+	if not enabled:
+		_cancel_toolbar_drag()
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
 		if button != null:
 			button.disabled = not enabled
@@ -540,7 +546,7 @@ func _select_management_tool(mode: ToolMode) -> void:
 		return
 	if mode == ToolMode.TOOL_WATER_BUCKET:
 		selected_crop_label.text = "Tool: Water Bucket"
-		status_label.text = "Drag over empty dry soil to queue paddy conversion."
+		status_label.text = "Tap an empty dry plot, or drag the bucket onto it to make a paddy."
 		return
 	if mode in [ToolMode.TOOL_FUNGICIDE, ToolMode.TOOL_BACTERICIDE, ToolMode.TOOL_PROTECTANT, ToolMode.TOOL_ENHANCER]:
 		var tname: String = "Fungicide" if mode == ToolMode.TOOL_FUNGICIDE else "Bactericide" if mode == ToolMode.TOOL_BACTERICIDE else "Protectant" if mode == ToolMode.TOOL_PROTECTANT else "Enhancer"
@@ -549,7 +555,7 @@ func _select_management_tool(mode: ToolMode) -> void:
 		return
 	if mode in [ToolMode.TOOL_WATER, ToolMode.TOOL_FERTILIZE]:
 		selected_crop_label.text = "Tool: Water" if mode == ToolMode.TOOL_WATER else "Tool: Fertilize"
-		status_label.text = "Click a soil tile to apply the selected tool."
+		status_label.text = "Tap a soil tile, or drag the watering can onto it." if mode == ToolMode.TOOL_WATER else "Click a soil tile to apply the selected tool."
 		return
 	if mode == ToolMode.TOOL_HARVEST:
 		selected_crop_label.text = "Tool: Harvest"
@@ -557,10 +563,10 @@ func _select_management_tool(mode: ToolMode) -> void:
 		return
 	if mode == ToolMode.TOOL_HOE:
 		selected_crop_label.text = "Tool: Hoe"
-		status_label.text = "Click or drag over empty grass to till it."
+		status_label.text = "Tap empty grass, or drag the hoe onto it to till."
 		return
 	selected_crop_label.text = "Tool: Shovel" if mode == ToolMode.TOOL_REMOVE else "Tool: Move"
-	status_label.text = "Drag over crops or fences to remove. The first eligible plot locks the action." if mode == ToolMode.TOOL_REMOVE else "Click a crop, then an empty compatible tile."
+	status_label.text = "Tap a crop or fence, or drag the shovel onto it to remove it." if mode == ToolMode.TOOL_REMOVE else "Click a crop, then an empty compatible tile."
 
 
 func _handle_transfer_click(coordinates: Vector2i) -> void:
@@ -584,6 +590,101 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 		status_label.text = "Move queued. The farmer will visit both plots."
 	else:
 		status_label.text = farming_controller.last_error + " Choose another destination or click the source to cancel."
+
+
+func _input(event: InputEvent) -> void:
+	if not _running or not game_state_manager.is_playing():
+		return
+	if event is InputEventScreenTouch and event.device != InputEvent.DEVICE_ID_EMULATION:
+		var touch := event as InputEventScreenTouch
+		_handle_toolbar_pointer(touch.position, touch.index, touch.pressed, touch.canceled)
+	elif event is InputEventScreenDrag and event.device != InputEvent.DEVICE_ID_EMULATION:
+		var drag := event as InputEventScreenDrag
+		if _held_tool_button != null:
+			if drag.index == _held_tool_pointer:
+				_move_toolbar_drag(drag.position)
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		if mouse.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if mouse.device == InputEvent.DEVICE_ID_EMULATION:
+			if _held_tool_button != null or _toolbar_button_at(mouse.position) != null:
+				get_viewport().set_input_as_handled()
+		else:
+			_handle_toolbar_pointer(mouse.position, -1, mouse.pressed)
+	elif event is InputEventMouseMotion and _held_tool_button != null:
+		if _held_tool_pointer == -1 and event.device != InputEvent.DEVICE_ID_EMULATION:
+			_move_toolbar_drag((event as InputEventMouseMotion).position)
+		get_viewport().set_input_as_handled()
+
+
+func _handle_toolbar_pointer(position: Vector2, pointer: int, pressed: bool, canceled: bool = false) -> void:
+	if _held_tool_button != null:
+		get_viewport().set_input_as_handled()
+		if pointer != _held_tool_pointer or pressed:
+			return
+		var button: Button = _held_tool_button
+		if canceled or button.disabled or not button.is_visible_in_tree():
+			_cancel_toolbar_drag()
+			return
+		_move_toolbar_drag(position)
+		if _held_tool_dragging:
+			world_view.drop_toolbar_tool(position)
+		elif _toolbar_button_at(position) == button:
+			button.pressed.emit()
+		_cancel_toolbar_drag()
+	elif pressed and not canceled:
+		var button: Button = _toolbar_button_at(position)
+		if button == null:
+			return
+		_held_tool_button = button
+		_held_tool_pointer = pointer
+		_held_tool_origin = position
+		world_view.begin_toolbar_drag()
+		button.button_down.emit()
+		get_viewport().set_input_as_handled()
+
+
+func _toolbar_button_at(position: Vector2) -> Button:
+	for button: Button in [hoe_button, remove_button, water_button, water_bucket_button]:
+		if button == null or button.disabled or not button.is_visible_in_tree():
+			continue
+		var local: Vector2 = button.get_global_transform_with_canvas().affine_inverse() * position
+		if Rect2(Vector2.ZERO, button.size).has_point(local):
+			return button
+	return null
+
+
+func _move_toolbar_drag(position: Vector2) -> void:
+	if not _held_tool_dragging:
+		if position.distance_to(_held_tool_origin) <= world_view.tap_drag_threshold:
+			return
+		_held_tool_dragging = true
+		var mode := ToolMode.TOOL_HOE
+		if _held_tool_button == remove_button:
+			mode = ToolMode.TOOL_REMOVE
+		elif _held_tool_button == water_button:
+			mode = ToolMode.TOOL_WATER
+		elif _held_tool_button == water_bucket_button:
+			mode = ToolMode.TOOL_WATER_BUCKET
+		if _tool_mode != mode:
+			_select_management_tool(mode)
+	world_view.preview_toolbar_tool(position)
+
+
+func _cancel_toolbar_drag() -> void:
+	if _held_tool_button == null:
+		return
+	_held_tool_button.button_up.emit()
+	_held_tool_button = null
+	_held_tool_dragging = false
+	world_view.cancel_toolbar_drag()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_cancel_toolbar_drag()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -629,6 +730,7 @@ func _refresh_camera_button() -> void:
 func _open_pause_menu() -> void:
 	if pause_menu == null or get_tree().paused:
 		return
+	_cancel_toolbar_drag()
 	pause_menu.show_menu()
 	get_tree().paused = true
 
@@ -752,7 +854,9 @@ func _on_action_queue_changed() -> void:
 		agent.stop()
 	else:
 		var stop: Vector2i = action.stop_coordinates()
-		agent.walk_to(action.id, stop, world_view.standing_point(stop, agent.global_position))
+		var terrain: TileMapLayer = world_view.terrain_layer
+		var center: Vector2 = terrain.to_global(terrain.map_to_local(stop))
+		agent.walk_to(action.id, stop, world_view.standing_point(stop, agent.global_position), action.kind, center)
 
 
 func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
@@ -916,6 +1020,9 @@ func _create_overlays() -> void:
 	# --- Score label in HUD ---
 	_score_label = Label.new()
 	_score_label.text = "Score: 0 / %d" % game_state_manager.score_goal
+	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_score_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_score_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var controls: VBoxContainer = hud_panel.get_node("Margin/Controls")
 	controls.add_child(_score_label)
 	controls.move_child(_score_label, 0)

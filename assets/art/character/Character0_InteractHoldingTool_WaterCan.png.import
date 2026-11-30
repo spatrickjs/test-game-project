@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://co5dp2g4ue7c7"
-path="res://.godot/imported/Isometric Assets2.png-5c6c6b66653bf5ac5a5d5527945af3a8.ctex"
+uid="uid://be1thg7iga16g"
+path="res://.godot/imported/Character0_InteractHoldingTool_WaterCan.png-29413056b08c37cc2058b1a4aaece62b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/tilesets/terrain/Isometric Assets2.png"
-dest_files=["res://.godot/imported/Isometric Assets2.png-5c6c6b66653bf5ac5a5d5527945af3a8.ctex"]
+source_file="res://assets/art/character/Character0_InteractHoldingTool_WaterCan.png"
+dest_files=["res://.godot/imported/Character0_InteractHoldingTool_WaterCan.png-29413056b08c37cc2058b1a4aaece62b.ctex"]
 
 [params]
 
@@ -36,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=575
 detect_3d/compress_to=1

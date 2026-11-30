@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8b4owno18nwt"
-path="res://.godot/imported/Isometric Assets1.png-3f1843dd4843a347dc40c1933044129c.ctex"
+uid="uid://b7kbyikf4w5pg"
+path="res://.godot/imported/puddy_mud.png-1f48bb271e3c7e600f2e4b98f42b4669.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/tilesets/terrain/Isometric Assets1.png"
-dest_files=["res://.godot/imported/Isometric Assets1.png-3f1843dd4843a347dc40c1933044129c.ctex"]
+source_file="res://assets/art/tilesets/terrain/puddy_mud.png"
+dest_files=["res://.godot/imported/puddy_mud.png-1f48bb271e3c7e600f2e4b98f42b4669.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qaokkgso2k0a"
-path="res://.godot/imported/fence.png-c0a150ccadf095ba82c4a88b55e277ad.ctex"
+uid="uid://mi6c27ptd8bv"
+path="res://.godot/imported/Character0_Idle.png-21097f75bbe8753391d4a47c4c70bca5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/tilesets/fence/fence.png"
-dest_files=["res://.godot/imported/fence.png-c0a150ccadf095ba82c4a88b55e277ad.ctex"]
+source_file="res://assets/art/character/Character0_Idle.png"
+dest_files=["res://.godot/imported/Character0_Idle.png-21097f75bbe8753391d4a47c4c70bca5.ctex"]
 
 [params]
 
@@ -36,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=920
 detect_3d/compress_to=1

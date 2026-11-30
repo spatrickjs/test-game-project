@@ -790,6 +790,31 @@ func _emit_cell_at(viewport_position: Vector2) -> void:
 	cell_clicked.emit(coordinates)
 
 
+func begin_toolbar_drag() -> void:
+	_reset_touch_gesture()
+
+
+func preview_toolbar_tool(position: Vector2) -> void:
+	var coordinates: Vector2i = get_cell_at_viewport_position(position)
+	if not _input_enabled or not _tool_active or _is_over_ui(position) or not _eligible.has(coordinates):
+		if not _selection.is_empty():
+			_cancel_selection()
+		return
+	if _selection.has(coordinates):
+		return
+	_cancel_selection()
+	_select_at(position)
+
+
+func drop_toolbar_tool(position: Vector2) -> void:
+	preview_toolbar_tool(position)
+	_commit_selection()
+
+
+func cancel_toolbar_drag() -> void:
+	_cancel_selection()
+
+
 ## Presenter supplies eligibility from Logic. Changing modes cancels the gesture;
 ## refreshing eligibility while the farmer works must not cancel an active drag.
 func configure_tool(active: bool, multi_select: bool, eligible: Dictionary[Vector2i, int], mode_changed: bool = false) -> void:
