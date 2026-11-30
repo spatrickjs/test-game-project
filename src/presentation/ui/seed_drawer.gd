@@ -15,6 +15,7 @@ var _outside_origin: Vector2
 
 
 func _ready() -> void:
+	_tray.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_open_x = _tray.position.x
 	_tray.position.x = _closed_x()
 	_tray.hide()

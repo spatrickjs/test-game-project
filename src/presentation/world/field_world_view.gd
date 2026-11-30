@@ -192,9 +192,14 @@ func _render_grass_overlay(grid_state: FieldGridState) -> void:
 				grass_overlay_layer.set_cell(cell.coordinates, animated_grass_source_id, grass_tuft_atlas_coords)
 
 
-func refresh_crops(snapshot: FieldGridState, crops: CropDatabase) -> void:
+const MAX_GROWTH_BURSTS: int = 4
+var _growth_emitters: Array[CPUParticles2D] = []
+
+
+func refresh_crops(snapshot: FieldGridState, crops: CropDatabase, celebrate_growth: bool = false) -> void:
+	var previous: FieldGridState = _snapshot if celebrate_growth else null
 	_snapshot = snapshot
-	render_crops(snapshot, crops)
+	render_crops(snapshot, crops, previous)
 	render_fences(snapshot)
 	if crop_overlay != null:
 		crop_overlay.show_snapshot(snapshot, crops)
@@ -273,7 +278,7 @@ func validate_crop_visuals(crops: CropDatabase) -> PackedStringArray:
 
 
 ## Validate before drawing, erase vacant cells, then refresh occupied tiles.
-func render_crops(snapshot: FieldGridState, crops: CropDatabase) -> bool:
+func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
 	if _infection_alerts != null:
 		_infection_alerts.show_snapshot(snapshot, crops)
 	_align_layer(crop_layer)
@@ -297,6 +302,7 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase) -> bool:
 		var existing: FieldCellState = snapshot.get_cell(coordinates)
 		if existing == null or not existing.has_crop:
 			crop_layer.erase_cell(coordinates)
+	var bursts: int = 0
 	for y: int in range(snapshot.height):
 		for x: int in range(snapshot.width):
 			var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
@@ -304,6 +310,11 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase) -> bool:
 				continue
 			var crop: CropData = crops.get_crop(cell.crop_type)
 			var stage: int = get_growth_stage(cell.growth_elapsed_ticks, crop.growth_ticks)
+			if previous != null and bursts < MAX_GROWTH_BURSTS:
+				var old_cell: FieldCellState = previous.get_cell(cell.coordinates)
+				if old_cell != null and old_cell.has_crop and old_cell.crop_type == cell.crop_type and get_growth_stage(old_cell.growth_elapsed_ticks, crop.growth_ticks) < stage:
+					play_crop_burst(cell.coordinates, bursts)
+					bursts += 1
 			if cell.has_active_disease:
 				var disease_visual: Variant = crop.get_disease_visual(cell.active_disease_id, stage)
 				if disease_visual != null:
@@ -314,6 +325,30 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase) -> bool:
 				crop_layer.set_cell(cell.coordinates, crop.growth_stage_source_ids[stage], crop.growth_stage_atlas_coords[stage])
 	last_error = ""
 	return true
+
+
+func play_crop_burst(coordinates: Vector2i, index: int = 0) -> void:
+	if index == _growth_emitters.size():
+		var emitter: CPUParticles2D = CPUParticles2D.new()
+		emitter.emitting = false
+		emitter.one_shot = true
+		emitter.amount = 6
+		emitter.lifetime = 0.45
+		emitter.explosiveness = 1.0
+		emitter.direction = Vector2.UP
+		emitter.spread = 55.0
+		emitter.gravity = Vector2(0.0, 90.0)
+		emitter.initial_velocity_min = 55.0
+		emitter.initial_velocity_max = 115.0
+		emitter.scale_amount_min = 4.0
+		emitter.scale_amount_max = 8.0
+		emitter.color = Color(1.0, 0.83, 0.32)
+		emitter.z_index = 4
+		add_child(emitter)
+		_growth_emitters.append(emitter)
+	var burst: CPUParticles2D = _growth_emitters[index]
+	burst.global_position = crop_layer.to_global(crop_layer.map_to_local(coordinates)) + Vector2(0.0, -28.0)
+	burst.restart()
 
 
 ## Aligns a TileMapLayer's geometry to the terrain layer so art keeps its own atlas

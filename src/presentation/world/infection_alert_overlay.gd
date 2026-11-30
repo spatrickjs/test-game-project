@@ -4,10 +4,18 @@ extends Node2D
 const ALERT_DURATION: float = 5.0
 const COOLDOWN_DURATION: float = 5.0
 const FLASH_INTERVAL: float = 0.5
+const GLINT_PERIOD: float = 1.6
+const GLINT_DURATION: float = 0.45
+const GLINT_POINTS := [Vector2(0, -12), Vector2(3, -3), Vector2(9, 0), Vector2(3, 3),
+	Vector2(0, 12), Vector2(-3, 3), Vector2(-9, 0), Vector2(-3, -3)]
+const GLINT_OFFSETS := [Vector2(-29, -64), Vector2(16, -88), Vector2(32, -52), Vector2(-8, -37)]
 
 var terrain_layer: TileMapLayer
 var _infected: Array[Vector2i] = []
 var _dry_crops: Array[Vector2i] = []
+var _harvest_ready: Array[Vector2i] = []
+var _glint_polygon := PackedVector2Array(GLINT_POINTS)
+var _glint_phase: float = 0.0
 var _enabled: bool = false
 var _visible_seconds: float = 0.0
 var _cooldown_seconds: float = 0.0
@@ -20,17 +28,27 @@ func _ready() -> void:
 func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null) -> void:
 	var infected: Array[Vector2i] = []
 	var dry_crops: Array[Vector2i] = []
+	var harvest_ready: Array[Vector2i] = []
 	if snapshot != null:
 		for y: int in range(snapshot.height):
 			for x: int in range(snapshot.width):
 				var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
 				if cell != null and cell.has_crop and cell.infected_fraction > 0.0:
 					infected.append(cell.coordinates)
-				if cell == null or not cell.has_crop or cell.soil == null or crops == null:
+				if cell == null or not cell.has_crop or crops == null:
 					continue
 				var crop: CropData = crops.get_crop(cell.crop_type)
-				if crop != null and crop.growth_profile != null and cell.soil.moisture < crop.growth_profile.moisture_minimum:
+				if crop == null:
+					continue
+				var is_dry: bool = cell.soil != null and crop.growth_profile != null and cell.soil.moisture < crop.growth_profile.moisture_minimum
+				if is_dry:
 					dry_crops.append(cell.coordinates)
+				elif not cell.has_active_disease and cell.infected_fraction <= 0.0 and cell.is_mature(crop):
+					harvest_ready.append(cell.coordinates)
+	if harvest_ready != _harvest_ready:
+		_harvest_ready = harvest_ready
+		_glint_phase = 0.0
+		queue_redraw()
 	if infected == _infected and dry_crops == _dry_crops:
 		return
 	var was_visible := is_flash_visible()
@@ -45,15 +63,21 @@ func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null) -> void
 func set_alerts_enabled(enabled: bool) -> void:
 	var was_visible := is_flash_visible()
 	_enabled = enabled
+	_glint_phase = 0.0
 	if not enabled:
 		_visible_seconds = 0.0
-	if was_visible != is_flash_visible():
+	if was_visible != is_flash_visible() or not _harvest_ready.is_empty():
 		queue_redraw()
 
 
 func _process(delta: float) -> void:
 	if not _enabled:
 		return
+	if not _harvest_ready.is_empty():
+		var was_glinting: bool = _glint_phase < GLINT_DURATION
+		_glint_phase = fmod(_glint_phase + delta, GLINT_PERIOD)
+		if was_glinting != (_glint_phase < GLINT_DURATION):
+			queue_redraw()
 	var was_visible := is_flash_visible()
 	_cooldown_seconds = maxf(0.0, _cooldown_seconds - delta)
 	if _visible_seconds > 0.0:
@@ -70,7 +94,17 @@ func is_flash_visible() -> bool:
 
 
 func _draw() -> void:
-	if not is_flash_visible() or terrain_layer == null:
+	if terrain_layer == null:
+		return
+	if _enabled and _glint_phase < GLINT_DURATION:
+		for coordinates: Vector2i in _harvest_ready:
+			var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates)))
+			for index: int in range(GLINT_OFFSETS.size()):
+				var glint_scale: float = 1.0 if index == 1 else 0.62
+				draw_set_transform(center + GLINT_OFFSETS[index], 0.0, Vector2.ONE * glint_scale)
+				draw_colored_polygon(_glint_polygon, Color(1.0, 0.91, 0.53))
+		draw_set_transform(Vector2.ZERO)
+	if not is_flash_visible():
 		return
 	var font: Font = ThemeDB.fallback_font
 	for coordinates: Vector2i in _infected:

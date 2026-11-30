@@ -12,6 +12,7 @@ extends Node
 @export_group("HUD")
 @export var hud_panel: PanelContainer
 @export var turn_label: Label
+var _calendar_flip: Tween
 @export var selected_crop_label: Label
 @export var status_label: Label
 @export var action_bar_view: ActionBarView
@@ -105,7 +106,10 @@ func _ready() -> void:
 	var crop_buttons: Array[Button] = [sugarcane_button, rice_button, corn_button]
 	if _seed_drawer != null:
 		_seed_drawer.setup(world_view)
+	var crop_button_background := StyleBoxEmpty.new()
 	for button: Button in crop_buttons:
+		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+			button.add_theme_stylebox_override(state, crop_button_background)
 		button.toggle_mode = true
 		button.button_group = null
 		button.set_pressed_no_signal(false)
@@ -287,14 +291,15 @@ func _set_controls_enabled(enabled: bool) -> void:
 	corn_button.disabled = not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.CORN)
 
 
-func _select_crop(crop_type: SimulationEnums.CropType) -> void:
+func _select_crop(crop_type: SimulationEnums.CropType, toggle: bool = true) -> void:
 	if not _running or not game_state_manager.is_playing():
 		return
 	var crop: CropData = farming_controller.crop_database.get_crop(crop_type)
 	if crop == null:
 		return
 	if _planting_enabled and _selected_crop == crop_type:
-		_enter_inspect_mode()
+		if toggle:
+			_enter_inspect_mode()
 		return
 	_planting_enabled = true
 	_tool_mode = ToolMode.PLANT
@@ -304,7 +309,7 @@ func _select_crop(crop_type: SimulationEnums.CropType) -> void:
 	tile_inspector.clear_display()
 	_update_crop_buttons()
 	selected_crop_label.text = "Plant: %s" % crop.display_name
-	status_label.text = "Tap or drag over eligible plots to plant, then return to Inspect. Tap this crop again to cancel."
+	status_label.text = "Drag a seed onto an eligible plot, or tap eligible plots to plant. Tap the seed again to cancel."
 
 
 func _enter_inspect_mode() -> void:
@@ -476,17 +481,32 @@ func _on_next_turn_pressed() -> void:
 func _on_turn_completed(turn_index: int) -> void:
 	_transfer_source = Vector2i(-1, -1)
 	var snapshot := farming_controller.get_grid_snapshot()
-	world_view.refresh_crops(snapshot, farming_controller.crop_database)
+	world_view.refresh_crops(snapshot, farming_controller.crop_database, true)
 	_refresh_tool_targets(false, snapshot)
 	_refresh_inspected_cell(snapshot)
-	turn_label.text = str(turn_index)
+	_flip_calendar(turn_index)
 	if treatment_panel != null and treatment_controller != null:
 		treatment_panel.refresh(turn_index)
-	status_label.text = "Growth advanced. Mature crops have reached 100% growth."
+	status_label.text = "Month %d began. Crops have grown." % turn_index
 	if _tool_mode == ToolMode.TOOL_TRANSFER:
-		status_label.text = "Turn advanced. Choose a crop to move."
+		status_label.text = "Month %d began. Choose a crop to move." % turn_index
 	elif _tool_mode == ToolMode.TOOL_REMOVE:
-		status_label.text = "Turn advanced. Choose a crop to remove."
+		status_label.text = "Month %d began. Choose a crop to remove." % turn_index
+
+
+func _flip_calendar(month: int) -> void:
+	var calendar: Control = turn_label.get_parent() as Control
+	if calendar == null:
+		turn_label.text = str(month)
+		return
+	if _calendar_flip != null:
+		_calendar_flip.kill()
+	calendar.pivot_offset = Vector2(calendar.size.x * 0.5, 0.0)
+	calendar.scale.y = 1.0
+	_calendar_flip = create_tween()
+	_calendar_flip.tween_property(calendar, "scale:y", 0.12, 0.09).set_ease(Tween.EASE_IN)
+	_calendar_flip.tween_callback(turn_label.set_text.bind(str(month)))
+	_calendar_flip.tween_property(calendar, "scale:y", 1.0, 0.16).set_ease(Tween.EASE_OUT)
 
 
 func _on_water_pressed() -> void:
@@ -659,7 +679,7 @@ func _handle_toolbar_pointer(position: Vector2, pointer: int, pressed: bool, can
 
 
 func _toolbar_button_at(position: Vector2) -> Button:
-	for button: Button in [hoe_button, remove_button, water_button, water_bucket_button]:
+	for button: Button in [hoe_button, remove_button, water_button, water_bucket_button, sugarcane_button, rice_button, corn_button]:
 		if button == null or button.disabled or not button.is_visible_in_tree():
 			continue
 		var local: Vector2 = button.get_global_transform_with_canvas().affine_inverse() * position
@@ -674,13 +694,22 @@ func _move_toolbar_drag(position: Vector2) -> void:
 			return
 		_held_tool_dragging = true
 		var mode := ToolMode.TOOL_HOE
-		if _held_tool_button == remove_button:
+		if _held_tool_button == sugarcane_button:
+			_select_crop(SimulationEnums.CropType.SUGARCANE, false)
+			mode = ToolMode.PLANT
+		elif _held_tool_button == rice_button:
+			_select_crop(SimulationEnums.CropType.RICE, false)
+			mode = ToolMode.PLANT
+		elif _held_tool_button == corn_button:
+			_select_crop(SimulationEnums.CropType.CORN, false)
+			mode = ToolMode.PLANT
+		elif _held_tool_button == remove_button:
 			mode = ToolMode.TOOL_REMOVE
 		elif _held_tool_button == water_button:
 			mode = ToolMode.TOOL_WATER
 		elif _held_tool_button == water_bucket_button:
 			mode = ToolMode.TOOL_WATER_BUCKET
-		if _tool_mode != mode:
+		if mode != ToolMode.PLANT and _tool_mode != mode:
 			_select_management_tool(mode)
 	world_view.preview_toolbar_tool(position)
 
@@ -881,6 +910,8 @@ func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
 	if farming_controller.arrive_at_action(action_id, coordinates) and action != null:
 		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
 			_play_water_splash(coordinates)
+		elif action.kind == SimulationEnums.FieldActionKind.HARVEST:
+			world_view.play_crop_burst(coordinates)
 
 
 var _water_splash: CPUParticles2D
