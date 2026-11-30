@@ -86,6 +86,7 @@ var _end_overlay_score: Label
 var _end_overlay_breakdown: Label
 var _end_overlay_button: Button
 var _score_label: Label
+@export var _seed_drawer: SeedDrawer
 var _held_tool_button: Button
 var _held_tool_pointer: int = -1
 var _held_tool_origin: Vector2
@@ -102,6 +103,8 @@ func _ready() -> void:
 		return
 	_set_controls_enabled(false)
 	var crop_buttons: Array[Button] = [sugarcane_button, rice_button, corn_button]
+	if _seed_drawer != null:
+		_seed_drawer.setup(world_view)
 	for button: Button in crop_buttons:
 		button.toggle_mode = true
 		button.button_group = null
@@ -268,6 +271,10 @@ func _on_field_initialized() -> void:
 
 
 func _set_controls_enabled(enabled: bool) -> void:
+	if _seed_drawer != null:
+		_seed_drawer.visible = enabled
+		if not enabled:
+			_seed_drawer.reset_pointer()
 	if not enabled:
 		_cancel_toolbar_drag()
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
@@ -595,6 +602,9 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 func _input(event: InputEvent) -> void:
 	if not _running or not game_state_manager.is_playing():
 		return
+	if _seed_drawer != null and _seed_drawer.handle_pointer(event, _planting_enabled):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch and event.device != InputEvent.DEVICE_ID_EMULATION:
 		var touch := event as InputEventScreenTouch
 		_handle_toolbar_pointer(touch.position, touch.index, touch.pressed, touch.canceled)
@@ -684,6 +694,8 @@ func _cancel_toolbar_drag() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if _seed_drawer != null:
+			_seed_drawer.reset_pointer()
 		_cancel_toolbar_drag()
 
 
@@ -731,6 +743,8 @@ func _open_pause_menu() -> void:
 	if pause_menu == null or get_tree().paused:
 		return
 	_cancel_toolbar_drag()
+	if _seed_drawer != null:
+		_seed_drawer.reset_pointer()
 	pause_menu.show_menu()
 	get_tree().paused = true
 

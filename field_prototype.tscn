@@ -96,6 +96,8 @@
 [ext_resource type="Texture2D" uid="uid://btmv50qah78kn" path="res://assets/art/buttons/exit_button.png" id="93_pause_exit"]
 [ext_resource type="Texture2D" uid="uid://b6wkgv54gmbwk" path="res://assets/art/background/panel_green_long.png" id="94_field_tool_panel"]
 [ext_resource type="Texture2D" uid="uid://bp4eydod1e0yw" path="res://assets/art/background/calendar.png" id="95_turn_calendar"]
+[ext_resource type="Script" uid="uid://d0kp5hlv4jq6q" path="res://src/presentation/ui/seed_drawer.gd" id="101_seed_drawer"]
+[ext_resource type="Texture2D" uid="uid://cs6yklfygtbd8" path="res://assets/art/buttons/seeds_button.png" id="102_seeds_button"]
 
 [sub_resource type="Resource" id="Resource_34f8n"]
 script = ExtResource("7_p35bb")
@@ -1227,7 +1229,7 @@ texture = ExtResource("91_pause_panel")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
 
-[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager")]
+[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
@@ -1237,9 +1239,9 @@ hud_panel = NodePath("HUD/Panel")
 turn_label = NodePath("HUD/TurnCalendar/TurnLabel")
 selected_crop_label = NodePath("HUD/Panel/Margin/Controls/SelectedCropLabel")
 status_label = NodePath("HUD/Panel/Margin/Controls/StatusLabel")
-sugarcane_button = NodePath("HUD/PlantingTools/SugarcaneButton")
-rice_button = NodePath("HUD/PlantingTools/RiceButton")
-corn_button = NodePath("HUD/PlantingTools/CornButton")
+sugarcane_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/SugarcaneButton")
+rice_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/RiceButton")
+corn_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/CornButton")
 next_turn_button = NodePath("HUD/FieldToolArc/NextTurnButton")
 algorithm_selector = NodePath("HUD/Panel/Margin/Controls/AlgorithmSelector")
 remove_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/RemoveButton")
@@ -1256,6 +1258,7 @@ soil_tool_controller = NodePath("SoilToolController")
 water_bucket_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/WaterBucketButton")
 game_state_manager = NodePath("GameStateManager")
 vignette_strength = 0.25
+_seed_drawer = NodePath("HUD/SeedDrawer")
 
 [node name="FarmingController" type="Node" parent="." unique_id=889834426]
 script = ExtResource("2_jfjlv")
@@ -1872,6 +1875,98 @@ mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
+[node name="SeedDrawer" type="Control" parent="HUD" unique_id=1052955987 node_paths=PackedStringArray("_toggle", "_tray")]
+layout_mode = 3
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_top = -130.0
+offset_right = 170.0
+offset_bottom = 130.0
+scale = Vector2(2, 2)
+pivot_offset = Vector2(0, 130)
+mouse_filter = 2
+script = ExtResource("101_seed_drawer")
+_toggle = NodePath("SeedsButton")
+_tray = NodePath("Reveal/Tray")
+
+[node name="SeedsButton" type="Button" parent="HUD/SeedDrawer" unique_id=1379477883]
+layout_mode = 0
+offset_top = 96.0
+offset_right = 68.0
+offset_bottom = 164.0
+tooltip_text = "Seeds"
+icon = ExtResource("102_seeds_button")
+flat = true
+expand_icon = true
+
+[node name="Reveal" type="Control" parent="HUD/SeedDrawer" unique_id=1328677277]
+clip_contents = true
+anchors_preset = 0
+offset_left = 36.5
+offset_top = 32.5
+offset_right = 120.5
+offset_bottom = 292.5
+scale = Vector2(0.75, 0.75)
+mouse_filter = 2
+
+[node name="Tray" type="PanelContainer" parent="HUD/SeedDrawer/Reveal" unique_id=248022029]
+layout_mode = 0
+offset_right = 84.0
+offset_bottom = 260.0
+
+[node name="Crops" type="VBoxContainer" parent="HUD/SeedDrawer/Reveal/Tray" unique_id=651619766]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="RiceButton" type="Button" parent="HUD/SeedDrawer/Reveal/Tray/Crops" unique_id=87956307]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_force_pass_scroll_events = false
+toggle_mode = true
+icon = ExtResource("81_ga15o")
+flat = true
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="HUD/SeedDrawer/Reveal/Tray/Crops/RiceButton" unique_id=561558012 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+
+[node name="SugarcaneButton" type="Button" parent="HUD/SeedDrawer/Reveal/Tray/Crops" unique_id=1320538239]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_force_pass_scroll_events = false
+icon = ExtResource("80_6pmr1")
+flat = true
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="HUD/SeedDrawer/Reveal/Tray/Crops/SugarcaneButton" unique_id=1150195910 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+
+[node name="CornButton" type="Button" parent="HUD/SeedDrawer/Reveal/Tray/Crops" unique_id=1308369973]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_force_pass_scroll_events = false
+toggle_mode = true
+icon = ExtResource("82_o1eil")
+flat = true
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="HUD/SeedDrawer/Reveal/Tray/Crops/CornButton" unique_id=1609353418 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+
 [node name="PlantingTools" type="Control" parent="HUD" unique_id=332746812]
 layout_mode = 3
 anchors_preset = 3
@@ -1886,59 +1981,6 @@ offset_bottom = -114.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-
-[node name="SugarcaneButton" type="Button" parent="HUD/PlantingTools" unique_id=1320538239]
-layout_mode = 1
-offset_left = -97.0
-offset_top = 186.0
-offset_right = -17.0
-offset_bottom = 266.0
-mouse_force_pass_scroll_events = false
-icon = ExtResource("80_6pmr1")
-flat = true
-expand_icon = true
-
-[node name="Feedback" type="Control" parent="HUD/PlantingTools/SugarcaneButton" unique_id=1150195910 node_paths=PackedStringArray("button")]
-anchors_preset = 0
-mouse_filter = 2
-script = ExtResource("90_button_feedback")
-button = NodePath("..")
-
-[node name="RiceButton" type="Button" parent="HUD/PlantingTools" unique_id=87956307]
-layout_mode = 1
-offset_left = -97.0
-offset_top = 2.0
-offset_right = -17.0
-offset_bottom = 82.0
-mouse_force_pass_scroll_events = false
-toggle_mode = true
-icon = ExtResource("81_ga15o")
-flat = true
-expand_icon = true
-
-[node name="Feedback" type="Control" parent="HUD/PlantingTools/RiceButton" unique_id=561558012 node_paths=PackedStringArray("button")]
-anchors_preset = 0
-mouse_filter = 2
-script = ExtResource("90_button_feedback")
-button = NodePath("..")
-
-[node name="CornButton" type="Button" parent="HUD/PlantingTools" unique_id=1308369973]
-layout_mode = 1
-offset_left = -97.0
-offset_top = 94.0
-offset_right = -17.0
-offset_bottom = 174.0
-mouse_force_pass_scroll_events = false
-toggle_mode = true
-icon = ExtResource("82_o1eil")
-flat = true
-expand_icon = true
-
-[node name="Feedback" type="Control" parent="HUD/PlantingTools/CornButton" unique_id=1609353418 node_paths=PackedStringArray("button")]
-anchors_preset = 0
-mouse_filter = 2
-script = ExtResource("90_button_feedback")
-button = NodePath("..")
 
 [node name="FertilizeButton" type="Button" parent="HUD/PlantingTools" unique_id=29001628]
 layout_mode = 1
