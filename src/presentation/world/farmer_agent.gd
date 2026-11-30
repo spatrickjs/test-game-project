@@ -11,9 +11,15 @@ var _walking: bool = false
 var _tool_motion: String = ""
 var _tool_target: Vector2
 var _work_remaining: float = 0.0
+var _work_duration: float = 0.0
+var _progress_track: ColorRect
+var _progress_fill: ColorRect
 
 # Both sheets face down, down-left, left, up-left, then up.
 const ROWS := ["down", "down_left", "left", "up_left", "up"]
+const WORK_ANIMATION_REPEATS: int = 2
+const PROGRESS_WIDTH: float = 64.0
+const PROGRESS_OFFSET := Vector2(-32.0, -72.0)
 var _sprite: AnimatedSprite2D
 var _facing_row: int = 0
 
@@ -22,21 +28,34 @@ func _ready() -> void:
 	var frames := SpriteFrames.new()
 	_add_sheet(frames, preload("res://assets/art/character/Character0_Idle.png"), "idle", 8, 6.0)
 	_add_sheet(frames, preload("res://assets/art/character/Character0_Run.png"), "run", 4, 10.0)
-	_add_sheet(frames, preload("res://assets/art/character/Character0_Dig_Showel.png"), "dig", 6, 10.0, false)
-	_add_sheet(frames, preload("res://assets/art/character/Character0_InteractHoldingTool.png"), "interact", 3, 6.0, false)
-	_add_sheet(frames, preload("res://assets/art/character/Character0_InteractHoldingTool_WaterCan.png"), "water", 3, 6.0, false)
+	_add_sheet(frames, preload("res://assets/art/character/Character0_Dig_Showel.png"), "dig", 6, 10.0)
+	_add_sheet(frames, preload("res://assets/art/character/Character0_InteractHoldingTool.png"), "interact", 3, 6.0)
+	_add_sheet(frames, preload("res://assets/art/character/Character0_InteractHoldingTool_WaterCan.png"), "water", 3, 6.0)
 	_sprite.sprite_frames = frames
 	_sprite.position.y = -48.0
 	add_child(_sprite)
+	_progress_track = ColorRect.new()
+	_progress_track.color = Color(0.09, 0.12, 0.08, 0.9)
+	_progress_track.size = Vector2(PROGRESS_WIDTH + 4.0, 10.0)
+	_progress_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_track.z_index = 3
+	_progress_track.hide()
+	add_child(_progress_track)
+	_progress_fill = ColorRect.new()
+	_progress_fill.color = Color(0.75, 0.9, 0.35)
+	_progress_fill.position = Vector2(2.0, 2.0)
+	_progress_fill.size = Vector2(0.0, 6.0)
+	_progress_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_track.add_child(_progress_fill)
 	_play_motion()
 
-func _add_sheet(frames: SpriteFrames, sheet: Texture2D, motion: String, columns: int, fps: float, loop: bool = true) -> void:
+func _add_sheet(frames: SpriteFrames, sheet: Texture2D, motion: String, columns: int, fps: float) -> void:
 	var size: Vector2 = sheet.get_size() / Vector2(columns, ROWS.size())
 	for row: int in range(ROWS.size()):
 		var clip := StringName(motion + "_" + str(ROWS[row]))
 		frames.add_animation(clip)
 		frames.set_animation_speed(clip, fps)
-		frames.set_animation_loop(clip, loop)
+		frames.set_animation_loop(clip, true)
 		for column: int in range(columns):
 			var frame := AtlasTexture.new()
 			frame.atlas = sheet
@@ -62,7 +81,7 @@ func _face(direction: Vector2) -> void:
 		_sprite.flip_h = direction.x > 0.0 and _facing_row in [1, 2, 3]
 
 func walk_to(action_id: int, coordinates: Vector2i, destination: Vector2, action_kind: int = -1, target_center: Vector2 = Vector2.ZERO) -> void:
-	if _walking and action_id == _action_id and coordinates == _stop:
+	if (_walking or _work_remaining > 0.0) and action_id == _action_id and coordinates == _stop:
 		return
 	_action_id = action_id
 	_stop = coordinates
@@ -75,6 +94,8 @@ func walk_to(action_id: int, coordinates: Vector2i, destination: Vector2, action
 			_tool_motion = "interact"
 		SimulationEnums.FieldActionKind.WATER_SOIL, SimulationEnums.FieldActionKind.MAKE_PADDY:
 			_tool_motion = "water"
+		SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, SimulationEnums.FieldActionKind.APPLY_PROTECTANT, SimulationEnums.FieldActionKind.APPLY_ENHANCER, SimulationEnums.FieldActionKind.APPLY_INSECTICIDE:
+			_tool_motion = "interact"
 		_:
 			_tool_motion = ""
 	_walking = true
@@ -83,14 +104,21 @@ func walk_to(action_id: int, coordinates: Vector2i, destination: Vector2, action
 func stop() -> void:
 	_walking = false
 	_action_id = -1
+	_work_remaining = 0.0
+	if _progress_track != null:
+		_progress_track.hide()
 	_play_motion()
 
 func _process(delta: float) -> void:
 	if _work_remaining > 0.0:
 		_work_remaining = maxf(0.0, _work_remaining - delta)
 		if _work_remaining > 0.0:
+			_progress_fill.size.x = PROGRESS_WIDTH * (1.0 - _work_remaining / _work_duration)
 			return
+		_progress_track.hide()
 		_play_motion()
+		arrived.emit(_action_id, _stop)
+		return
 	if not _walking or not is_finite(walk_speed) or walk_speed <= 0.0:
 		return
 	global_position = global_position.move_toward(_destination, walk_speed * delta)
@@ -98,16 +126,17 @@ func _process(delta: float) -> void:
 		_walking = false
 		if _tool_motion.is_empty() or _sprite == null:
 			_play_motion()
+			arrived.emit(_action_id, _stop)
 		else:
 			_face(_tool_target - global_position)
 			var clip := StringName(_tool_motion + "_" + str(ROWS[_facing_row]))
 			_sprite.play(clip)
-			_work_remaining = _sprite.sprite_frames.get_frame_count(clip) / _sprite.sprite_frames.get_animation_speed(clip)
-		# A listener may immediately schedule the next stop. Keep this emission's
-		# arguments stable for every listener, even under synchronous re-entry.
-		var completed_id: int = _action_id
-		var completed_stop: Vector2i = _stop
-		arrived.emit(completed_id, completed_stop)
+			var clip_duration: float = _sprite.sprite_frames.get_frame_count(clip) / _sprite.sprite_frames.get_animation_speed(clip)
+			_work_duration = clip_duration * WORK_ANIMATION_REPEATS
+			_work_remaining = _work_duration
+			_progress_track.global_position = _tool_target + PROGRESS_OFFSET
+			_progress_fill.size.x = 0.0
+			_progress_track.show()
 
 func _draw() -> void:
 	# Feet are at the node origin, which also provides the depth-sort position.

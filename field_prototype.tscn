@@ -14,7 +14,9 @@
 [ext_resource type="Script" uid="uid://ddq1k2v5ci1j1" path="res://src/data/resources/abiotic_state.gd" id="8_yhesb"]
 [ext_resource type="Resource" uid="uid://cp5eu6rwmxfxc" path="res://src/presentation/world/fence_visual.tres" id="11_11m5t"]
 [ext_resource type="Script" uid="uid://dphgo78jfmxeh" path="res://src/presentation/ui/inspectors/tile_inspector_view.gd" id="12_56fpe"]
+[ext_resource type="Texture2D" uid="uid://bw2pkjwmu08i5" path="res://assets/art/tilesets/terrain/Dry_soil.png" id="13_8xqhb"]
 [ext_resource type="TileSet" uid="uid://bh0d55kljfsfl" path="res://assets/art/tilesets/terrain/resource/tile_set.tres" id="13_aotfg"]
+[ext_resource type="Texture2D" uid="uid://bixoupcnuu5k" path="res://assets/art/tilesets/terrain/Grass.png" id="14_2hfqp"]
 [ext_resource type="Texture2D" uid="uid://bg1dp5fsf3rn2" path="res://assets/art/tilesets/tree/sprite_sheettree.png" id="15_7a55d"]
 [ext_resource type="Texture2D" uid="uid://cpygagx0xslap" path="res://assets/art/tilesets/tree/sprite_sheettree2.png" id="16_0n7ni"]
 [ext_resource type="Texture2D" uid="uid://dblvnis68hd22" path="res://assets/art/tilesets/tree/sprite_sheettree3.png" id="17_0xwph"]
@@ -39,6 +41,7 @@
 [ext_resource type="Texture2D" uid="uid://c16xwmmk0rlqc" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_1.png" id="31_2hfqp"]
 [ext_resource type="Texture2D" uid="uid://cgvkfrc5ug58k" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_2.png" id="32_hdyqy"]
 [ext_resource type="Texture2D" uid="uid://bh3ntlmnnuxuo" path="res://assets/art/tilesets/crops/rice/healthy/rice_stage_2.png" id="34_kk280"]
+[ext_resource type="Texture2D" uid="uid://bsq3ao4sngiq8" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_3.png" id="35_hdyqy"]
 [ext_resource type="Texture2D" uid="uid://jvpda4iep3rt" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_0.png" id="35_n4nfo"]
 [ext_resource type="Texture2D" uid="uid://dvboof5fdjikv" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_1.png" id="36_8ruwo"]
 [ext_resource type="TileSet" uid="uid://yyjepvrala7y" path="res://src/presentation/world/fence_tile_set.tres" id="36_pj3s3"]
@@ -107,28 +110,24 @@ metadata/_custom_type_script = "uid://jt23o8e58cda"
 script = ExtResource("8_yhesb")
 metadata/_custom_type_script = "uid://ddq1k2v5ci1j1"
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_og163"]
-
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_k753q"]
 resource_name = "dry_soil"
-texture = SubResource("CompressedTexture2D_og163")
-texture_region_size = Vector2i(512, 478)
+texture = ExtResource("13_8xqhb")
+texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(4, -14)
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_q6xei"]
-
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_34q4o"]
 resource_name = "grass"
-texture = SubResource("CompressedTexture2D_q6xei")
-texture_region_size = Vector2i(512, 512)
+texture = ExtResource("14_2hfqp")
+texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(4, -14)
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_es10w"]
 resource_name = "paddy_mud"
 texture = ExtResource("5_ql0s4")
-texture_region_size = Vector2i(512, 470)
+texture_region_size = Vector2i(256, 256)
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(4, -14)
 
@@ -419,12 +418,9 @@ texture_region_size = Vector2i(216, 320)
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(-1, 157)
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_jlgvj"]
-load_path = "res://.godot/imported/rice_bacterial_leaf_blight_stage_3.png-e864339479282eab75ea523df97cc521.ctex"
-
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_loncs"]
 resource_name = "rice_bacterial_leaf_blight_stage_3"
-texture = SubResource("CompressedTexture2D_jlgvj")
+texture = ExtResource("35_hdyqy")
 texture_region_size = Vector2i(216, 320)
 0:0/animation_columns = 11
 0:0/animation_speed = 20.0

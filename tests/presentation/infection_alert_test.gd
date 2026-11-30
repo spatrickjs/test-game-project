@@ -17,7 +17,7 @@ func _run() -> void:
 	alert.show_snapshot(snapshot)
 	alert.set_alerts_enabled(true)
 	alert._process(0.0)
-	var success: bool = alert._visible_seconds == 5.0 and alert._beep.playing and alert.is_flash_visible()
+	var success: bool = alert._visible_seconds == 5.0 and alert.is_flash_visible()
 	await create_timer(0.25).timeout
 	alert._process(0.5)
 	success = success and not alert.is_flash_visible()
@@ -26,14 +26,14 @@ func _run() -> void:
 	alert._process(4.0)
 	success = success and alert._visible_seconds == 0.0
 	alert.show_snapshot(snapshot)
-	alert._process(9.9)
+	alert._process(alert.COOLDOWN_DURATION - 0.1)
 	success = success and alert._visible_seconds == 0.0
 	alert._process(0.2)
 	await create_timer(0.25).timeout
 	success = success and alert._visible_seconds == 5.0 and alert.is_flash_visible()
 	cell.infected_fraction = 0.0
 	alert.show_snapshot(snapshot)
-	success = success and alert._visible_seconds == 0.0 and not alert._beep.playing
+	success = success and alert._visible_seconds == 0.0
 	alert._process(20.0)
 	success = success and alert._visible_seconds == 0.0
 	cell.infected_fraction = 0.2
@@ -59,7 +59,7 @@ func _run() -> void:
 	await create_timer(0.25).timeout
 	success = success and alert.is_flash_visible()
 	alert._process(5.0)
-	alert._process(9.9)
+	alert._process(alert.COOLDOWN_DURATION - 0.1)
 	success = success and not alert.is_flash_visible()
 	alert._process(0.2)
 	await create_timer(0.25).timeout

@@ -8,6 +8,10 @@ var selected: Array[Vector2i] = []
 var queued: Array[Vector2i] = []
 var _phase: float = 0.0
 
+func _ready() -> void:
+	# Draw above the terrain (0) and below the farmer and crops (2).
+	z_index = 1
+
 func _process(delta: float) -> void:
 	_phase = fmod(_phase + delta * 5.0, TAU)
 	queue_redraw()

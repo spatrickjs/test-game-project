@@ -421,6 +421,8 @@ func action_error(action: FieldAction, check_reservations: bool = true) -> Strin
 		return "Initialize the field before selecting an action."
 	if _actions_remaining <= 0:
 		return "Insufficient actions remaining."
+	if check_reservations and _actions.size() >= _actions_remaining:
+		return "All remaining actions are already queued."
 	var cell: FieldCellState = _grid.get_cell(action.target)
 	if cell == null:
 		return "Choose a tile inside the field."
@@ -537,12 +539,12 @@ func arrive_at_action(action_id: int, stop: Vector2i) -> bool:
 		SimulationEnums.FieldActionKind.REMOVE_FENCE:
 			success = _remove_fence(action)
 	_actions.pop_front()
+	if success:
+		adjust_actions_remaining(-1)
 	action_finished.emit(action.id, success, last_error)
 	if harvest != null:
 		queued_harvest_completed.emit(harvest)
 	action_queue_changed.emit()
-	if success:
-		adjust_actions_remaining(-1)
 	return success
 
 

@@ -18,41 +18,50 @@ func _ready() -> void:
 
 
 func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null) -> void:
-	_infected.clear()
-	_dry_crops.clear()
+	var infected: Array[Vector2i] = []
+	var dry_crops: Array[Vector2i] = []
 	if snapshot != null:
 		for y: int in range(snapshot.height):
 			for x: int in range(snapshot.width):
 				var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
 				if cell != null and cell.has_crop and cell.infected_fraction > 0.0:
-					_infected.append(cell.coordinates)
+					infected.append(cell.coordinates)
 				if cell == null or not cell.has_crop or cell.soil == null or crops == null:
 					continue
 				var crop: CropData = crops.get_crop(cell.crop_type)
 				if crop != null and crop.growth_profile != null and cell.soil.moisture < crop.growth_profile.moisture_minimum:
-					_dry_crops.append(cell.coordinates)
+					dry_crops.append(cell.coordinates)
+	if infected == _infected and dry_crops == _dry_crops:
+		return
+	var was_visible := is_flash_visible()
+	_infected = infected
+	_dry_crops = dry_crops
 	if _infected.is_empty() and _dry_crops.is_empty():
 		_visible_seconds = 0.0
-	queue_redraw()
+	if was_visible:
+		queue_redraw()
 
 
 func set_alerts_enabled(enabled: bool) -> void:
+	var was_visible := is_flash_visible()
 	_enabled = enabled
 	if not enabled:
 		_visible_seconds = 0.0
-	queue_redraw()
+	if was_visible != is_flash_visible():
+		queue_redraw()
 
 
 func _process(delta: float) -> void:
 	if not _enabled:
 		return
+	var was_visible := is_flash_visible()
 	_cooldown_seconds = maxf(0.0, _cooldown_seconds - delta)
 	if _visible_seconds > 0.0:
 		_visible_seconds = maxf(0.0, _visible_seconds - delta)
-		queue_redraw()
 	if (not _infected.is_empty() or not _dry_crops.is_empty()) and _cooldown_seconds <= 0.0:
 		_visible_seconds = ALERT_DURATION
 		_cooldown_seconds = ALERT_DURATION + COOLDOWN_DURATION
+	if was_visible != is_flash_visible():
 		queue_redraw()
 
 

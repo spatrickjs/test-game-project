@@ -372,10 +372,11 @@ func _position_inspector() -> void:
 	tile_inspector.place_near_tile(target, obstacles, tile_half_width)
 
 
-func _refresh_inspected_cell() -> void:
+func _refresh_inspected_cell(snapshot: FieldGridState = null) -> void:
 	if _planting_enabled or _inspected_coordinates.x < 0:
 		return
-	var snapshot: FieldGridState = farming_controller.get_grid_snapshot()
+	if snapshot == null:
+		snapshot = farming_controller.get_grid_snapshot()
 	if snapshot == null:
 		_on_inspector_closed()
 		return
@@ -474,9 +475,10 @@ func _on_next_turn_pressed() -> void:
 
 func _on_turn_completed(turn_index: int) -> void:
 	_transfer_source = Vector2i(-1, -1)
-	world_view.refresh_crops(farming_controller.get_grid_snapshot(), farming_controller.crop_database)
-	_refresh_tool_targets()
-	_refresh_inspected_cell()
+	var snapshot := farming_controller.get_grid_snapshot()
+	world_view.refresh_crops(snapshot, farming_controller.crop_database)
+	_refresh_tool_targets(false, snapshot)
+	_refresh_inspected_cell(snapshot)
 	turn_label.text = str(turn_index)
 	if treatment_panel != null and treatment_controller != null:
 		treatment_panel.refresh(turn_index)
@@ -833,13 +835,14 @@ func _on_cells_selected(coordinates: Array[Vector2i], kind: int) -> void:
 		status_label.text = "Actions queued. The farmer is on the way."
 
 
-func _refresh_tool_targets(mode_changed: bool = false) -> void:
+func _refresh_tool_targets(mode_changed: bool = false, snapshot: FieldGridState = null) -> void:
 	if world_view == null or not farming_controller.is_initialized():
 		return
 	var eligible: Dictionary[Vector2i, int] = {}
-	var snapshot: FieldGridState = farming_controller.get_grid_snapshot()
 	var reserved: Array[Vector2i] = farming_controller.get_queued_coordinates()
 	if _tool_mode != ToolMode.INSPECT:
+		if snapshot == null:
+			snapshot = farming_controller.get_grid_snapshot()
 		for y: int in range(snapshot.height):
 			for x: int in range(snapshot.width):
 				var coords: Vector2i = Vector2i(x, y)
@@ -874,7 +877,36 @@ func _on_action_queue_changed() -> void:
 
 
 func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
-	farming_controller.arrive_at_action(action_id, coordinates)
+	var action: FieldAction = farming_controller.get_current_action()
+	if farming_controller.arrive_at_action(action_id, coordinates) and action != null:
+		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
+			_play_water_splash(coordinates)
+
+
+var _water_splash: CPUParticles2D
+
+
+func _play_water_splash(coordinates: Vector2i) -> void:
+	if _water_splash == null:
+		_water_splash = CPUParticles2D.new()
+		_water_splash.emitting = false
+		_water_splash.amount = 6
+		_water_splash.one_shot = true
+		_water_splash.lifetime = 0.32
+		_water_splash.explosiveness = 1.0
+		_water_splash.direction = Vector2.UP
+		_water_splash.spread = 70.0
+		_water_splash.gravity = Vector2(0.0, 650.0)
+		_water_splash.initial_velocity_min = 65.0
+		_water_splash.initial_velocity_max = 145.0
+		_water_splash.scale_amount_min = 5.0
+		_water_splash.scale_amount_max = 9.0
+		_water_splash.color = Color(0.44, 0.84, 1.0, 0.92)
+		_water_splash.z_index = 4
+		world_view.add_child(_water_splash)
+	var terrain: TileMapLayer = world_view.terrain_layer
+	_water_splash.global_position = terrain.to_global(terrain.map_to_local(coordinates))
+	_water_splash.restart()
 
 
 func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
