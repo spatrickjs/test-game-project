@@ -93,10 +93,10 @@
 [ext_resource type="Texture2D" uid="uid://nls16yfog8at" path="res://assets/art/buttons/fertilizer.png" id="83_rtnsn"]
 [ext_resource type="Script" uid="uid://dyy6sh6j8c5ni" path="res://src/presentation/ui/button_feedback.gd" id="90_button_feedback"]
 [ext_resource type="Texture2D" uid="uid://ccwif4adeyfww" path="res://assets/art/background/panel_green.png" id="91_pause_panel"]
-[ext_resource type="Texture2D" path="res://assets/art/background/panel_green_long.png" id="94_field_tool_panel"]
-[ext_resource type="Texture2D" uid="uid://bp4eydod1e0yw" path="res://assets/art/background/calendar.png" id="95_turn_calendar"]
 [ext_resource type="Texture2D" uid="uid://fk6ks8to6ajg" path="res://assets/art/buttons/continue_button.png" id="92_pause_continue"]
 [ext_resource type="Texture2D" uid="uid://btmv50qah78kn" path="res://assets/art/buttons/exit_button.png" id="93_pause_exit"]
+[ext_resource type="Texture2D" uid="uid://b6wkgv54gmbwk" path="res://assets/art/background/panel_green_long.png" id="94_field_tool_panel"]
+[ext_resource type="Texture2D" uid="uid://bp4eydod1e0yw" path="res://assets/art/background/calendar.png" id="95_turn_calendar"]
 
 [sub_resource type="Resource" id="Resource_34f8n"]
 script = ExtResource("7_p35bb")
@@ -171,10 +171,6 @@ texture = ExtResource("17_0xwph")
 texture_region_size = Vector2i(571, 853)
 0:0/animation_columns = 4
 0:0/animation_speed = 8.0
-0:0/animation_frame_0/duration = 1.0
-0:0/animation_frame_1/duration = 1.0
-0:0/animation_frame_2/duration = 1.0
-0:0/animation_frame_3/duration = 1.0
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(24, 349)
 
@@ -1222,20 +1218,20 @@ sources/45 = SubResource("TileSetAtlasSource_fwll2")
 sources/46 = SubResource("TileSetAtlasSource_4xsk4")
 sources/47 = SubResource("TileSetAtlasSource_iygra")
 
+[sub_resource type="FontVariation" id="FontVariation_turn_calendar"]
+variation_embolden = 1.2
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_field_tool_panel"]
+content_margin_left = 24.0
+content_margin_top = 3.0
+content_margin_right = 24.0
+content_margin_bottom = 11.0
+texture = ExtResource("94_field_tool_panel")
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pause_panel"]
 texture = ExtResource("91_pause_panel")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_field_tool_panel"]
-content_margin_left = 24.0
-content_margin_top = 12.0
-content_margin_right = 24.0
-content_margin_bottom = 12.0
-texture = ExtResource("94_field_tool_panel")
-
-[sub_resource type="FontVariation" id="FontVariation_turn_calendar"]
-variation_embolden = 1.2
 
 [node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager")]
 script = ExtResource("1_44tld")
@@ -1387,7 +1383,7 @@ navigation_enabled = false
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=222609720]
 
-[node name="TurnCalendar" type="TextureRect" parent="HUD"]
+[node name="TurnCalendar" type="TextureRect" parent="HUD" unique_id=1083280380]
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
@@ -1402,11 +1398,11 @@ expand_mode = 1
 
 [node name="TurnLabel" type="Label" parent="HUD/TurnCalendar" unique_id=2116714348]
 layout_mode = 1
+anchors_preset = -1
 anchor_left = 0.08
 anchor_top = 0.32
 anchor_right = 0.92
 anchor_bottom = 0.89
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
 theme_override_fonts/font = SubResource("FontVariation_turn_calendar")
 theme_override_font_sizes/font_size = 26
@@ -1763,14 +1759,35 @@ mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
-[node name="FieldToolPanels" type="HBoxContainer" parent="HUD"]
+[node name="CameraZoomButton" type="Button" parent="HUD/FieldToolArc" unique_id=719855363]
+visible = false
+custom_minimum_size = Vector2(132, 48)
+layout_mode = 1
+offset_left = -148.0
+offset_top = -255.0
+offset_right = -16.0
+offset_bottom = -207.0
+grow_horizontal = 0
+grow_vertical = 0
+size_flags_horizontal = 8
+mouse_force_pass_scroll_events = false
+text = "Zoom in"
+script = ExtResource("26_6a3lw")
+
+[node name="Feedback" type="Control" parent="HUD/FieldToolArc/CameraZoomButton" unique_id=1737853889 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+
+[node name="FieldToolPanels" type="HBoxContainer" parent="HUD" unique_id=1094507444]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -352.0
-offset_top = -116.0
+offset_top = -106.0
 offset_right = 352.0
 offset_bottom = -24.0
 grow_horizontal = 2
@@ -1778,19 +1795,19 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="LeftPanel" type="PanelContainer" parent="HUD/FieldToolPanels"]
-custom_minimum_size = Vector2(344, 92)
+[node name="LeftPanel" type="PanelContainer" parent="HUD/FieldToolPanels" unique_id=1568298070]
+custom_minimum_size = Vector2(344, 82)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_field_tool_panel")
 
-[node name="RightPanel" type="PanelContainer" parent="HUD/FieldToolPanels"]
-custom_minimum_size = Vector2(344, 92)
+[node name="RightPanel" type="PanelContainer" parent="HUD/FieldToolPanels" unique_id=905407113]
+custom_minimum_size = Vector2(344, 82)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxTexture_field_tool_panel")
 
-[node name="FieldToolRow" type="HBoxContainer" parent="HUD/FieldToolPanels/RightPanel"]
+[node name="FieldToolRow" type="HBoxContainer" parent="HUD/FieldToolPanels/RightPanel" unique_id=1282671574]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
@@ -1853,27 +1870,6 @@ expand_icon = true
 script = ExtResource("26_6a3lw")
 
 [node name="Feedback" type="Control" parent="HUD/FieldToolPanels/RightPanel/FieldToolRow/WaterBucketButton" unique_id=629335690 node_paths=PackedStringArray("button")]
-anchors_preset = 0
-mouse_filter = 2
-script = ExtResource("90_button_feedback")
-button = NodePath("..")
-
-[node name="CameraZoomButton" type="Button" parent="HUD/FieldToolArc" unique_id=719855363]
-visible = false
-custom_minimum_size = Vector2(132, 48)
-layout_mode = 1
-offset_left = -148.0
-offset_top = -255.0
-offset_right = -16.0
-offset_bottom = -207.0
-grow_horizontal = 0
-grow_vertical = 0
-size_flags_horizontal = 8
-mouse_force_pass_scroll_events = false
-text = "Zoom in"
-script = ExtResource("26_6a3lw")
-
-[node name="Feedback" type="Control" parent="HUD/FieldToolArc/CameraZoomButton" unique_id=1737853889 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
