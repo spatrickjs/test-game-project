@@ -1,6 +1,6 @@
 # Requirements
 
-Draft acceptance criteria based on the issue title and the confirmed straight and diagonal fence rules. Open decisions are listed in the [brief](brief.md).
+These criteria apply to Rice Tungro and Red-Striped Soft Scale Insect, as agreed in the [brief](brief.md).
 
 - **R1. Gap transmission.** A selected vector-borne disease can spread directly from an infectious crop to a susceptible compatible crop across one or two unplanted plots in a turn. Across two empty plots, a low-probability jump must occur before the source contributes pressure. Nearby spread is more likely under equivalent conditions. The disease model determines the resulting exposure or infection.
 - **R2. Host and range boundaries.** An unplanted plot acquires no crop disease state and cannot become a source. Incompatible hosts, noninfectious sources, and sources outside the configured neighborhood contribute no pressure. The initial maximum is three tiles for selected entries. Other entries retain their configured behavior.

@@ -11,7 +11,7 @@ A player who leaves an unplanted plot between crops can still see a vector-borne
 - A fence between the source and receiving crop stops transmission from that source.
 - A diagonal line that touches the corner of an intervening fenced tile counts as blocked.
 
-## Open questions
+## Decisions
 
-- Confirm which vector-borne diseases receive the extended range. The draft proposes both currently flagged entries, Rice Tungro and Red Striped Soft Scale Insect.
-- Tune the long-range chance for playability. The first draft caps direct spread at three tiles, enough to cross two empty plots in a straight row.
+- Rice Tungro and Red-Striped Soft Scale Insect both get the rare jump.
+- Spread can jump across up to two empty plots in a row. Playtesting will determine how often that happens.
