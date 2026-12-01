@@ -2,6 +2,8 @@
 
 Static inspection of checkout `c51a15e`. The [requirements](requirements.md), [design](design.md), [tasks](tasks.md), and [Gherkin scenarios](gherkin.feature) define the feature. The [repository map](../../repo-findings.md) provides broader context. Use the current scene and resources for gameplay facts where older documents differ.
 
+The findings below predate implementation. The shipped scene uses the existing BookButton icon and supplied open-book artwork in the new two-page view. For the current setup and acceptance results, see [implementation tasks](tasks.md).
+
 ## Entry point and modal behavior
 
 - [field_prototype.tscn](../../field_prototype.tscn) is the playable scene opened by [MainMenuPresenter](../../src/presentation/menu/main_menu_presenter.gd). Its `HUD/BookButton` has the accessible name “Book,” the tooltip “Book coming soon,” and the [198 × 219 button icon](../../assets/art/buttons/book_button.png). No separate two-page book panel asset or existing encyclopedia view was identified in the tracked project. Confirm the intended panel asset before assembling the book (AC_6_2).
