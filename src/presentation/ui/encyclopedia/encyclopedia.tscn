@@ -1,0 +1,181 @@
+[gd_scene format=3 uid="uid://bqo5ja1bs7dmw"]
+
+[ext_resource type="Script" uid="uid://6lv8y1hrkip2" path="res://src/presentation/ui/encyclopedia/encyclopedia_book.gd" id="1_aworl"]
+[ext_resource type="Resource" path="res://src/presentation/ui/encyclopedia/default_encyclopedia_artwork.tres" id="2_m8cgc"]
+[ext_resource type="Texture2D" uid="uid://untdxc2ij7q2" path="res://assets/art/buttons/book_button.png" id="3_rqtrg"]
+[ext_resource type="Texture2D" uid="uid://bic5sqvlmyiyg" path="res://assets/art/background/book_panel.png" id="4_frbhs"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_3vgt2"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.21960784, 0.20392157, 0.15294118, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tjksp"]
+content_margin_left = 18.0
+content_margin_top = 18.0
+content_margin_right = 18.0
+content_margin_bottom = 18.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ov3fp"]
+content_margin_left = 18.0
+content_margin_top = 18.0
+content_margin_right = 18.0
+content_margin_bottom = 18.0
+bg_color = Color(1, 1, 1, 0)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="EncyclopediaLayer" type="CanvasLayer" unique_id=849366368]
+layer = 20
+
+[node name="EncyclopediaBook" type="Control" parent="." unique_id=1434992977 node_paths=PackedStringArray("left_page", "right_page", "_left_scroll", "_right_scroll", "_tutorials", "_profiles", "_close_button", "_title")]
+process_mode = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_aworl")
+artwork = ExtResource("2_m8cgc")
+left_page = NodePath("Binding/Layout/Pages/PagePanels/LeftPanel/Scroll/Content")
+right_page = NodePath("Binding/Layout/Pages/PagePanels/RightPanel/Scroll/Content")
+_left_scroll = NodePath("Binding/Layout/Pages/PagePanels/LeftPanel/Scroll")
+_right_scroll = NodePath("Binding/Layout/Pages/PagePanels/RightPanel/Scroll")
+_tutorials = NodePath("Binding/Layout/Toolbar/Tutorials")
+_profiles = NodePath("Binding/Layout/Toolbar/Diseases")
+_close_button = NodePath("Binding/Layout/Toolbar/Close")
+_title = NodePath("Binding/Layout/Title")
+
+[node name="Backdrop" type="ColorRect" parent="EncyclopediaBook" unique_id=1111661956]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.08627451, 0.078431375, 0.05882353, 0.7882353)
+
+[node name="Binding" type="PanelContainer" parent="EncyclopediaBook" unique_id=1967813294]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = -32.0
+offset_bottom = -24.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_3vgt2")
+
+[node name="Layout" type="VBoxContainer" parent="EncyclopediaBook/Binding" unique_id=545030650]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Toolbar" type="HBoxContainer" parent="EncyclopediaBook/Binding/Layout" unique_id=1712627463]
+layout_mode = 2
+
+[node name="BookCover" type="TextureRect" parent="EncyclopediaBook/Binding/Layout/Toolbar" unique_id=941064422]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+texture = ExtResource("3_rqtrg")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Tutorials" type="OptionButton" parent="EncyclopediaBook/Binding/Layout/Toolbar" unique_id=1353496559]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+fit_to_longest_item = false
+
+[node name="Diseases" type="OptionButton" parent="EncyclopediaBook/Binding/Layout/Toolbar" unique_id=204297270]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+fit_to_longest_item = false
+
+[node name="Close" type="Button" parent="EncyclopediaBook/Binding/Layout/Toolbar" unique_id=1723818465]
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+text = "Close"
+
+[node name="Title" type="Label" parent="EncyclopediaBook/Binding/Layout" unique_id=1201074045]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Encyclopedia"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Pages" type="Control" parent="EncyclopediaBook/Binding/Layout" unique_id=1553986478]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PageArt" type="TextureRect" parent="EncyclopediaBook/Binding/Layout/Pages" unique_id=1600035529]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = -0.04
+anchor_right = 1.0
+anchor_bottom = 1.15
+offset_bottom = -64.39996
+mouse_filter = 2
+texture = ExtResource("4_frbhs")
+expand_mode = 1
+
+[node name="PagePanels" type="Control" parent="EncyclopediaBook/Binding/Layout/Pages" unique_id=743526266]
+anchors_preset = 0
+anchor_left = 0.09
+anchor_top = 0.06
+anchor_right = 0.9
+anchor_bottom = 0.9
+mouse_filter = 2
+
+[node name="LeftPanel" type="PanelContainer" parent="EncyclopediaBook/Binding/Layout/Pages/PagePanels" unique_id=520969534]
+layout_mode = 0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_right = -8.0
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_tjksp")
+
+[node name="Scroll" type="ScrollContainer" parent="EncyclopediaBook/Binding/Layout/Pages/PagePanels/LeftPanel" unique_id=637594636]
+layout_mode = 2
+focus_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="EncyclopediaBook/Binding/Layout/Pages/PagePanels/LeftPanel/Scroll" unique_id=490955581]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="RightPanel" type="PanelContainer" parent="EncyclopediaBook/Binding/Layout/Pages/PagePanels" unique_id=725354013]
+layout_mode = 0
+anchor_left = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_ov3fp")
+
+[node name="Scroll" type="ScrollContainer" parent="EncyclopediaBook/Binding/Layout/Pages/PagePanels/RightPanel" unique_id=902119256]
+layout_mode = 2
+focus_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="EncyclopediaBook/Binding/Layout/Pages/PagePanels/RightPanel/Scroll" unique_id=1056399194]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12

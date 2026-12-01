@@ -106,6 +106,7 @@
 [ext_resource type="Texture2D" uid="uid://cs6yklfygtbd8" path="res://assets/art/buttons/seeds_button.png" id="102_seeds_button"]
 [ext_resource type="Texture2D" uid="uid://8owggcw5b1dt" path="res://assets/art/buttons/bag_button.png" id="103_bag_button"]
 [ext_resource type="Texture2D" uid="uid://cnf73kuji5pvp" path="res://assets/art/background/score_panel.png" id="104_score_panel"]
+[ext_resource type="PackedScene" path="res://src/presentation/ui/encyclopedia/encyclopedia.tscn" id="107_8ruwo"]
 
 [sub_resource type="Resource" id="Resource_34f8n"]
 script = ExtResource("7_p35bb")
@@ -1303,7 +1304,7 @@ texture = ExtResource("91_pause_panel")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
 
-[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "undo_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer")]
+[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "undo_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
@@ -1335,6 +1336,8 @@ game_state_manager = NodePath("GameStateManager")
 vignette_strength = 0.25
 _seed_drawer = NodePath("HUD/SeedDrawer")
 _bag_drawer = NodePath("HUD/BagDrawer")
+_book_button = NodePath("HUD/BookButton")
+encyclopedia = NodePath("EncyclopediaLayer/EncyclopediaBook")
 
 [node name="FarmingController" type="Node" parent="." unique_id=889834426 node_paths=PackedStringArray("game_state_manager")]
 script = ExtResource("2_jfjlv")
@@ -1967,7 +1970,7 @@ offset_left = 364.0
 offset_top = -101.0
 offset_right = 436.0
 offset_bottom = -33.0
-tooltip_text = "Book coming soon"
+tooltip_text = "Encyclopedia"
 mouse_force_pass_scroll_events = false
 accessibility_name = "Book"
 icon = ExtResource("86_n4nfo")
@@ -2383,3 +2386,5 @@ policy = ExtResource("38_7a55d")
 
 [node name="GameStateManager" type="Node" parent="." unique_id=215483027]
 script = ExtResource("39_0n7ni")
+
+[node name="EncyclopediaLayer" parent="." unique_id=756450379 instance=ExtResource("107_8ruwo")]

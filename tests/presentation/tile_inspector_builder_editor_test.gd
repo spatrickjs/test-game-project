@@ -59,6 +59,9 @@ func run(tree: SceneTree) -> int:
 		scene_root.set(property_name, null)
 	for property_name: StringName in Builder.HUD_BINDINGS:
 		scene_root.set(property_name, null)
+	# These optional HUD controls belong to the detached HUD as well.
+	for property_name: StringName in [&"_seed_drawer", &"_bag_drawer", &"_book_button"]:
+		scene_root.set(property_name, null)
 	builder._run()
 	panel = scene_root.get_node(^"HUD/TileInspectorPanel")
 	_check_bindings(scene_root, panel)

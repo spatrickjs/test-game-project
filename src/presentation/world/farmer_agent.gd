@@ -14,6 +14,7 @@ var _work_remaining: float = 0.0
 var _work_duration: float = 0.0
 var _progress_track: ColorRect
 var _progress_fill: ColorRect
+var _disease_particles: CPUParticles2D
 
 # Both sheets face down, down-left, left, up-left, then up.
 const ROWS := ["down", "down_left", "left", "up_left", "up"]
@@ -48,6 +49,33 @@ func _ready() -> void:
 	_progress_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_progress_track.add_child(_progress_fill)
 	_play_motion()
+
+func set_carrying_disease(carrying: bool) -> void:
+	if _disease_particles == null:
+		if not carrying:
+			return
+		_disease_particles = CPUParticles2D.new()
+		_disease_particles.name = "DiseaseCarryParticles"
+		_disease_particles.emitting = false
+		_disease_particles.amount = 6
+		_disease_particles.fixed_fps = 30
+		_disease_particles.lifetime = 0.8
+		_disease_particles.local_coords = true
+		_disease_particles.position = Vector2(0.0, -36.0)
+		_disease_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		_disease_particles.emission_rect_extents = Vector2(11.0, 8.0)
+		_disease_particles.direction = Vector2.UP
+		_disease_particles.spread = 45.0
+		_disease_particles.gravity = Vector2.ZERO
+		_disease_particles.initial_velocity_min = 14.0
+		_disease_particles.initial_velocity_max = 32.0
+		_disease_particles.scale_amount_min = 4.0
+		_disease_particles.scale_amount_max = 7.0
+		_disease_particles.color = Color(0.74, 0.38, 0.98, 0.9)
+		add_child(_disease_particles)
+	_disease_particles.emitting = carrying
+	_disease_particles.visible = carrying
+
 
 func _add_sheet(frames: SpriteFrames, sheet: Texture2D, motion: String, columns: int, fps: float) -> void:
 	var size: Vector2 = sheet.get_size() / Vector2(columns, ROWS.size())
