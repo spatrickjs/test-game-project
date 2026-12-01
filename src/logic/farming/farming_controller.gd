@@ -3,6 +3,7 @@ extends Node
 ## Owns mutable field state. Presentation receives detached snapshots only.
 
 signal field_initialized
+signal discoveries_changed
 signal cell_changed(coordinates: Vector2i)
 signal planting_rejected(coordinates: Vector2i, reason: String)
 signal action_queue_changed
@@ -36,6 +37,24 @@ var treatment_controller: TreatmentController = null
 var _current_turn_index: int = 0
 var _max_actions: int = DEFAULT_MAX_ACTIONS
 var _actions_remaining: int = DEFAULT_MAX_ACTIONS
+
+var _discovered_diseases: Array[SimulationEnums.DiseaseId] = []
+
+
+func get_discovered_diseases() -> Array[SimulationEnums.DiseaseId]:
+	return _discovered_diseases.duplicate()
+
+
+func _observe_committed_diseases() -> void:
+	for y: int in range(_grid.height):
+		for x: int in range(_grid.width):
+			_record_disease(_grid.get_cell(Vector2i(x, y)))
+
+
+func _record_disease(cell: FieldCellState) -> void:
+	if cell.has_crop and cell.has_active_disease and SimulationEnums.DiseaseId.values().has(cell.active_disease_id):
+		if not _discovered_diseases.has(cell.active_disease_id):
+			_discovered_diseases.append(cell.active_disease_id)
 
 
 func is_initialized() -> bool:
@@ -120,12 +139,15 @@ func initialize_field() -> bool:
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	_grid = candidate
+	_discovered_diseases.clear()
 	_actions.clear()
 	last_turn_introduction = null
 	_revisions.clear()
 	if _max_actions < 1:
 		_max_actions = DEFAULT_MAX_ACTIONS
 	_actions_remaining = _max_actions
+	_observe_committed_diseases()
+	discoveries_changed.emit()
 	action_queue_changed.emit()
 	field_initialized.emit()
 	return true
@@ -308,6 +330,10 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 	last_error = ""
 	if weather != null:
 		weather.report_committed_moisture(before, _grid, turn_index + 1)
+	var previous_count: int = _discovered_diseases.size()
+	_observe_committed_diseases()
+	if previous_count != _discovered_diseases.size():
+		discoveries_changed.emit()
 	return true
 
 
@@ -324,6 +350,10 @@ func seed_infection(coordinates: Vector2i, disease_id: SimulationEnums.DiseaseId
 	var disease_name: String = disease.display_name if disease != null else str(disease_id)
 	print("Patient zero seeded: %s at %s." % [disease_name, coordinates])
 	last_error = ""
+	var previous_count: int = _discovered_diseases.size()
+	_record_disease(_grid.get_cell(coordinates))
+	if previous_count != _discovered_diseases.size():
+		discoveries_changed.emit()
 	_emit_cell_changed(coordinates)
 	return true
 
