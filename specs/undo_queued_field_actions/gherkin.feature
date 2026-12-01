@@ -109,11 +109,23 @@ Feature: Undo queued field actions
     And Undo is disabled
 
   @AC_7_1
+  Scenario: A successful queued commit is complete before observers are notified
+    Given the field is in active play
+    And one action is pending
+    When the farmer successfully completes the action
+    Then the first commit notification observes the field change, an empty queue, one spent action point, and one completed history entry
+    When a listener requests Undo during commit notification delivery
+    Then the request is rejected and the committed state remains intact
+    When the player presses Undo after notification delivery
+    Then the completed action is reversed and one action point is refunded
+
+  @AC_7_1
   Scenario: A winning queued harvest scores once and disables Undo
     Given the field is in active play
     And the next successful harvest will reach the score goal
     When the farmer completes the queued harvest
-    Then the score increases by the harvest award exactly once
+    Then the first commit notification observes the harvested plot, an empty queue, one spent action point, a completed history entry, and the victory state
+    And the score increases by the harvest award exactly once
     And the harvest totals count that harvest exactly once
     And the victory screen appears
     And Undo is disabled
@@ -176,6 +188,12 @@ Feature: Undo queued field actions
     When the player presses Undo
     Then the pending action is canceled
     And the remaining action points are unchanged
+
+  @AC_7_2
+  Scenario: Successful Next Turn clears completed history before observers refresh
+    Given the queue is empty and a completed action is available to undo
+    When Next Turn succeeds
+    Then committed-weather and turn observers see empty completed history
 
   @AC_7_2
   Scenario Outline: Completed history expires at the turn or session boundary
