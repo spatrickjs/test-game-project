@@ -15,5 +15,9 @@ The [brief](brief.md) defines scope. The [Gherkin scenarios](gherkin.feature) de
 | AC_5_1 | Support opening, navigation, vertical scrolling, carousel controls, and closing on Android touch and PC development controls. |
 | AC_6_1 | Load tutorial and profile content from a common versioned JSON format and render it in reusable layouts. |
 | AC_6_2 | Render independently configured content in both panels of the book asset. |
+| AC_6_3 | Include production encyclopedia JSON and every encyclopedia asset and dependency in the Android export, including assets referenced only by JSON paths. |
+| AC_6_4 | Let authors assign or replace every configurable encyclopedia asset, including book art and carousel images, by dragging it from Godot’s FileSystem dock into a compatible exported Inspector field. |
+
+Write and register the tests as the first implementation task. Run the registered suite once after implementation is complete, during final verification. Follow the [testing guidelines](../../.agents/testing-guidelines.md) for failure follow-up.
 
 The feature scope covers the current game session and current playable catalog. Save restoration, simulation tuning, and new treatment mechanics are outside this specification.

@@ -130,3 +130,18 @@ Feature: Crop Disease Encyclopedia
     Given a tutorial page and a disease page each have distinct content configured for their two panels
     When I open each page in the book asset
     Then each page shows its configured content in both panels
+
+  @AC_6_3
+  Scenario: Load encyclopedia content in the Android export
+    Given I am playing the exported Android build
+    And I have discovered a disease
+    When I open a tutorial and the discovered disease profile
+    Then the book and both pages render with their configured assets
+    And every slide in the disease carousel displays its configured image
+
+  @AC_6_4
+  Scenario: Assign encyclopedia assets through the Inspector
+    Given I am authoring the encyclopedia in the Godot editor
+    When I drag book artwork and a carousel texture from the FileSystem dock into their exported Inspector fields
+    Then the Inspector stores both resource assignments
+    And the book displays the assigned artwork and carousel texture when I run the game

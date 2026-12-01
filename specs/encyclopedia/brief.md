@@ -19,3 +19,5 @@ Give players an in-game reference for learning the basics and looking up crop di
 - Store encyclopedia content in standardized JSON.
 - Use a modular design with reusable layouts for tutorial and disease pages.
 - Use the book asset as the encyclopedia panel. Provide two customizable panels for each page in the book asset.
+- Include the production JSON and all encyclopedia assets in the Android export.
+- Let authors assign all encyclopedia assets by dragging them from Godot’s FileSystem dock into Inspector fields.
