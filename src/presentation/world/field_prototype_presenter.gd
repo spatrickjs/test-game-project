@@ -89,7 +89,10 @@ var _end_overlay_button: Button
 var _score_label: Label
 @export var _seed_drawer: SeedDrawer
 @export var _bag_drawer: SeedDrawer
-@onready var _book_button: Button = get_node_or_null("HUD/BookButton") as Button
+@export_group("Encyclopedia")
+@export var _book_button: Button
+@export var encyclopedia: EncyclopediaBook
+@export_group("")
 @onready var _shop_button: Button = get_node_or_null("HUD/ShopButton") as Button
 var _held_tool_button: Button
 var _held_tool_pointer: int = -1
@@ -126,6 +129,10 @@ func _ready() -> void:
 			button.toggle_mode = true
 			button.set_pressed_no_signal(false)
 	_connect_signals()
+	if _book_button != null and encyclopedia != null:
+		encyclopedia.configure(turn_controller.disease_database)
+		_connect_once(_book_button.pressed, _open_encyclopedia)
+		_connect_once(encyclopedia.closed, _close_encyclopedia)
 	errors = world_view.validate_configuration()
 	if not errors.is_empty():
 		_show_failure("\n".join(errors))
@@ -794,6 +801,24 @@ func _show_failure(message: String) -> void:
 func _refresh_camera_button() -> void:
 	if camera_zoom_button != null:
 		camera_zoom_button.text = "Reset view" if world_view.camera.zoom.x > world_view.min_zoom + 0.00001 else "Zoom in"
+
+
+func _open_encyclopedia() -> void:
+	if not _running or not game_state_manager.is_playing() or get_tree().paused:
+		return
+	var errors: PackedStringArray = encyclopedia.validate_configuration()
+	if not errors.is_empty():
+		status_label.text = "\n".join(errors)
+		return
+	_cancel_toolbar_drag()
+	_reset_drawer_pointers()
+	get_tree().paused = true
+	encyclopedia.open(farming_controller.get_discovered_diseases())
+
+
+func _close_encyclopedia() -> void:
+	get_tree().paused = false
+	_book_button.grab_focus()
 
 
 # --- Pause menu ---------------------------------------------------------------
