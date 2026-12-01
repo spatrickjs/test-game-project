@@ -7,6 +7,8 @@ var algorithm_override: int = -1
 var active_disease_filter: int = -1
 var time_step: float = 1.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var long_range_jump_chance: float = 0.05
+var jump_turn_index: int = 0
 var last_error: String = ""
 var crop_database: CropDatabase = null
 ## Treatment system: set externally to enable treatment modifiers. Null = no treatments.
@@ -22,6 +24,7 @@ var debug_infections: bool = true
 var _sir: SpatialSIRModel = SpatialSIRModel.new()
 var _seir: SpatialSEIRModel = SpatialSEIRModel.new()
 var _ca: StochasticCASIRModel = StochasticCASIRModel.new()
+var _jump_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func validate_turn(grid: FieldGridState, database: DiseaseDatabase) -> PackedStringArray:
@@ -37,6 +40,8 @@ func validate_turn(grid: FieldGridState, database: DiseaseDatabase) -> PackedStr
 		errors.append("time_step must be finite and positive.")
 	if rng == null:
 		errors.append("Assign a RandomNumberGenerator.")
+	if not is_finite(long_range_jump_chance) or long_range_jump_chance < 0.0 or long_range_jump_chance > 1.0:
+		errors.append("Long-range jump chance must be between 0 and 1.")
 	errors.append_array(grid.validate())
 	errors.append_array(database.validate())
 	if crop_database != null:
@@ -141,6 +146,7 @@ func process_turn(grid_state: FieldGridState, disease_database: DiseaseDatabase)
 			var disease: DiseaseData = disease_database.get_disease(next.active_disease_id)
 			var disease_name: String = disease.display_name if disease != null else str(next.active_disease_id)
 			print("Infection spread: %s infected cell %s (infected_fraction=%.2f)." % [disease_name, next.coordinates, next.infected_fraction])
+	jump_turn_index += 1
 	return true
 
 
@@ -190,8 +196,31 @@ func _candidates(cell: FieldCellState, database: DiseaseDatabase) -> Array[Disea
 func _neighbors(grid: FieldGridState, cell: FieldCellState, disease: DiseaseData) -> Array[FieldCellState]:
 	var result: Array[FieldCellState] = []
 	for coordinates: Vector2i in GridNeighborhood.get_neighbor_coordinates(grid, cell.coordinates, disease.neighborhood_type, disease.dispersal_radius):
-		result.append(grid.get_cell(coordinates))
+		var neighbor: FieldCellState = grid.get_cell(coordinates)
+		if disease.is_vector_borne and neighbor.has_active_disease and neighbor.active_disease_id == disease.disease_id:
+			if GridNeighborhood.has_intervening_fence(grid, cell.coordinates, coordinates):
+				continue
+			if neighbor.infected_fraction > 0.0 and _is_long_range(cell.coordinates, coordinates, disease):
+				if not _allows_vector_jump(cell.coordinates, coordinates, disease):
+					continue
+		result.append(neighbor)
 	return result
+
+
+func _is_long_range(target: Vector2i, source: Vector2i, disease: DiseaseData) -> bool:
+	var offset: Vector2i = (source - target).abs()
+	var distance: int = maxi(offset.x, offset.y)
+	if disease.neighborhood_type == SimulationEnums.NeighborhoodType.VON_NEUMANN_4:
+		distance = offset.x + offset.y
+	return distance >= 3 and distance >= disease.dispersal_radius
+
+
+func _allows_vector_jump(target: Vector2i, source: Vector2i, disease: DiseaseData) -> bool:
+	var chance: float = long_range_jump_chance * TreatmentResolver.vector_spread_scale(source, treatment_state, treatment_config)
+	# Key each roll so turn validation and evaluation see the same result,
+	# even when they visit different candidate pairs.
+	_jump_rng.seed = hash([rng.seed, jump_turn_index, disease.disease_id, source, target])
+	return chance >= 1.0 or _jump_rng.randf() < chance
 
 
 func _pressure(cell: FieldCellState, disease: DiseaseData, neighbors: Array[FieldCellState]) -> float:
@@ -206,5 +235,7 @@ func _pressure(cell: FieldCellState, disease: DiseaseData, neighbors: Array[Fiel
 			# One-hot entry is validated; derive the category when switching from continuous.
 			infection = 1.0 if CompartmentMath.one_hot_index(neighbor) == 2 else 0.0
 		var distance: float = GridNeighborhood.get_distance_in_tiles(cell.coordinates, neighbor.coordinates)
+		if infection > 0.0 and disease.is_vector_borne and not _is_long_range(cell.coordinates, neighbor.coordinates, disease):
+			infection *= TreatmentResolver.vector_spread_scale(neighbor.coordinates, treatment_state, treatment_config)
 		pressure += exp(-disease.distance_decay * distance) * infection
 	return pressure

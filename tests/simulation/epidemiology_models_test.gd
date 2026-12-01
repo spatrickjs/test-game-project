@@ -195,21 +195,199 @@ func _initialize() -> void:
 	check(not broken.process_turn(grid, database), "Invalid staged result rejects entire turn")
 	check(grid.get_cell(Vector2i.ZERO).infected_fraction == 1.0 and grid.get_cell(Vector2i(1, 0)).susceptible_fraction == 1.0, "No staged cell commits after failure")
 	check(broken.rng.state == initial_rng, "Failed evaluation restores RNG state")
+	_check_vector_spread()
+	_check_insecticide_vector_spread()
 	if failures == 0:
 		print("EPIDEMIOLOGY_MODELS_PASS")
 	quit(0 if failures == 0 else 1)
 
 
-func _grid(width: int) -> FieldGridState:
-	var grid: FieldGridState = FieldGridState.new()
-	grid.initialize(width, 1, AbioticState.new())
-	for x: int in range(width):
-		var cell: FieldCellState = grid.get_cell(Vector2i(x, 0))
-		cell.terrain_type = SimulationEnums.TerrainType.DRY_SOIL
-		cell.soil = SoilState.new()
-		cell.has_crop = true
-		cell.reset_crop_state()
+func _check_vector_spread() -> void:
+	var catalog: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	var vector_entries: int = 0
+	for entry: DiseaseData in catalog.diseases:
+		if entry.is_vector_borne:
+			vector_entries += 1
+			check(entry.dispersal_radius == 3 and entry.neighborhood_type == SimulationEnums.NeighborhoodType.MOORE_8, "Authored vector neighborhood: %s" % entry.display_name)
+	check(vector_entries == 2, "Two authored vector entries")
+
+	var database: DiseaseDatabase = _database()
+	var disease: DiseaseData = database.diseases[0]
+	disease.is_vector_borne = true
+	disease.dispersal_radius = 3
+	disease.beta = 1.0
+	disease.gamma = 0.0
+	var engine: SimulationController = SimulationController.new()
+	engine.debug_infections = false
+	engine.long_range_jump_chance = 0.0
+	var grid: FieldGridState = _vector_gap(5)
+	var near: FieldCellState = grid.get_cell(Vector2i(2, 0))
+	near.has_crop = true
+	near.reset_crop_state()
+	check(engine.process_turn(grid, database), "Nearby vector spread turn")
+	check(near.infected_fraction > 0.0, "Vector spreads across one empty plot without a jump")
+	check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "Failed jump contributes no pressure")
+	check(not grid.get_cell(Vector2i(4, 0)).has_active_disease, "No same-turn relay outside source range")
+	var gap: FieldCellState = grid.get_cell(Vector2i(1, 0))
+	check(not gap.has_crop and not gap.has_active_disease, "Empty soil gap stays uninfected")
+
+	engine.long_range_jump_chance = 1.0
+	engine.time_step = 1000.0
+	for algorithm: int in SimulationEnums.SimulationAlgorithm.values():
+		engine.algorithm_override = algorithm
+		grid = _vector_gap(5)
+		check(engine.process_turn(grid, database), "Vector jump turn for model %d" % algorithm)
+		var target: FieldCellState = grid.get_cell(Vector2i(3, 0))
+		if algorithm == SimulationEnums.SimulationAlgorithm.SPATIAL_SEIR:
+			check(target.exposed_fraction > 0.0 and target.infected_fraction == 0.0, "Vector jump exposes under SEIR")
+		else:
+			check(target.infected_fraction > 0.0, "Vector jump infects under SIR/CA")
+		check(not grid.get_cell(Vector2i(4, 0)).has_active_disease, "Vector jump cannot reach four tiles")
+
+	engine.algorithm_override = SimulationEnums.SimulationAlgorithm.SPATIAL_SIR
+	for fence_x: int in [1, 2]:
+		grid = _vector_gap(4)
+		_fence_tile(grid.get_cell(Vector2i(fence_x, 0)))
+		check(engine.process_turn(grid, database), "Fenced vector jump turn")
+		check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "Either intervening fence blocks a jump")
+	grid = _grid(3)
+	_infect(grid.get_cell(Vector2i.ZERO))
+	_fence_tile(grid.get_cell(Vector2i(1, 0)))
+	check(engine.process_turn(grid, database), "Fenced short spread turn")
+	check(not grid.get_cell(Vector2i(2, 0)).has_active_disease, "Straight fence blocks nearby spread")
+
+	disease.neighborhood_type = SimulationEnums.NeighborhoodType.MOORE_8
+	for distance: int in [2, 3]:
+		var diagonal: Vector2i = Vector2i(distance, distance)
+		grid = _empty_grid(distance + 1, distance + 1)
+		_plant_test_crop(grid.get_cell(Vector2i.ZERO))
+		_plant_test_crop(grid.get_cell(diagonal))
+		_infect(grid.get_cell(Vector2i.ZERO))
+		var blocked: FieldGridState = grid.copy()
+		_fence_tile(blocked.get_cell(Vector2i(1, 0)))
+		check(engine.process_turn(grid, database), "Open diagonal spread turn")
+		check(grid.get_cell(diagonal).has_active_disease, "Open diagonal is eligible")
+		check(engine.process_turn(blocked, database), "Fenced diagonal spread turn")
+		check(not blocked.get_cell(diagonal).has_active_disease, "Fence corner blocks diagonal spread")
+
+	grid = _vector_gap(4)
+	grid.get_cell(Vector2i(3, 0)).crop_type = SimulationEnums.CropType.RICE
+	check(engine.process_turn(grid, database), "Incompatible host turn")
+	check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "A jump requires a compatible host")
+	grid = _vector_gap(4)
+	CompartmentMath.set_one_hot(grid.get_cell(Vector2i.ZERO), 0)
+	check(engine.process_turn(grid, database), "Noninfectious source turn")
+	check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "A jump requires an infectious source")
+	disease.is_vector_borne = false
+	disease.dispersal_radius = 1
+	grid = _vector_gap(4)
+	check(engine.process_turn(grid, database), "Non-vector control turn")
+	check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "Non-vector control keeps its configured radius")
+
+	disease.is_vector_borne = true
+	disease.dispersal_radius = 3
+	var repeated: SimulationController = SimulationController.new()
+	repeated.debug_infections = false
+	engine.long_range_jump_chance = 0.5
+	repeated.long_range_jump_chance = 0.5
+	engine.rng.seed = 417
+	repeated.rng.seed = 417
+	engine.jump_turn_index = 0
+	var rng_before: int = engine.rng.state
+	for turn: int in range(12):
+		grid = _vector_gap(4)
+		var replay: FieldGridState = grid.copy()
+		check(engine.process_turn(grid, database), "Seeded vector jump turn")
+		check(repeated.process_turn(replay, database), "Repeated vector jump turn")
+		check(grid.get_cell(Vector2i(3, 0)).has_active_disease == replay.get_cell(Vector2i(3, 0)).has_active_disease, "Seeded jump repeats on turn %d" % turn)
+	check(engine.rng.state == rng_before, "Vector jump does not consume model RNG")
+
+	var broken: BrokenModel = BrokenModel.new()
+	broken.long_range_jump_chance = 1.0
+	grid = _empty_grid(5, 1)
+	_plant_test_crop(grid.get_cell(Vector2i(1, 0)))
+	_plant_test_crop(grid.get_cell(Vector2i(4, 0)))
+	_infect(grid.get_cell(Vector2i(4, 0)))
+	check(not broken.process_turn(grid, database), "Failed evaluation after an eligible jump")
+	check(broken.jump_turn_index == 0 and not grid.get_cell(Vector2i(1, 0)).has_active_disease, "Failed turn preserves jump sequence and target state")
+
+
+func _check_insecticide_vector_spread() -> void:
+	var database: DiseaseDatabase = _database()
+	var disease: DiseaseData = database.diseases[0]
+	disease.is_vector_borne = true
+	disease.dispersal_radius = 3
+	disease.beta = 1.0
+	disease.gamma = 0.0
+	var engine: SimulationController = SimulationController.new()
+	engine.debug_infections = false
+	engine.rng.seed = 417
+	engine.long_range_jump_chance = 1.0
+	engine.treatment_config = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	engine.treatment_state = TreatmentState.new()
+	var initial: FieldGridState = _vector_gap(4)
+	_plant_test_crop(initial.get_cell(Vector2i(2, 0)))
+	var untreated: FieldGridState = initial.copy()
+	check(engine.process_turn(untreated, database), "Untreated vector control turn")
+	var treatment: TreatmentEffect = TreatmentEffect.new()
+	treatment.treatment_id = &"insecticide"
+	treatment.remaining_turns = 1
+	engine.treatment_state.put_effect(treatment)
+	var distant_infections: int = 0
+	for turn: int in range(48):
+		var treated: FieldGridState = initial.copy()
+		check(engine.process_turn(treated, database), "Insecticide vector turn")
+		var nearby: float = treated.get_cell(Vector2i(2, 0)).infected_fraction
+		check(is_equal_approx(nearby, 1.0 - exp(-0.5)), "Insecticide halves nearby pressure")
+		check(treated.get_cell(Vector2i.ZERO).infected_fraction == 1.0, "Insecticide preserves existing infection")
+		distant_infections += int(treated.get_cell(Vector2i(3, 0)).has_active_disease)
+	check(distant_infections > 0 and distant_infections < 48, "Insecticide lowers the seeded jump chance without blocking every jump")
+	engine.treatment_state.advance_turn(1, 1)
+	var expired: FieldGridState = initial.copy()
+	check(engine.process_turn(expired, database), "Vector turn after insecticide expires")
+	check(expired.get_cell(Vector2i(2, 0)).infected_fraction == untreated.get_cell(Vector2i(2, 0)).infected_fraction, "Expiry restores nearby pressure")
+	check(expired.get_cell(Vector2i(3, 0)).has_active_disease, "Expiry restores jump chance")
+
+
+func _vector_gap(width: int) -> FieldGridState:
+	var grid: FieldGridState = _empty_grid(width, 1)
+	_plant_test_crop(grid.get_cell(Vector2i.ZERO))
+	_plant_test_crop(grid.get_cell(Vector2i(3, 0)))
+	if width > 4:
+		_plant_test_crop(grid.get_cell(Vector2i(4, 0)))
+	_infect(grid.get_cell(Vector2i.ZERO))
 	return grid
+
+
+func _fence_tile(cell: FieldCellState) -> void:
+	cell.has_crop = false
+	cell.reset_crop_state()
+	cell.soil = null
+	cell.terrain_type = SimulationEnums.TerrainType.GRASS
+	cell.has_fence = true
+
+
+func _empty_grid(width: int, height: int) -> FieldGridState:
+	var grid: FieldGridState = FieldGridState.new()
+	grid.initialize(width, height, AbioticState.new())
+	for y: int in range(height):
+		for x: int in range(width):
+			var cell: FieldCellState = grid.get_cell(Vector2i(x, y))
+			cell.terrain_type = SimulationEnums.TerrainType.DRY_SOIL
+			cell.soil = SoilState.new()
+	return grid
+
+
+func _grid(width: int) -> FieldGridState:
+	var grid: FieldGridState = _empty_grid(width, 1)
+	for x: int in range(width):
+		_plant_test_crop(grid.get_cell(Vector2i(x, 0)))
+	return grid
+
+
+func _plant_test_crop(cell: FieldCellState) -> void:
+	cell.has_crop = true
+	cell.reset_crop_state()
 
 
 func _database() -> DiseaseDatabase:

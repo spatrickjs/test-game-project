@@ -11,3 +11,5 @@ Keep fence checks and long-distance jumps in the shared transmission pressure ca
 Use the existing `dispersal_radius` property on the selected disease resources and configure it to three through the Godot Inspector. Reuse the existing neighborhood, host checks, and distance decay. Candidates in the outermost ring require a low-probability roll per eligible source and target per turn. Use a dedicated seeded stream for jump rolls to preserve the cellular automaton's random draw sequence. Restore that stream to its prior state if turn evaluation fails. Tune the chance during playtesting and use controlled outcomes in automated tests.
 
 For R4, read fence state from the start-of-turn snapshot. At any eligible distance, check intervening tiles touched by the direct line between the plot centers, including tiles touched only at a corner. Reject a blocked contribution before making any long-range roll for it.
+
+For R5, use active insecticide on the source to scale nearby pressure or the long-range jump chance. Apply the reduction once per route and keep the existing treatment duration and model transitions.

@@ -402,6 +402,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 	var before: FieldGridState = _grid
 	var candidate: FieldGridState = _grid.copy()
 	var rng_before: int = simulation.rng.state
+	var jump_turn_before: int = simulation.jump_turn_index
 	var caps_before: Vector3i = Vector3i(simulation.weather_cap_count, simulation.beta_cap_count, simulation.hazard_cap_count)
 	var reason: String = ""
 	if weather != null and not weather.apply_to_grid(candidate, turn_index):
@@ -426,6 +427,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 		reason = "\n".join(simulation.validate_turn(candidate, diseases))
 	if not reason.is_empty():
 		simulation.rng.state = rng_before
+		simulation.jump_turn_index = jump_turn_before
 		simulation.weather_cap_count = caps_before.x
 		simulation.beta_cap_count = caps_before.y
 		simulation.hazard_cap_count = caps_before.z

@@ -8,4 +8,6 @@ These criteria apply to Rice Tungro and Red-Striped Soft Scale Insect, as agreed
 
 - **R4. Fence blocking.** A fence on an intervening plot blocks the selected vector-borne disease when the direct line between the centers of the source and target plots crosses or touches the fenced tile, including at a corner.
 
-Scope covers spatial transmission during normal field turns. Vector entities, persistent contamination in empty plots, new visuals, and changes to treatment behavior are outside the draft scope.
+- **R5. Insecticide suppression.** Active insecticide on a vector-borne source lowers nearby transmission pressure and the chance of rare jumps. At full potency, both are halved. Existing infection progresses through the disease model. The reduction expires with the treatment and fences still fully block the route.
+
+Scope covers spatial transmission during normal field turns. Vector entities, persistent contamination in empty plots, and new visuals are outside scope.
