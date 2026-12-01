@@ -131,12 +131,27 @@ Feature: Undo queued field actions
     And exactly one action point is refunded
 
   @AC_7_1
-  Scenario: A conflicting direct edit invalidates completed history
-    Given the farmer finished a queued action on plot A this turn
+  Scenario: A direct edit conflicting with an older action clears the whole stack
+    Given the farmer finished queued actions on plots A and B in that order this turn
     And the queue is empty
     When a field edit outside the queue commits a change to plot A
     Then Undo is disabled
-    And attempting Undo preserves the direct edit and the remaining action points
+    And attempting Undo preserves the direct edit, the completed change to plot B, and the remaining action points
+
+  @AC_7_1
+  Scenario Outline: Unrelated and rejected direct edits preserve completed history
+    Given the farmer finished a queued action on plot A this turn
+    And the queue is empty
+    When <edit>
+    Then Undo remains enabled
+    When the player presses Undo
+    Then the completed action on plot A is reversed and one action point is refunded
+    And plot B is unchanged by Undo
+
+    Examples:
+      | edit                                              |
+      | a direct edit commits a change to plot B only     |
+      | a direct edit targeting plot A is rejected        |
 
   @AC_4_2 @AC_7_1
   Scenario: Undo is disabled while the action cap blocks the refund
