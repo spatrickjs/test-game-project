@@ -8,7 +8,7 @@ Add a standalone Godot benchmark for SOP 2 to measure the computational cost of 
 
 - Export a benchmark APK that opens a dedicated scene and runs automatically. The scene calls the game's existing `SimulationController.process_turn()` without loading the gameplay scene, animations, or UI.
 - Provide a dedicated benchmark export preset alongside the normal Android preset. Select the desired preset to switch between normal game and benchmark builds without editing the project's main scene.
-- Build the starting `FieldGridState` at runtime from a field preset before timing. Supply a disease database that matches the scenario. Use a crop database only if fixture setup needs crop data from it.
+- Build the starting `FieldGridState` at runtime from a field preset before timing. Supply matching disease and crop databases to the simulation and use the same definitions across models. Transmission can use crop data, and enabled nutrient modifiers require the disease's target crop to be registered.
 - Verify APK startup, the repeat loop, and Logcat output using the Android Studio Emulator on Linux. With no physical devices currently available, use a release-mode APK for exploratory measurements and report the Linux host and Android virtual device configuration. Assess performance on representative phones if physical devices become available.
 - Use the results for SOP 2. The [existing full-field benchmark](../../docs/android-full-field-benchmark.md) provides separate context for gameplay responsiveness under SOP 3.
 
@@ -23,8 +23,8 @@ Add a standalone Godot benchmark for SOP 2 to measure the computational cost of 
 
 - Use two typed Godot resources with editable `.tres` presets. The field preset stores grid dimensions (`Vector2i`), planted plot count (`int`), crop and disease IDs (`StringName`), and initial infection coordinates (`Array[Vector2i]`). Derive the initial infection count from the coordinates.
 - The run preset stores the simulation model using the existing algorithm enum, warm-up and timed simulation seed lists (`Array[int]` each), and warm-up and timed repetition counts (`int` each). The presets can be selected independently. Use deterministic plot placement so the same field preset produces the same starting layout across simulation seeds. Validate that the planted count fits the grid and each infection coordinate refers to a planted plot.
-- Use built-in field and run presets when no custom configuration is supplied. Their defaults follow the benchmark protocol below. Optional JSON can supply a custom starting field. Validate supplied JSON before timing and stop the custom run with an error in Logcat if the fixture is invalid.
-- Keep the mutable field state in memory. Build it once per scenario and copy it before each warm-up or timed turn.
+- Use built-in field and run presets when no custom presets are selected. Their defaults follow the benchmark protocol below. Select a custom starting field through a typed field `.tres` preset. Validate the preset and resulting grid before timing. If the preset cannot be loaded or validation fails, report the problem in Logcat and stop the run.
+- Keep the mutable `FieldGridState` in memory. Build it once per scenario and copy it before each warm-up or timed turn, outside the measured interval.
 
 ## Proposed benchmark protocol
 
