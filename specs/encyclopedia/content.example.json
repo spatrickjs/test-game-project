@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "pages": [
+    {
+      "id": "disease-spread",
+      "kind": "tutorial",
+      "title": "Disease Spread",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Watch the field",
+            "body": "Inspect crops for signs of disease as you advance turns."
+          }
+        ],
+        "right": [
+          {
+            "type": "text",
+            "heading": "About the simulation",
+            "body": "The simulation uses fictional values chosen for gameplay. In-game outcomes cannot predict real crop disease outbreaks."
+          }
+        ]
+      }
+    },
+    {
+      "id": "rice-blast",
+      "kind": "disease",
+      "title": "Rice Blast",
+      "disease_id": 5,
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Rice"
+          },
+          {
+            "type": "text",
+            "heading": "Recognizable signs",
+            "body": "Compare the crop's appearance with the stage images and check the tile inspector."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Inspect affected tiles before choosing your next field action."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Rice Blast stages",
+            "slides": [
+              {
+                "label": "Stage 0",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_0.png"
+              },
+              {
+                "label": "Stage 1",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_1.png"
+              },
+              {
+                "label": "Stage 2",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_2.png"
+              },
+              {
+                "label": "Stage 3",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_3.png"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
