@@ -109,6 +109,16 @@ Feature: Undo queued field actions
     And Undo is disabled
 
   @AC_7_1
+  Scenario: A winning queued harvest scores once and disables Undo
+    Given the field is in active play
+    And the next successful harvest will reach the score goal
+    When the farmer completes the queued harvest
+    Then the score increases by the harvest award exactly once
+    And the harvest totals count that harvest exactly once
+    And the victory screen appears
+    And Undo is disabled
+
+  @AC_7_1
   Scenario: Undo restores treatment state after a later action fails
     Given a queued treatment finished successfully this turn
     And the treatment changed active effects, cooldowns, resistance usage, and the treatment resource budget
