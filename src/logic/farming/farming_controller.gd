@@ -38,18 +38,24 @@ const DEFAULT_MAX_ACTIONS: int = 5
 const DISEASE_PICKUP_CHANCE: float = 0.25
 const DISEASE_TRANSMISSION_CHANCE: float = 0.25
 const DISEASE_CARRIAGE_SEED: int = 9026
+const CLEANING_PROTECTION_TURNS: int = 5
+
+enum CleaningItem { GLOVES, BOOTS, SHOVEL }
 
 var last_error: String = ""
 var last_carriage_summary: String = ""
 var _carried_diseases: Dictionary[SimulationEnums.CropType, DiseaseActivationRequest] = {}
 var _pending_carriage_infections: Dictionary[Vector2i, SimulationEnums.DiseaseId] = {}
 var _carriage_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _clean_equipment: Dictionary[CleaningItem, bool] = {}
+var _pickup_protection_turns: int = 0
 var _grid: FieldGridState = null
 var last_turn_introduction: DiseaseActivationRequest
 var _actions: Array[FieldAction] = []
 class CompletedAction:
 	var cells: Array[FieldCellState] = []
 	var carried_before: Dictionary[SimulationEnums.CropType, DiseaseActivationRequest]
+	var clean_equipment_before: Dictionary[CleaningItem, bool]
 	var exposure_before: Dictionary[Vector2i, Variant] = {}
 	var carriage_rng_before: int
 	var carriage_summary_before: String
@@ -110,6 +116,35 @@ func is_initialized() -> bool:
 
 func is_carrying_disease() -> bool:
 	return not _carried_diseases.is_empty()
+
+
+func is_equipment_clean(item: CleaningItem) -> bool:
+	return _clean_equipment.has(item)
+
+
+func is_cleaning_set_complete() -> bool:
+	return _clean_equipment.size() == CleaningItem.size()
+
+
+func get_pickup_protection_turns() -> int:
+	return _pickup_protection_turns
+
+
+func complete_equipment_cleaning(item: CleaningItem) -> bool:
+	if _grid == null or _committing_action or _publishing_action or has_pending_actions():
+		return false
+	if not is_carrying_disease() or not CleaningItem.values().has(item) or is_equipment_clean(item):
+		return false
+	_clean_equipment[item] = true
+	if is_cleaning_set_complete():
+		_carried_diseases.clear()
+		last_carriage_summary = ""
+		_pickup_protection_turns = CLEANING_PROTECTION_TURNS
+	# Cleaning changes state that a completed field action would restore.
+	if not _completed.is_empty():
+		_completed.clear()
+		action_queue_changed.emit()
+	return true
 
 
 func get_max_actions() -> int:
@@ -194,6 +229,8 @@ func initialize_field() -> bool:
 	_actions.clear()
 	_completed.clear()
 	_carried_diseases.clear()
+	_clean_equipment.clear()
+	_pickup_protection_turns = 0
 	_pending_carriage_infections.clear()
 	_carriage_rng.seed = DISEASE_CARRIAGE_SEED
 	last_carriage_summary = ""
@@ -396,6 +433,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 	_grid = candidate
 	_completed.clear()
 	_pending_carriage_infections.clear()
+	_pickup_protection_turns = maxi(0, _pickup_protection_turns - 1)
 	if treatment_controller != null:
 		treatment_controller.advance_turn(turn_index + 1)
 	if proposal != null:
@@ -605,6 +643,7 @@ func undo_action() -> bool:
 	if not entry.harvest_before.is_empty():
 		game_state_manager.restore_harvest_totals(entry.harvest_before)
 	_carried_diseases = entry.carried_before
+	_clean_equipment = entry.clean_equipment_before
 	_carriage_rng.state = entry.carriage_rng_before
 	last_carriage_summary = entry.carriage_summary_before
 	for plot: Vector2i in entry.exposure_before:
@@ -760,6 +799,7 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 		_completed.clear()
 	var entry: CompletedAction = CompletedAction.new()
 	entry.carried_before = _carried_diseases.duplicate()
+	entry.clean_equipment_before = _clean_equipment.duplicate()
 	entry.carriage_rng_before = _carriage_rng.state
 	entry.carriage_summary_before = last_carriage_summary
 	var exposure_before: Dictionary[Vector2i, Variant] = {
@@ -847,7 +887,9 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 
 
 func _resolve_disease_carriage(target: Vector2i, contact: Vector2i, pickup: DiseaseData, diseases: DiseaseDatabase) -> void:
-	if pickup != null and _carriage_rng.randf() < DISEASE_PICKUP_CHANCE:
+	if pickup != null and _pickup_protection_turns == 0 and _carriage_rng.randf() < DISEASE_PICKUP_CHANCE:
+		if is_cleaning_set_complete():
+			_clean_equipment.clear()
 		var pickup_record: DiseaseActivationRequest = DiseaseActivationRequest.new()
 		pickup_record.disease_id = pickup.disease_id
 		pickup_record.coordinates = contact

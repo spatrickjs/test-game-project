@@ -93,12 +93,18 @@ var _score_label: Label
 @export_group("Encyclopedia")
 @export var _book_button: Button
 @export var encyclopedia: EncyclopediaBook
+@export_group("Cleaning Station")
+@export var cleaning_station_standing_point: Marker2D
 @export_group("")
 @onready var _shop_button: Button = get_node_or_null("HUD/ShopButton") as Button
 var _held_tool_button: Button
 var _held_tool_pointer: int = -1
 var _held_tool_origin: Vector2
 var _held_tool_dragging: bool = false
+var _station_visit_id: int = -1
+var _walking_to_station: bool = false
+var _station_stop: Vector2i
+var _station_panel: CleaningStationPanel
 
 
 func _ready() -> void:
@@ -180,6 +186,7 @@ func _connect_signals() -> void:
 		_connect_once(fence_button.pressed, _on_fence_pressed)
 	if world_view.farmer_agent != null:
 		_connect_once(world_view.farmer_agent.arrived, _on_farmer_arrived)
+	_connect_once(world_view.cleaning_station_tapped, _on_cleaning_station_tapped)
 	_connect_once(world_view.cells_selected, _on_cells_selected)
 	_connect_once(farming_controller.action_queue_changed, _on_action_queue_changed)
 	_connect_once(farming_controller.action_finished, _on_action_finished)
@@ -262,6 +269,10 @@ func _validate_references() -> PackedStringArray:
 		errors.append("TurnController: assign the same FarmingController as Presenter.")
 	if world_view == null:
 		errors.append("Presenter: assign world_view.")
+	elif (world_view.cleaning_station_tap_shape == null) != (cleaning_station_standing_point == null):
+		errors.append("Cleaning station: assign both the tap shape and the standing point.")
+	elif cleaning_station_standing_point != null and world_view.farmer_agent == null:
+		errors.append("Cleaning station: assign FarmerAgent.")
 	if tile_inspector == null:
 		errors.append("Presenter: assign tile_inspector.")
 	else:
@@ -276,14 +287,17 @@ func _validate_references() -> PackedStringArray:
 
 
 func _on_field_initialized() -> void:
+	if _walking_to_station:
+		_walking_to_station = false
+		world_view.farmer_agent.stop()
 	turn_controller.reset_clock()
 	var snapshot: FieldGridState = farming_controller.get_grid_snapshot()
 	if not world_view.render_field(snapshot, farming_controller.crop_database):
 		_show_failure(world_view.last_error)
 		return
 	_running = true
+	_refresh_farmer_carriage()
 	if world_view.farmer_agent != null:
-		world_view.farmer_agent.set_carrying_disease(farming_controller.is_carrying_disease())
 		world_view.farmer_agent.global_position = world_view.standing_point(Vector2i.ZERO, world_view.terrain_layer.to_global(world_view.terrain_layer.map_to_local(Vector2i(-1, 0))))
 	_enter_inspect_mode()
 	turn_label.text = "0"
@@ -309,12 +323,13 @@ func _set_controls_enabled(enabled: bool) -> void:
 	if _bag_drawer != null:
 		_bag_drawer.visible = enabled
 	if not enabled:
+		world_view.set_cleaning_station_alert(false)
 		_reset_drawer_pointers()
 		_cancel_toolbar_drag()
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
 		if button != null:
 			button.disabled = not enabled
-	next_turn_button.disabled = not enabled or farming_controller.has_pending_actions()
+	next_turn_button.disabled = not enabled or _walking_to_station or farming_controller.has_pending_actions()
 	_refresh_undo_button()
 	var catalog: CropDatabase = farming_controller.crop_database
 	sugarcane_button.disabled = not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.SUGARCANE)
@@ -505,7 +520,7 @@ func _on_planting_rejected(_coordinates: Vector2i, reason: String) -> void:
 
 
 func _on_next_turn_pressed() -> void:
-	if _running and game_state_manager.is_playing() and not turn_controller.advance_turn():
+	if _running and not _walking_to_station and game_state_manager.is_playing() and not turn_controller.advance_turn():
 		status_label.text = turn_controller.last_error
 
 
@@ -838,6 +853,60 @@ func _close_encyclopedia() -> void:
 	_book_button.grab_focus()
 
 
+func _on_cleaning_station_tapped() -> void:
+	if cleaning_station_standing_point == null or not _running or not game_state_manager.is_playing() or _walking_to_station or get_tree().paused:
+		return
+	if not farming_controller.is_carrying_disease():
+		return
+	if farming_controller.has_pending_actions():
+		status_label.text = "Wait for the farmer to finish queued work."
+		return
+	_cancel_toolbar_drag()
+	_reset_drawer_pointers()
+	_enter_inspect_mode()
+	var destination: Vector2 = cleaning_station_standing_point.global_position
+	var terrain: TileMapLayer = world_view.terrain_layer
+	_station_stop = terrain.local_to_map(terrain.to_local(destination))
+	_station_visit_id -= 1
+	_walking_to_station = true
+	next_turn_button.disabled = true
+	_refresh_undo_button()
+	status_label.text = "Farmer is walking to the cleaning station."
+	world_view.farmer_agent.walk_to(_station_visit_id, _station_stop, destination)
+
+
+func _open_cleaning_station() -> void:
+	_cancel_toolbar_drag()
+	_reset_drawer_pointers()
+	if _station_panel == null:
+		_station_panel = CleaningStationPanel.new()
+		add_child(_station_panel)
+		_connect_once(_station_panel.closed, _close_cleaning_station)
+		_connect_once(_station_panel.item_cleaned, _on_station_item_cleaned)
+	var clean_items: Array[FarmingController.CleaningItem] = []
+	for item: FarmingController.CleaningItem in CleaningStationPanel.ITEMS:
+		if farming_controller.is_equipment_clean(item):
+			clean_items.append(item)
+	get_tree().paused = true
+	_station_panel.open(clean_items)
+
+
+func _close_cleaning_station() -> void:
+	get_tree().paused = false
+
+
+func _on_station_item_cleaned(item: FarmingController.CleaningItem) -> void:
+	if farming_controller.complete_equipment_cleaning(item):
+		_refresh_farmer_carriage()
+
+
+func _refresh_farmer_carriage() -> void:
+	var carrying_disease: bool = farming_controller.is_carrying_disease()
+	if world_view.farmer_agent != null:
+		world_view.farmer_agent.set_carrying_disease(carrying_disease)
+	world_view.set_cleaning_station_alert(carrying_disease and game_state_manager.is_playing())
+
+
 # --- Pause menu ---------------------------------------------------------------
 
 func _open_pause_menu() -> void:
@@ -910,6 +979,9 @@ func _make_action(coordinates: Vector2i, known_cell: FieldCellState = null) -> F
 
 
 func _queue_at(coordinates: Vector2i, expected_kind: int = -1) -> bool:
+	if _walking_to_station:
+		status_label.text = "Wait for the farmer to reach the cleaning station."
+		return false
 	if world_view.farmer_agent == null:
 		status_label.text = "Assign FarmerAgent before queuing actions."
 		return false
@@ -959,7 +1031,7 @@ func _refresh_tool_targets(mode_changed: bool = false, snapshot: FieldGridState 
 
 func _refresh_undo_button() -> void:
 	if undo_button != null:
-		undo_button.disabled = not _running or game_state_manager == null or not game_state_manager.is_playing() or not farming_controller.can_undo_action()
+		undo_button.disabled = not _running or _walking_to_station or game_state_manager == null or not game_state_manager.is_playing() or not farming_controller.can_undo_action()
 
 
 func _on_max_actions_changed(_maximum: int) -> void:
@@ -967,8 +1039,10 @@ func _on_max_actions_changed(_maximum: int) -> void:
 
 
 func _on_undo_pressed() -> void:
-	if _running and game_state_manager.is_playing():
-		if not farming_controller.undo_action():
+	if _running and not _walking_to_station and game_state_manager.is_playing():
+		if farming_controller.undo_action():
+			_refresh_farmer_carriage()
+		else:
 			status_label.text = farming_controller.last_error
 		_refresh_undo_button()
 
@@ -982,9 +1056,9 @@ func _on_action_queue_changed() -> void:
 	world_view.set_carried_crop_source(carried_source, farming_controller.crop_database)
 	_refresh_tool_targets()
 	if next_turn_button != null:
-		next_turn_button.disabled = not _running or game_state_manager == null or not game_state_manager.is_playing() or farming_controller.has_pending_actions()
+		next_turn_button.disabled = not _running or game_state_manager == null or not game_state_manager.is_playing() or _walking_to_station or farming_controller.has_pending_actions()
 	var agent: FarmerAgent = world_view.farmer_agent
-	if agent == null:
+	if agent == null or _walking_to_station:
 		return
 	agent.set_carrying_disease(farming_controller.is_carrying_disease())
 	if action == null:
@@ -997,6 +1071,15 @@ func _on_action_queue_changed() -> void:
 
 
 func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
+	# Station visits use negative IDs. FarmingController assigns positive IDs.
+	if action_id < 0:
+		if _walking_to_station and action_id == _station_visit_id and coordinates == _station_stop:
+			_walking_to_station = false
+			_on_action_queue_changed()
+			if _running and game_state_manager.is_playing():
+				status_label.text = ""
+				_open_cleaning_station()
+		return
 	var action: FieldAction = farming_controller.get_current_action()
 	if farming_controller.arrive_at_action(action_id, coordinates, turn_controller.disease_database) and action != null:
 		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
@@ -1057,6 +1140,7 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 			status_label.text = reason
 	else:
 		status_label.text = "Action complete."
+		_refresh_farmer_carriage()
 	_refresh_treatment_panel()
 	# Show expiry cues from treatment state
 	if treatment_controller != null and treatment_controller.treatment_state != null:

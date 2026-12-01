@@ -19,6 +19,8 @@ var _glint_phase: float = 0.0
 var _enabled: bool = false
 var _visible_seconds: float = 0.0
 var _cooldown_seconds: float = 0.0
+var _cleaning_station_alert_visible: bool = false
+var _cleaning_station_alert_position: Vector2
 
 
 func _ready() -> void:
@@ -95,7 +97,24 @@ func is_flash_visible() -> bool:
 	return _enabled and _visible_seconds > 0.0 and int((ALERT_DURATION - _visible_seconds) / FLASH_INTERVAL) % 2 == 0
 
 
+func set_cleaning_station_alert(show_alert: bool, world_position: Vector2 = Vector2.ZERO) -> void:
+	var center: Vector2 = to_local(world_position)
+	if _cleaning_station_alert_visible == show_alert and _cleaning_station_alert_position == center:
+		return
+	_cleaning_station_alert_visible = show_alert
+	_cleaning_station_alert_position = center
+	queue_redraw()
+
+
+func _draw_disease_warning(center: Vector2) -> void:
+	draw_circle(center, 16.0, Color(0.22, 0.08, 0.02, 0.95))
+	draw_circle(center, 13.0, Color(1.0, 0.75, 0.12))
+	draw_string(ThemeDB.fallback_font, center + Vector2(-5, 9), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.25, 0.06, 0.02))
+
+
 func _draw() -> void:
+	if _cleaning_station_alert_visible:
+		_draw_disease_warning(_cleaning_station_alert_position)
 	if terrain_layer == null:
 		return
 	if _enabled and _glint_phase < GLINT_DURATION:
@@ -108,12 +127,9 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 	if not is_flash_visible():
 		return
-	var font: Font = ThemeDB.fallback_font
 	for coordinates: Vector2i in _infected:
 		var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates))) + Vector2(0, -72)
-		draw_circle(center, 16.0, Color(0.22, 0.08, 0.02, 0.95))
-		draw_circle(center, 13.0, Color(1.0, 0.75, 0.12))
-		draw_string(font, center + Vector2(-5, 9), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.25, 0.06, 0.02))
+		_draw_disease_warning(center)
 	for coordinates: Vector2i in _dry_crops:
 		var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates))) + Vector2(0, -72)
 		if _infected.has(coordinates):
