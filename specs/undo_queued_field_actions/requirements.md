@@ -1,0 +1,20 @@
+# Requirements for undoing queued field actions
+
+The [brief](brief.md) defines scope. The [Gherkin scenarios](gherkin.feature) use the acceptance IDs below. [Repository findings](repo-findings.md) document the current behavior and implementation constraints.
+
+| Acceptance ID | Required behavior |
+| --- | --- |
+| AC_1_1 | Each Undo press removes exactly the newest pending action, including actions queued by dragging. Release that action's reservations and queued highlights immediately. Canceling spends no action and applies no field changes. |
+| AC_1_2 | Execute surviving actions in enqueue order. Preserve previously completed changes and their spent actions during pending cancellation. |
+| AC_2_1 | Canceling the only pending action stops the farmer and frees the plot. A late arrival for the canceled action cannot apply it or spend an action. |
+| AC_3_1 | Canceling a crop move between source visit and delivery leaves the crop at its source and the destination intact. Release both reservations and queued highlights, clear the carried-crop visual, and spend no action. |
+| AC_4_1 | After the final cancellation, keep Undo enabled if completed history is available. Restore Next Turn availability according to its existing eligibility rules. |
+| AC_4_2 | Show Undo disabled when both the queue and eligible completed history are empty. Attempted activation leaves the queue, field, and action count intact. |
+| AC_5_1 | The field HUD button accepts a mouse click in the editor and a tap on Android. |
+| AC_6_1 | Place Undo in the middle of the default field HUD. Designers can reposition and style it in the Godot editor, set its icon through an exported property, and use the edited button without changing scripts. |
+| AC_7_1 | With an empty queue, each Undo press reverses the most recent successful queued action in the current turn. Restore its field changes and gameplay side effects, including both plots of a crop move, harvest totals and score, and treatment state where applicable. Treatment reversal restores effects across all affected cells, cooldowns, resistance usage, enhancer-use history, mistakes, events, and any resources spent. Refund exactly one action point and refresh the field and HUD. Failed actions create no history entry. |
+| AC_7_2 | Clear completed history after a successful turn advance or field reset. A rejected turn advance preserves eligible history. Undo never rewinds the turn clock. |
+
+Undo prioritizes pending entries, including the active action when it is the newest. Undo is available during active field play. A harvest that triggers the victory screen ends active play. Completed history is session-local. Redo and cross-turn undo are outside feature scope.
+
+A rejected Undo preserves the queue, completed history, field, and action budget. A committed edit outside the queue invalidates conflicting history so Undo cannot overwrite it. A surviving queue head keeps its movement or work progress when a later entry is canceled. Activating Undo over the HUD performs one operation and issues no field intent.
