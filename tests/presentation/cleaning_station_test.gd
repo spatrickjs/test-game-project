@@ -37,10 +37,20 @@ func _run() -> void:
 ## AC-1.1
 func _check_station(field: FieldPrototypePresenter, region: CollisionShape2D) -> void:
 	var position: Vector2 = region.get_global_transform_with_canvas().origin
+	var farm: FarmingController = field.farming_controller
+	var alerts: Node2D = field.world_view._infection_alerts
+	_check(not alerts._cleaning_station_alert_visible, "Station warning stays hidden while the farmer is disease-free")
+	_tap(position, false)
+	_tap(position, true)
+	_check(not field._walking_to_station and field._station_panel == null and not paused, "Disease-free farmer cannot interact with the station")
+	_check(_pick_up_disease(field), "Farmer picks up disease before visiting the station")
+	_check(alerts._cleaning_station_alert_visible, "Picking up disease shows the cleaning station warning")
+	alerts._process(30.0)
+	_check(alerts._cleaning_station_alert_visible, "Crop flash timing does not hide the steady station warning")
+	farm.reset_actions_remaining()
 	var queued := FieldAction.new()
 	queued.kind = SimulationEnums.FieldActionKind.WATER_SOIL
 	queued.target = Vector2i.ZERO
-	var farm: FarmingController = field.farming_controller
 	_check(farm.enqueue_action(queued), "Queue ordinary field work before tapping the station")
 	_tap(position, false)
 	_check(not field._walking_to_station and farm.has_pending_actions(), "Station tap does not interrupt existing field work")
@@ -85,11 +95,37 @@ func _check_station(field: FieldPrototypePresenter, region: CollisionShape2D) ->
 	_check(panel._item_label.text.begins_with("Shovel"), "Next arrow shows the shovel")
 	_finish_scrubbing_item(panel, false)
 	_check(farm.is_cleaning_set_complete() and panel._set_label.text.contains("All equipment clean"), "Full set triggers controller completion and displays the check")
+	_check(not alerts._cleaning_station_alert_visible, "Finishing the set clears the station warning")
 	panel.close()
+	_tap(position, false)
+	_check(not field._walking_to_station and not panel.visible and not paused, "Cleaning the set makes the station inactive again")
+
+
+func _pick_up_disease(field: FieldPrototypePresenter) -> bool:
+	var farm: FarmingController = field.farming_controller
+	var turns: TurnController = field.turn_controller
+	var source := Vector2i.ZERO
+	if not farm.try_plant(source, SimulationEnums.CropType.CORN):
+		return false
+	if not farm.seed_infection(source, SimulationEnums.DiseaseId.COMMON_CORN_RUST, turns.disease_database, turns.simulation_controller):
+		return false
+	for attempt: int in range(40):
+		farm.reset_actions_remaining()
+		var action := FieldAction.new()
+		action.kind = SimulationEnums.FieldActionKind.WATER_SOIL
+		action.target = source
+		if not farm.enqueue_action(action) or not QueueDriver.finish(field):
+			return false
+		if farm.is_carrying_disease():
+			return true
+	return false
 
 
 ## AC-1.2 and AC-2.1 through AC-2.3
 func _check_scrubbing(panel: CleaningStationPanel, farm: FarmingController) -> void:
+	_check(panel._next_button.disabled, "Next is disabled while the displayed item is dirty")
+	_click_control(panel._next_button)
+	_check(panel._item_label.text == "Gloves", "Clicking disabled Next cannot skip the gloves")
 	var surface_transform: Transform2D = panel._work_surface.get_global_transform_with_canvas()
 	var clear_start: Vector2 = surface_transform * Vector2(10, 12)
 	var clear_end: Vector2 = surface_transform * Vector2(38, 12)
@@ -102,12 +138,14 @@ func _check_scrubbing(panel: CleaningStationPanel, farm: FarmingController) -> v
 	_check(panel._dirt[0].modulate.a < 1.0 and panel._dirt[1].modulate.a == 1.0, "Only the contacted spot fades")
 	_finish_scrubbing_item(panel, false)
 	_check(farm.is_equipment_clean(FarmingController.CleaningItem.GLOVES), "Completing the gloves updates the controller")
+	_check(not panel._next_button.disabled, "Completing the gloves unlocks Next")
 	_click_control(panel._next_button)
 	_check(panel._item_label.text == "Boots", "Next shows boots")
 	center = _dirt_center(panel, 0)
 	_stroke(center - Vector2(8, 0), center + Vector2(8, 0), true)
 	var partial_progress: float = panel._progress.value
 	_check(partial_progress > 0.0 and partial_progress < 1.0, "Native touch drags advance scrub progress")
+	_check(panel._next_button.disabled, "Partial scrubbing leaves Next disabled")
 	_click_control(panel._previous_button)
 	_check(panel._item_label.text.begins_with("Gloves"), "Previous shows gloves")
 	_click_control(panel._next_button)

@@ -90,7 +90,7 @@ func get_pickup_protection_turns() -> int:
 
 
 func complete_equipment_cleaning(item: CleaningItem) -> bool:
-	if _grid == null or not CleaningItem.values().has(item) or is_equipment_clean(item):
+	if _grid == null or not is_carrying_disease() or not CleaningItem.values().has(item) or is_equipment_clean(item):
 		return false
 	_clean_equipment[item] = true
 	if is_cleaning_set_complete():

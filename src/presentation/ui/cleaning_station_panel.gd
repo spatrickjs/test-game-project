@@ -28,8 +28,12 @@ const DIRT_POSITIONS: Array = [
 ]
 const DIRT_SIZES: Array = [[62.0, 50.0, 58.0], [58.0, 50.0, 64.0], [30.0, 29.0, 29.0]]
 const BRUSH_TEXTURE = preload("res://assets/art/cleaning_station/scrub_brush.png")
-const BRUSH_SIZE := Vector2(78, 72)
-const BRUSH_CONTACT := Vector2(39, 54)
+const GOLD_PANEL_TEXTURE = preload("res://assets/art/background/panel_gold.png")
+const BRUSH_SIZE := Vector2(68, 63)
+const BRUSH_CONTACT := Vector2(34, 47)
+const PANEL_SIZE := Vector2(840, 520)
+const BACK_BUTTON_SIZE := Vector2(164, 50)
+const WORK_SURFACE_SIZE := Vector2(350, 220)
 const MOUSE_POINTER: int = -1
 const NO_POINTER: int = -2
 
@@ -46,7 +50,7 @@ var _set_label: Label
 var _progress: ProgressBar
 var _previous_button: Button
 var _next_button: Button
-var _close_button: Button
+var _close_button: TextureButton
 
 
 func _ready() -> void:
@@ -87,40 +91,59 @@ func _build_panel() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size.x = 508
+	card.custom_minimum_size = PANEL_SIZE
 	center.add_child(card)
-	var margin := MarginContainer.new()
-	card.add_child(margin)
 	var rows := VBoxContainer.new()
-	margin.add_child(rows)
+	rows.add_theme_constant_override("separation", 6)
+	card.add_child(rows)
 
+	var header := HBoxContainer.new()
+	rows.add_child(header)
+	var title_spacer := Control.new()
+	title_spacer.custom_minimum_size.x = BACK_BUTTON_SIZE.x
+	header.add_child(title_spacer)
 	var title := Label.new()
-	title.text = "Cleaning Station"
-	title.add_theme_font_size_override("font_size", 25)
-	rows.add_child(title)
+	var heading_font := FontVariation.new()
+	heading_font.variation_embolden = 1.2
+	title.text = "CLEANING STATION"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_override("font", heading_font)
+	title.add_theme_color_override("font_color", Color(0.26, 0.17, 0.09))
+	title.add_theme_font_size_override("font_size", 28)
+	header.add_child(title)
+	_close_button = TextureButton.new()
+	_close_button.texture_normal = preload("res://assets/art/buttons/back_button.png")
+	_close_button.ignore_texture_size = true
+	_close_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_close_button.custom_minimum_size = BACK_BUTTON_SIZE
+	_close_button.tooltip_text = "Back to field"
+	header.add_child(_close_button)
+	_close_button.pressed.connect(close)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 6)
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_child(content)
 	var instructions := Label.new()
 	instructions.text = "Drag the brush over the dirt."
-	rows.add_child(instructions)
+	instructions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(instructions)
 
-	var navigation := HBoxContainer.new()
-	rows.add_child(navigation)
-	_previous_button = _add_button(navigation, "‹")
-	_previous_button.tooltip_text = "Previous item"
-	_previous_button.pressed.connect(func() -> void: _select_item(_item_index - 1))
 	_item_label = Label.new()
 	_item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_item_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_item_label.add_theme_font_override("font", heading_font)
 	_item_label.add_theme_font_size_override("font_size", 18)
-	navigation.add_child(_item_label)
-	_next_button = _add_button(navigation, "›")
-	_next_button.tooltip_text = "Next item"
-	_next_button.pressed.connect(func() -> void: _select_item(_item_index + 1))
+	content.add_child(_item_label)
 
 	_work_surface = ColorRect.new()
-	_work_surface.color = Color("#e4d2ad")
-	_work_surface.custom_minimum_size = Vector2(450, 300)
+	_work_surface.color = Color("#e4d2ad99")
+	_work_surface.custom_minimum_size = WORK_SURFACE_SIZE
+	_work_surface.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_work_surface.clip_contents = true
-	rows.add_child(_work_surface)
+	content.add_child(_work_surface)
 	_work_surface.resized.connect(_layout_item)
 	_equipment = _add_texture(_work_surface)
 	for texture: Texture2D in DIRT_TEXTURES:
@@ -135,15 +158,31 @@ func _build_panel() -> void:
 	_progress = ProgressBar.new()
 	_progress.max_value = 1.0
 	_progress.step = 0.0
-	_progress.custom_minimum_size.y = 16
+	_progress.custom_minimum_size = Vector2(WORK_SURFACE_SIZE.x, 16)
+	_progress.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_progress.show_percentage = false
-	rows.add_child(_progress)
+	content.add_child(_progress)
 	_set_label = Label.new()
 	_set_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rows.add_child(_set_label)
-	_close_button = _add_button(rows, "Close")
-	_close_button.pressed.connect(close)
+	content.add_child(_set_label)
+
+	var navigation := HBoxContainer.new()
+	navigation.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_child(navigation)
+	_previous_button = _add_button(navigation, "‹")
+	_previous_button.tooltip_text = "Previous item"
+	_previous_button.pressed.connect(func() -> void: _select_item(_item_index - 1))
+	_next_button = _add_button(navigation, "›")
+	_next_button.tooltip_text = "Next item"
+	_next_button.pressed.connect(func() -> void: _select_item(_item_index + 1))
+
 	InspectorTheme.apply(card, [])
+	var gold_panel := StyleBoxTexture.new()
+	gold_panel.texture = GOLD_PANEL_TEXTURE
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		gold_panel.set_texture_margin(side, 44.0)
+		gold_panel.set_content_margin(side, 40.0)
+	card.add_theme_stylebox_override("panel", gold_panel)
 	_progress.add_theme_stylebox_override("background", InspectorTheme.box(Color("#e7dcc5"), Color("#d3c3a3"), 7))
 	_progress.add_theme_stylebox_override("fill", InspectorTheme.box(Color("#75934e"), Color("#637e41"), 7))
 
@@ -152,6 +191,8 @@ func _add_button(parent: Container, caption: String) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(48, 44)
+	button.add_theme_stylebox_override("disabled", InspectorTheme.box(Color("#e7dcc580"), Color("#b48a4c55"), 10))
+	button.add_theme_color_override("font_disabled_color", Color("#49372a66"))
 	parent.add_child(button)
 	return button
 
@@ -169,7 +210,6 @@ func _select_item(index: int) -> void:
 	_end_stroke()
 	_equipment.texture = ITEM_TEXTURES[_item_index]
 	_previous_button.disabled = _item_index == 0
-	_next_button.disabled = _item_index == ITEMS.size() - 1
 	_layout_item()
 	_refresh_progress()
 
@@ -183,7 +223,7 @@ func _layout_item() -> void:
 	_equipment.position = (_work_surface.size - _equipment.size) * 0.5
 	for index: int in range(_dirt.size()):
 		var center: Vector2 = DIRT_POSITIONS[_item_index][index]
-		var diameter: float = DIRT_SIZES[_item_index][index]
+		var diameter: float = DIRT_SIZES[_item_index][index] * 0.85
 		_dirt[index].size = Vector2(diameter, diameter)
 		_dirt[index].position = _equipment.position + center * _equipment.size - _dirt[index].size * 0.5
 
@@ -195,6 +235,7 @@ func _refresh_progress() -> void:
 		_dirt[index].modulate.a = strength
 		_dirt[index].visible = strength > 0.0
 	_progress.value = item_progress
+	_next_button.disabled = item_progress < 1.0 or _item_index == ITEMS.size() - 1
 	_item_label.text = ITEM_NAMES[_item_index] + ("  ✓" if item_progress == 1.0 else "")
 	var clean_count: int = 0
 	for dirt: PackedFloat32Array in _remaining:

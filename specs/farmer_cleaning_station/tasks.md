@@ -41,6 +41,7 @@ flowchart TD
 | --- | --- | --- |
 | AC-1.1 | Registered presentation test and Windows playthrough at two zoom levels | Passed on Windows with the farmer standing beside the station. Simulated touch passed. Android device check pending. |
 | AC-1.2 | Windows playthrough and registered presentation test | Gloves, boots, and shovel browse correctly. Android device check pending. |
+| AC-1.3 | Registered presentation and farmer disease-carriage tests | Passed. Mouse and simulated touch taps do nothing while the farmer is disease-free. A rejected cleaning attempt grants no protection. |
 | AC-2.1 | Windows mouse playthrough and registered mouse and simulated touch drags | Contacted dirt fades and progress updates. Android device check pending. |
 | AC-2.2 | Registered presentation test | Stationary presses and drags away from dirt leave progress unchanged. |
 | AC-2.3 | Windows close and reopen, plus registered presentation test | Unfinished progress resets. The registered test also confirms clean items retain their checkmark. |

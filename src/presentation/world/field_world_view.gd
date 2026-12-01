@@ -842,6 +842,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func set_cleaning_station_alert(show_alert: bool) -> void:
+	if _infection_alerts == null:
+		return
+	if not show_alert or cleaning_station_tap_shape == null:
+		_infection_alerts.set_cleaning_station_alert(false)
+		return
+	var station_top: Vector2 = cleaning_station_tap_shape.to_global(Vector2(0, -32))
+	_infection_alerts.set_cleaning_station_alert(true, station_top + Vector2(0, -16))
+
+
 func _emit_cleaning_station_tap(origin: Vector2, release: Vector2) -> bool:
 	if cleaning_station_tap_shape == null or not cleaning_station_tap_shape.is_visible_in_tree():
 		return false

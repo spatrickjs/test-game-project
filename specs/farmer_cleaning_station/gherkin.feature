@@ -5,18 +5,26 @@ Feature: Farmer cleaning station
 
   @AC_1_1
   Scenario: Open the station on arrival
-    Given the farmer is away from the cleaning station above the produce truck
+    Given the farmer is carrying a disease and is away from the cleaning station above the produce truck
     When the player taps the station
     Then the farmer walks to the station
     And the cleaning panel stays closed while the farmer is walking
     And the panel opens when the farmer arrives
 
+  @AC_1_3
+  Scenario: Tap the station while disease-free
+    Given the farmer is not carrying a disease
+    When the player taps the station
+    Then the farmer does not walk to the station
+    And the cleaning panel stays closed
+
   @AC_1_2
-  Scenario: Browse equipment
-    Given the cleaning panel is open
-    When the player uses the arrow controls
-    Then they can browse the gloves, boots, and shovel
-    And the panel shows one item at a time
+  Scenario: Unlock the next item
+    Given the cleaning panel shows a dirty item with another item after it
+    Then the Next arrow is disabled
+    When the player finishes cleaning the item
+    Then the Next arrow is enabled
+    And the Previous arrow can return to earlier items
 
   @AC_2_1
   Scenario Outline: Scrub dirt off the selected item

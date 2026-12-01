@@ -291,8 +291,8 @@ func _on_field_initialized() -> void:
 		_show_failure(world_view.last_error)
 		return
 	_running = true
+	_refresh_farmer_carriage()
 	if world_view.farmer_agent != null:
-		world_view.farmer_agent.set_carrying_disease(farming_controller.is_carrying_disease())
 		world_view.farmer_agent.global_position = world_view.standing_point(Vector2i.ZERO, world_view.terrain_layer.to_global(world_view.terrain_layer.map_to_local(Vector2i(-1, 0))))
 	_enter_inspect_mode()
 	turn_label.text = "0"
@@ -318,6 +318,7 @@ func _set_controls_enabled(enabled: bool) -> void:
 	if _bag_drawer != null:
 		_bag_drawer.visible = enabled
 	if not enabled:
+		world_view.set_cleaning_station_alert(false)
 		_reset_drawer_pointers()
 		_cancel_toolbar_drag()
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
@@ -839,6 +840,8 @@ func _close_encyclopedia() -> void:
 func _on_cleaning_station_tapped() -> void:
 	if cleaning_station_standing_point == null or not _running or not game_state_manager.is_playing() or _walking_to_station or get_tree().paused:
 		return
+	if not farming_controller.is_carrying_disease():
+		return
 	if farming_controller.has_pending_actions():
 		status_label.text = "Wait for the farmer to finish queued work."
 		return
@@ -877,7 +880,14 @@ func _close_cleaning_station() -> void:
 
 func _on_station_item_cleaned(item: FarmingController.CleaningItem) -> void:
 	if farming_controller.complete_equipment_cleaning(item):
-		world_view.farmer_agent.set_carrying_disease(farming_controller.is_carrying_disease())
+		_refresh_farmer_carriage()
+
+
+func _refresh_farmer_carriage() -> void:
+	var carrying_disease: bool = farming_controller.is_carrying_disease()
+	if world_view.farmer_agent != null:
+		world_view.farmer_agent.set_carrying_disease(carrying_disease)
+	world_view.set_cleaning_station_alert(carrying_disease and game_state_manager.is_playing())
 
 
 # --- Pause menu ---------------------------------------------------------------
@@ -1093,8 +1103,7 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 			status_label.text = reason
 	else:
 		status_label.text = "Action complete."
-		if world_view.farmer_agent != null:
-			world_view.farmer_agent.set_carrying_disease(farming_controller.is_carrying_disease())
+		_refresh_farmer_carriage()
 	# Refresh treatment panel on action completion
 	if treatment_panel != null and treatment_controller != null:
 		var turn: int = turn_controller.turn_index if turn_controller != null else 0

@@ -122,6 +122,8 @@ func _test_cleaning_protection() -> void:
 	var gloves := FarmingController.CleaningItem.GLOVES
 	var boots := FarmingController.CleaningItem.BOOTS
 	var shovel := FarmingController.CleaningItem.SHOVEL
+	_check(not _farming.complete_equipment_cleaning(gloves), "Disease-free farmer cannot clean equipment")
+	_check(not _farming.is_equipment_clean(gloves) and _farming.get_pickup_protection_turns() == 0, "Rejected cleaning leaves equipment and protection unchanged")
 	_check(_plant_infected_corn(source), "Prepare a disease pickup source for cleaning")
 	_check(_work_until_carriage_event(source) and _farming.is_carrying_disease(), "Farmer carries disease before cleaning")
 	_check(_farming.complete_equipment_cleaning(gloves), "Gloves can be marked clean once")

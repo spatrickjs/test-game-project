@@ -18,7 +18,8 @@ The feature covers the field station, farmer arrival, the equipment panel, mouse
 ### R-1 Visit the station and browse equipment
 
 - **AC-1.1** When the player taps the station in the grass above the produce truck and left of the fence, the farmer walks there. The cleaning panel opens on arrival.
-- **AC-1.2** The panel shows one item at a time. The arrow controls let the player browse the gloves, boots, and shovel.
+- **AC-1.2** The panel shows the gloves, boots, and shovel one at a time. Next unlocks once the current item is clean. Previous returns to earlier items.
+- **AC-1.3** If the farmer carries no disease, tapping the station has no effect. Cleaning cannot grant pickup protection before the farmer has carried a disease.
 
 ### R-2 Scrub equipment and retain completed items
 

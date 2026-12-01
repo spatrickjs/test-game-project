@@ -23,11 +23,11 @@ A tap on the station sends the farmer to a standing point beside it. Arrival ope
 
 - Reuse one work surface for all three item textures. Give each item a small set of normalized dirt positions on its silhouette and reuse the same dirt overlays. Use the supplied textures under `assets/art/cleaning_station/`: `gloves.png`, `boots.png`, `shovel.png`, `scrub_brush.png`, and the three dirt PNGs.
 - Track one active pointer and move the brush with it. Use the brush head as the contact point. On each drag event, test the stroke segment against the visible dirt spots so fast strokes can register across a spot. Reduce only the contacted spots and derive the progress indicator from the dirt removed. A stationary press leaves progress unchanged.
-- Keep unfinished spot progress in the panel while arrows switch items during the same visit. When the panel closes, discard that progress and retain the fully clean flags in the controller. Reopening shows cleaned items with their checkmarks and unfinished items with fresh dirt. Reuse the nodes and textures across items and update them on input or selection events.
+- Enable Next once the displayed item is clean, and keep Previous available for earlier items. Keep unfinished spot progress while switching items during the same visit. When the panel closes, discard that progress and retain the fully clean flags in the controller. Reopening shows cleaned items with their checkmarks and unfinished items with fresh dirt. Reuse the nodes and textures across items and update them on input or selection events.
 
 ## Completion and protection
 
-- On the transition from two clean items to three, clear the farmer's carried diseases and set the pickup protection counter to five. Reopening a finished set shows its completion indicator without restarting the counter.
+- Require a carried disease to start a station visit or accept an item completion. On the transition from two clean items to three, clear the farmer's carried diseases and set the pickup protection counter to five. Show the completion indicator until the player closes the panel. The station then stays inactive until the farmer picks up a disease again.
 - Gate new pickup while the counter is positive. Decrement once after each successfully committed field turn, including turns on which the farmer takes no action. A failed turn leaves the counter untouched. After the fifth successful advance, normal pickup can resume. Leave previously committed field effects in place.
 - Reset clean flags and protection when a new field session begins. After protection expires, the next successful disease pickup makes a completed set dirty again. A partial set retains its completed items between visits.
 
