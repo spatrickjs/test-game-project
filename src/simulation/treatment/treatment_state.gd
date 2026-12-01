@@ -195,13 +195,16 @@ static func from_dict(data: Dictionary) -> TreatmentState:
 
 ## Returns a deep copy for snapshot isolation.
 func copy() -> TreatmentState:
-	return TreatmentState.from_dict(to_dict())
+	var snapshot: TreatmentState = TreatmentState.from_dict(to_dict())
+	snapshot.usage_log = usage_log.duplicate(true)
+	snapshot.events = events.duplicate(true)
+	return snapshot
 
 
 static func _int_dict_to_serializable(d: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
 	for key in d:
-		result[String(key)] = d[key]
+		result[str(key)] = d[key]
 	return result
 
 
