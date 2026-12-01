@@ -1255,12 +1255,72 @@ texture = ExtResource("102_seeds_button")
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bag_button"]
 texture = ExtResource("103_bag_button")
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n4nfo"]
+bg_color = Color(0.95686275, 0.8901961, 0.73333335, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45490196, 0.3372549, 0.21568628, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.18, 0.12, 0.07, 0.45)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8ruwo"]
+bg_color = Color(0.8627451, 0.74509805, 0.5529412, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45490196, 0.3372549, 0.21568628, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.18, 0.12, 0.07, 0.45)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_u8qcu"]
+bg_color = Color(1, 0.9411765, 0.8039216, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45490196, 0.3372549, 0.21568628, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.18, 0.12, 0.07, 0.45)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hu8b8"]
+bg_color = Color(0.84313726, 0.78431374, 0.6431373, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.5294118, 0.46666667, 0.34901962, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.18, 0.12, 0.07, 0.45)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pause_panel"]
 texture = ExtResource("91_pause_panel")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
 
-[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia", "cleaning_station_standing_point")]
+[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "undo_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia", "cleaning_station_standing_point")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
@@ -1274,6 +1334,7 @@ sugarcane_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/SugarcaneButton")
 rice_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/RiceButton")
 corn_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/CornButton")
 next_turn_button = NodePath("HUD/FieldToolArc/NextTurnButton")
+undo_button = NodePath("HUD/UndoButton")
 algorithm_selector = NodePath("HUD/Panel/Margin/Controls/AlgorithmSelector")
 remove_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/RemoveButton")
 transfer_button = NodePath("HUD/BagDrawer/Reveal/Tray/Tools/TransferButton")
@@ -1295,8 +1356,9 @@ _book_button = NodePath("HUD/BookButton")
 encyclopedia = NodePath("EncyclopediaLayer/EncyclopediaBook")
 cleaning_station_standing_point = NodePath("World/CleaningStation/StandingPoint")
 
-[node name="FarmingController" type="Node" parent="." unique_id=889834426]
+[node name="FarmingController" type="Node" parent="." unique_id=889834426 node_paths=PackedStringArray("game_state_manager")]
 script = ExtResource("2_jfjlv")
+game_state_manager = NodePath("../GameStateManager")
 crop_database = ExtResource("3_g68ao")
 terrain_database = ExtResource("5_56fpe")
 initial_soil = SubResource("Resource_34f8n")
@@ -2214,6 +2276,28 @@ anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
+
+[node name="UndoButton" type="Button" parent="HUD" unique_id=1730122641]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -56.0
+offset_top = 89.0
+offset_right = 56.0
+offset_bottom = 133.0
+mouse_force_pass_scroll_events = false
+theme_override_colors/font_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
+theme_override_colors/font_focus_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
+theme_override_colors/font_pressed_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
+theme_override_colors/font_hover_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
+theme_override_colors/font_disabled_color = Color(0.43529412, 0.38431373, 0.3019608, 1)
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_n4nfo")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_8ruwo")
+theme_override_styles/hover = SubResource("StyleBoxFlat_u8qcu")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_hu8b8")
+disabled = true
+text = "Undo"
 
 [node name="WeatherManager" type="Node" parent="." unique_id=673066105]
 editor_description = "Temporary warm-season gameplay preset: 27-33 C, 65% humidity, eight-turn wet/dry cycle. Rainfall and evaporation are normalized soil-moisture fractions per turn, not measured weather data. Tuned for net drying and recurring watering."

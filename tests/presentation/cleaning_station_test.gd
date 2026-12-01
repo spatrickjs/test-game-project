@@ -47,6 +47,9 @@ func _check_station(field: FieldPrototypePresenter, region: CollisionShape2D) ->
 	_check(alerts._cleaning_station_alert_visible, "Picking up disease shows the cleaning station warning")
 	alerts._process(30.0)
 	_check(alerts._cleaning_station_alert_visible, "Crop flash timing does not hide the steady station warning")
+	field._on_undo_pressed()
+	_check(not farm.is_carrying_disease() and not alerts._cleaning_station_alert_visible, "Undoing pickup hides the station warning")
+	_check(_work_diseased_plot_until_pickup(field), "Repeating the undone action can restore disease carriage")
 	farm.reset_actions_remaining()
 	var queued := FieldAction.new()
 	queued.kind = SimulationEnums.FieldActionKind.WATER_SOIL
@@ -60,6 +63,7 @@ func _check_station(field: FieldPrototypePresenter, region: CollisionShape2D) ->
 
 	_tap(position, false)
 	_check(field._walking_to_station and not paused and field._station_panel == null, "Mouse tap starts walking without opening the panel")
+	_check(field.undo_button.disabled, "Undo waits for the station visit to finish")
 	if not field._walking_to_station:
 		return
 	var visit_id: int = field._station_visit_id
@@ -96,6 +100,7 @@ func _check_station(field: FieldPrototypePresenter, region: CollisionShape2D) ->
 	_finish_scrubbing_item(panel, false)
 	_check(farm.is_cleaning_set_complete() and panel._set_label.text.contains("All equipment clean"), "Full set triggers controller completion and displays the check")
 	_check(not alerts._cleaning_station_alert_visible, "Finishing the set clears the station warning")
+	_check(not farm.can_undo_action(), "Cleaning prevents Undo from restoring pre-cleaning carriage")
 	panel.close()
 	_tap(position, false)
 	_check(not field._walking_to_station and not panel.visible and not paused, "Cleaning the set makes the station inactive again")
@@ -109,11 +114,16 @@ func _pick_up_disease(field: FieldPrototypePresenter) -> bool:
 		return false
 	if not farm.seed_infection(source, SimulationEnums.DiseaseId.COMMON_CORN_RUST, turns.disease_database, turns.simulation_controller):
 		return false
+	return _work_diseased_plot_until_pickup(field)
+
+
+func _work_diseased_plot_until_pickup(field: FieldPrototypePresenter) -> bool:
+	var farm: FarmingController = field.farming_controller
 	for attempt: int in range(40):
 		farm.reset_actions_remaining()
 		var action := FieldAction.new()
 		action.kind = SimulationEnums.FieldActionKind.WATER_SOIL
-		action.target = source
+		action.target = Vector2i.ZERO
 		if not farm.enqueue_action(action) or not QueueDriver.finish(field):
 			return false
 		if farm.is_carrying_disease():

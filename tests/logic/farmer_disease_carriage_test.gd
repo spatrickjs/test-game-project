@@ -147,6 +147,9 @@ func _test_cleaning_protection() -> void:
 		_check(_plant_infected_corn(source), "Restore the infected source for the next boundary check")
 
 	_check(_work_until_carriage_event(source) and _farming.is_carrying_disease(), "Normal pickup resumes after the fifth committed turn")
+	_check(_farming.undo_action(), "Undo the first post-protection pickup")
+	_check(_farming.is_cleaning_set_complete() and not _farming.is_carrying_disease(), "Undo restores the clean set and prior carriage")
+	_check(_work_until_carriage_event(source) and _farming.is_carrying_disease(), "Repeating the action produces the same pickup")
 	for item: FarmingController.CleaningItem in [gloves, boots, shovel]:
 		_check(not _farming.is_equipment_clean(item), "The next pickup dirties the previously completed set")
 		_check(_farming.complete_equipment_cleaning(item), "Each item can be cleaned again after pickup")

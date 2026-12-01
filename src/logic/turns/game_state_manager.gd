@@ -6,6 +6,7 @@ extends Node
 signal state_changed(old_state: State, new_state: State)
 signal score_changed(total_score: float, goal: int)
 signal game_ended(victory: bool)
+signal harvest_totals_edited
 
 enum State { MENU, PLAYING, GAME_OVER, VICTORY }
 
@@ -34,13 +35,22 @@ func start_game() -> void:
 	harvest_count = 0
 	turns_reached = 0
 	crop_tally.clear()
+	harvest_totals_edited.emit()
 	transition_to(State.PLAYING)
 	score_changed.emit(total_score, score_goal)
 
 
 func record_harvest(result: HarvestResult) -> void:
+	var previous: State = current_state
+	if commit_harvest(result):
+		harvest_totals_edited.emit()
+		publish_harvest(previous)
+
+
+## Commit accounting with the field transaction before notifying observers.
+func commit_harvest(result: HarvestResult) -> bool:
 	if not is_playing() or result == null or not result.success:
-		return
+		return false
 	total_score += result.score
 	harvest_count += 1
 	var key: int = result.crop_type
@@ -50,10 +60,36 @@ func record_harvest(result: HarvestResult) -> void:
 		crop_tally[key] = tally
 	tally.count += 1
 	tally.score += result.score
-	score_changed.emit(total_score, score_goal)
 	if total_score >= score_goal:
-		transition_to(State.VICTORY)
+		current_state = State.VICTORY
+	return true
+
+
+func publish_harvest(previous: State) -> void:
+	score_changed.emit(total_score, score_goal)
+	if previous != current_state and current_state == State.VICTORY:
+		state_changed.emit(previous, current_state)
 		game_ended.emit(true)
+
+
+func capture_harvest_totals() -> Dictionary:
+	var tallies: Dictionary = {}
+	for key: int in crop_tally:
+		var tally: CropTally = crop_tally[key]
+		tallies[key] = [tally.count, tally.score]
+	return {"score": total_score, "count": harvest_count, "tallies": tallies}
+
+
+func restore_harvest_totals(snapshot: Dictionary) -> void:
+	total_score = snapshot["score"]
+	harvest_count = snapshot["count"]
+	var tallies: Dictionary = snapshot["tallies"]
+	crop_tally.clear()
+	for key: int in tallies:
+		var tally: CropTally = CropTally.new()
+		tally.count = tallies[key][0]
+		tally.score = tallies[key][1]
+		crop_tally[key] = tally
 
 
 func check_turn_limit(turn_index: int) -> void:
