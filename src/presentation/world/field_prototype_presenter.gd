@@ -938,7 +938,7 @@ func _on_action_queue_changed() -> void:
 
 func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
 	var action: FieldAction = farming_controller.get_current_action()
-	if farming_controller.arrive_at_action(action_id, coordinates) and action != null:
+	if farming_controller.arrive_at_action(action_id, coordinates, turn_controller.disease_database, turn_controller.simulation_controller) and action != null:
 		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
 			_play_soil_burst(coordinates, false)
 		elif action.kind == SimulationEnums.FieldActionKind.FERTILIZE:
@@ -1006,10 +1006,14 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 		for ev: Dictionary in treatment_controller.treatment_state.events:
 			if ev.get("type", "") == "expired":
 				status_label.text = "%s expired at (%d, %d)." % [ev.get("treatment_id", ""), ev.get("cell_x", 0), ev.get("cell_y", 0)]
+	if success and not farming_controller.last_carriage_summary.is_empty():
+		status_label.text += " " + farming_controller.last_carriage_summary
 
 
 func _on_queued_harvest_completed(result: HarvestResult) -> void:
 	status_label.text = "Harvested: %.0f%% yield quality." % (100.0 * result.quality_multiplier) if result.success else result.reason
+	if result.success and not farming_controller.last_carriage_summary.is_empty():
+		status_label.text += " " + farming_controller.last_carriage_summary
 	game_state_manager.record_harvest(result)
 
 
