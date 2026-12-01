@@ -1,7 +1,7 @@
 Feature: Undo queued field actions
   As a player managing the field
-  I want to cancel my most recent pending action
-  So that I can correct a mistake before it changes the field or spends an action
+  I want to undo my most recent queued action while it is pending or after it finishes
+  So that I can correct a mistake during the current turn
 
   @AC_1_1
   Scenario Outline: Undo cancels one pending action per press
@@ -53,19 +53,22 @@ Feature: Undo queued field actions
   @AC_4_1
   Scenario Outline: Canceling the final action refreshes the HUD
     Given exactly one action is pending
+    And completed action history is <history>
     And Next Turn would be <availability> if the queue were empty
     When the player presses Undo
-    Then Undo is disabled
+    Then Undo is <undo state>
     And Next Turn is <availability>
 
     Examples:
-      | availability |
-      | available    |
-      | unavailable  |
+      | availability | history   | undo state |
+      | available    | empty     | disabled   |
+      | available    | available | enabled    |
+      | unavailable  | empty     | disabled   |
 
   @AC_4_2
-  Scenario: Undo is disabled when no actions are pending
+  Scenario: Undo is disabled when nothing can be undone
     Given the field HUD is open and the action queue is empty
+    And no completed actions are available to undo
     Then Undo is disabled
     When the player attempts to activate Undo
     Then the action queue remains empty
@@ -74,9 +77,9 @@ Feature: Undo queued field actions
   @AC_5_1
   Scenario Outline: Undo accepts the platform's HUD input
     Given the field HUD is open on <platform>
-    And there is a pending action
+    And the only queued action has finished successfully this turn
     When the player activates Undo with <input>
-    Then the pending action is canceled
+    Then the finished action is reversed and its action point is refunded
 
     Examples:
       | platform         | input        |
@@ -91,3 +94,37 @@ Feature: Undo queued field actions
     And runs the edited scene without changing a script
     Then the Undo button appears at the edited position with the edited appearance
     And pressing it still cancels the newest pending action when one is queued
+
+  @AC_7_1
+  Scenario: Undo reverses completed actions in reverse order
+    Given the farmer finished harvesting plot A and then moving a crop from B to C this turn
+    And the queue is empty
+    When the player presses Undo
+    Then the crop is restored to B and C is restored to its prior state
+    And the harvest still counts
+    And one action point is refunded
+    When the player presses Undo again
+    Then the harvested crop, score, and harvest totals are restored to their pre-harvest values
+    And one more action point is refunded
+    And Undo is disabled
+
+  @AC_7_1
+  Scenario: Undo restores treatment state after a later action fails
+    Given a queued treatment finished successfully this turn
+    And a later queued action failed at resolution
+    And the queue is empty
+    When the player presses Undo
+    Then the treated plot and treatment bookkeeping return to their pre-treatment state
+    And exactly one action point is refunded
+
+  @AC_7_2
+  Scenario Outline: Completed history expires at the turn or session boundary
+    Given the queue is empty and a completed action is available to undo
+    When <event>
+    Then Undo is <undo state>
+
+    Examples:
+      | event                         | undo state |
+      | Next Turn succeeds            | disabled   |
+      | Next Turn is rejected         | enabled    |
+      | the field session is reset    | disabled   |
