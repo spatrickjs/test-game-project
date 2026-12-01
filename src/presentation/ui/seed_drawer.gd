@@ -1,6 +1,8 @@
 class_name SeedDrawer
 extends Control
 
+signal opened
+
 const SWIPE_DISTANCE := 24.0
 
 @export var _toggle: Button
@@ -31,7 +33,7 @@ func _closed_y() -> float:
 	return _open_y + _tray.size.y
 
 
-func handle_pointer(event: InputEvent, crop_selected: bool) -> bool:
+func handle_pointer(event: InputEvent, keep_open: bool) -> bool:
 	var point: Vector2
 	var index: int
 	var pressed: bool
@@ -59,13 +61,13 @@ func handle_pointer(event: InputEvent, crop_selected: bool) -> bool:
 			_origin = point
 			_toggle.button_down.emit()
 			return true
-		if _open and not crop_selected and not _contains(_tray.get_parent() as Control, point):
+		if _open and not keep_open and not _contains(_tray.get_parent() as Control, point):
 			_outside_pointer = index
 			_outside_origin = point
 		return false
 	if _outside_pointer == index:
 		_outside_pointer = -2
-		if not canceled and not crop_selected and point.distance_to(_outside_origin) < SWIPE_DISTANCE:
+		if not canceled and not keep_open and point.distance_to(_outside_origin) < SWIPE_DISTANCE:
 			_set_open(false)
 	if _pointer != index:
 		return _pointer != -2
@@ -87,6 +89,15 @@ func reset_pointer() -> void:
 	_outside_pointer = -2
 
 
+func close_immediately() -> void:
+	reset_pointer()
+	_open = false
+	if _slide != null:
+		_slide.kill()
+	_tray.position.y = _closed_y()
+	_tray.hide()
+
+
 func _contains(control: Control, point: Vector2) -> bool:
 	return Rect2(Vector2.ZERO, control.size).has_point(control.get_global_transform_with_canvas().affine_inverse() * point)
 
@@ -102,3 +113,5 @@ func _set_open(value: bool) -> void:
 	_slide.tween_property(_tray, "position:y", _open_y if _open else _closed_y(), 0.18)
 	if not _open:
 		_slide.tween_callback(_tray.hide)
+	else:
+		opened.emit()

@@ -88,6 +88,9 @@ var _end_overlay_breakdown: Label
 var _end_overlay_button: Button
 var _score_label: Label
 @export var _seed_drawer: SeedDrawer
+@export var _bag_drawer: SeedDrawer
+@onready var _book_button: Button = get_node_or_null("HUD/BookButton") as Button
+@onready var _shop_button: Button = get_node_or_null("HUD/ShopButton") as Button
 var _held_tool_button: Button
 var _held_tool_pointer: int = -1
 var _held_tool_origin: Vector2
@@ -106,6 +109,11 @@ func _ready() -> void:
 	var crop_buttons: Array[Button] = [sugarcane_button, rice_button, corn_button]
 	if _seed_drawer != null:
 		_seed_drawer.setup(world_view)
+	if _bag_drawer != null:
+		_bag_drawer.setup(world_view)
+		if _seed_drawer != null:
+			_seed_drawer.opened.connect(_bag_drawer.close_immediately)
+			_bag_drawer.opened.connect(_seed_drawer.close_immediately)
 	var crop_button_background := StyleBoxEmpty.new()
 	for button: Button in crop_buttons:
 		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
@@ -130,6 +138,8 @@ func _ready() -> void:
 	if treatment_controller != null:
 		farming_controller.treatment_controller = treatment_controller
 	_create_overlays()
+	_score_label = hud_panel.get_node_or_null("Margin/Controls/ScoreLabel") as Label
+	_update_score_display()
 	_connect_game_signals()
 	if next_turn_button.icon == null:
 		next_turn_button.text = "End Turn"
@@ -175,6 +185,9 @@ func _connect_signals() -> void:
 		world_view.register_ui_input_root(harvest_button)
 		_connect_once(harvest_button.pressed, _on_harvest_pressed)
 	world_view.register_ui_input_root(hud_panel)
+	for button: Button in [_book_button, _shop_button]:
+		if button != null:
+			world_view.register_ui_input_root(button)
 	world_view.register_ui_input_root(tile_inspector)
 	if camera_zoom_button != null:
 		world_view.register_ui_input_root(camera_zoom_button)
@@ -275,11 +288,15 @@ func _on_field_initialized() -> void:
 
 
 func _set_controls_enabled(enabled: bool) -> void:
+	for button: Button in [_book_button, _shop_button]:
+		if button != null:
+			button.visible = enabled
 	if _seed_drawer != null:
 		_seed_drawer.visible = enabled
-		if not enabled:
-			_seed_drawer.reset_pointer()
+	if _bag_drawer != null:
+		_bag_drawer.visible = enabled
 	if not enabled:
+		_reset_drawer_pointers()
 		_cancel_toolbar_drag()
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
 		if button != null:
@@ -627,6 +644,11 @@ func _input(event: InputEvent) -> void:
 	if _seed_drawer != null and _seed_drawer.handle_pointer(event, _planting_enabled):
 		get_viewport().set_input_as_handled()
 		return
+	if _bag_drawer != null:
+		var bag_tool_selected: bool = _tool_mode == ToolMode.TOOL_FERTILIZE or _tool_mode == ToolMode.TOOL_TRANSFER or _tool_mode == ToolMode.TOOL_FENCE
+		if _bag_drawer.handle_pointer(event, bag_tool_selected):
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventScreenTouch and event.device != InputEvent.DEVICE_ID_EMULATION:
 		var touch := event as InputEventScreenTouch
 		_handle_toolbar_pointer(touch.position, touch.index, touch.pressed, touch.canceled)
@@ -723,10 +745,16 @@ func _cancel_toolbar_drag() -> void:
 	world_view.cancel_toolbar_drag()
 
 
+func _reset_drawer_pointers() -> void:
+	if _seed_drawer != null:
+		_seed_drawer.reset_pointer()
+	if _bag_drawer != null:
+		_bag_drawer.reset_pointer()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if _seed_drawer != null:
-			_seed_drawer.reset_pointer()
+		_reset_drawer_pointers()
 		_cancel_toolbar_drag()
 
 
@@ -774,8 +802,7 @@ func _open_pause_menu() -> void:
 	if pause_menu == null or get_tree().paused:
 		return
 	_cancel_toolbar_drag()
-	if _seed_drawer != null:
-		_seed_drawer.reset_pointer()
+	_reset_drawer_pointers()
 	pause_menu.show_menu()
 	get_tree().paused = true
 
@@ -1094,15 +1121,6 @@ func _create_overlays() -> void:
 	_end_overlay_button.size_flags_horizontal = Control.SIZE_EXPAND
 	_connect_once(_end_overlay_button.pressed, _on_play_again_pressed)
 	end_vbox.add_child(_end_overlay_button)
-	# --- Score label in HUD ---
-	_score_label = Label.new()
-	_score_label.text = "Score: 0 / %d" % game_state_manager.score_goal
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_score_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_score_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var controls: VBoxContainer = hud_panel.get_node("Margin/Controls")
-	controls.add_child(_score_label)
-	controls.move_child(_score_label, 0)
 
 
 func _connect_game_signals() -> void:

@@ -93,14 +93,19 @@
 [ext_resource type="Texture2D" uid="uid://bjfxdc1fomejk" path="res://assets/art/buttons/rice_button.png" id="81_ga15o"]
 [ext_resource type="Texture2D" uid="uid://dcoyvifnpnhqm" path="res://assets/art/buttons/corn_button.png" id="82_o1eil"]
 [ext_resource type="Texture2D" uid="uid://nls16yfog8at" path="res://assets/art/buttons/fertilizer.png" id="83_rtnsn"]
+[ext_resource type="Texture2D" uid="uid://untdxc2ij7q2" path="res://assets/art/buttons/book_button.png" id="86_n4nfo"]
+[ext_resource type="Texture2D" uid="uid://cebu71ef24t1q" path="res://assets/art/buttons/shop_button.png" id="87_8ruwo"]
 [ext_resource type="Script" uid="uid://dyy6sh6j8c5ni" path="res://src/presentation/ui/button_feedback.gd" id="90_button_feedback"]
 [ext_resource type="Texture2D" uid="uid://ccwif4adeyfww" path="res://assets/art/background/panel_green.png" id="91_pause_panel"]
 [ext_resource type="Texture2D" uid="uid://fk6ks8to6ajg" path="res://assets/art/buttons/continue_button.png" id="92_pause_continue"]
 [ext_resource type="Texture2D" uid="uid://btmv50qah78kn" path="res://assets/art/buttons/exit_button.png" id="93_pause_exit"]
 [ext_resource type="Texture2D" uid="uid://b6wkgv54gmbwk" path="res://assets/art/background/panel_green_long.png" id="94_field_tool_panel"]
 [ext_resource type="Texture2D" uid="uid://bp4eydod1e0yw" path="res://assets/art/background/calendar.png" id="95_turn_calendar"]
+[ext_resource type="Texture2D" uid="uid://byeurwepd37g8" path="res://assets/art/buttons/move_button.png" id="95_u8qcu"]
 [ext_resource type="Script" uid="uid://d0kp5hlv4jq6q" path="res://src/presentation/ui/seed_drawer.gd" id="101_seed_drawer"]
 [ext_resource type="Texture2D" uid="uid://cs6yklfygtbd8" path="res://assets/art/buttons/seeds_button.png" id="102_seeds_button"]
+[ext_resource type="Texture2D" uid="uid://8owggcw5b1dt" path="res://assets/art/buttons/bag_button.png" id="103_bag_button"]
+[ext_resource type="Texture2D" uid="uid://cnf73kuji5pvp" path="res://assets/art/background/score_panel.png" id="104_score_panel"]
 
 [sub_resource type="Resource" id="Resource_34f8n"]
 script = ExtResource("7_p35bb")
@@ -1213,6 +1218,13 @@ sources/47 = SubResource("TileSetAtlasSource_iygra")
 [sub_resource type="FontVariation" id="FontVariation_turn_calendar"]
 variation_embolden = 1.2
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_score_panel"]
+content_margin_left = 66.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 17.0
+texture = ExtResource("104_score_panel")
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_field_tool_panel"]
 content_margin_left = 24.0
 content_margin_top = 3.0
@@ -1220,15 +1232,18 @@ content_margin_right = 24.0
 content_margin_bottom = 11.0
 texture = ExtResource("94_field_tool_panel")
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_seeds_button"]
+texture = ExtResource("102_seeds_button")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bag_button"]
+texture = ExtResource("103_bag_button")
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pause_panel"]
 texture = ExtResource("91_pause_panel")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_seeds_button"]
-texture = ExtResource("102_seeds_button")
-
-[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer")]
+[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
@@ -1244,12 +1259,12 @@ corn_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/CornButton")
 next_turn_button = NodePath("HUD/FieldToolArc/NextTurnButton")
 algorithm_selector = NodePath("HUD/Panel/Margin/Controls/AlgorithmSelector")
 remove_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/RemoveButton")
-transfer_button = NodePath("HUD/PlantingTools/TransferButton")
+transfer_button = NodePath("HUD/BagDrawer/Reveal/Tray/Tools/TransferButton")
 camera_zoom_button = NodePath("HUD/FieldToolArc/CameraZoomButton")
 harvest_button = NodePath("HUD/FieldToolArc/HarvestButton")
 water_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/WaterButton")
-fertilize_button = NodePath("HUD/PlantingTools/FertilizeButton")
-fence_button = NodePath("HUD/PlantingTools/FenceButton")
+fertilize_button = NodePath("HUD/BagDrawer/Reveal/Tray/Tools/FertilizeButton")
+fence_button = NodePath("HUD/BagDrawer/Reveal/Tray/Tools/FenceButton")
 hoe_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/HoeButton")
 pause_button = NodePath("PauseLayer/PauseButton")
 pause_menu = NodePath("PauseLayer/PauseMenu")
@@ -1258,6 +1273,7 @@ water_bucket_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/Wate
 game_state_manager = NodePath("GameStateManager")
 vignette_strength = 0.25
 _seed_drawer = NodePath("HUD/SeedDrawer")
+_bag_drawer = NodePath("HUD/BagDrawer")
 
 [node name="FarmingController" type="Node" parent="." unique_id=889834426]
 script = ExtResource("2_jfjlv")
@@ -1409,9 +1425,10 @@ vertical_alignment = 1
 [node name="Panel" type="PanelContainer" parent="HUD" unique_id=423698777]
 offset_left = 14.0
 offset_top = 14.0
-offset_right = 174.0
-offset_bottom = 54.0
+offset_right = 240.0
+offset_bottom = 100.0
 mouse_force_pass_scroll_events = false
+theme_override_styles/panel = SubResource("StyleBoxTexture_score_panel")
 
 [node name="Margin" type="MarginContainer" parent="HUD/Panel" unique_id=1575669002]
 layout_mode = 2
@@ -1420,6 +1437,16 @@ mouse_filter = 2
 [node name="Controls" type="VBoxContainer" parent="HUD/Panel/Margin" unique_id=2059401905]
 layout_mode = 2
 mouse_filter = 2
+
+[node name="ScoreLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1256923581]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
+theme_override_fonts/font = SubResource("FontVariation_turn_calendar")
+theme_override_font_sizes/font_size = 16
+text = "Score: 0 / 1000"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SelectedCropLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1290996043]
 visible = false
@@ -1868,6 +1895,54 @@ mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
+[node name="BookButton" type="Button" parent="HUD" unique_id=1577441751]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 364.0
+offset_top = -101.0
+offset_right = 436.0
+offset_bottom = -33.0
+tooltip_text = "Book coming soon"
+mouse_force_pass_scroll_events = false
+accessibility_name = "Book"
+icon = ExtResource("86_n4nfo")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="HUD/BookButton" unique_id=1855330597 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+
+[node name="ShopButton" type="Button" parent="HUD" unique_id=729047562]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -387.0
+offset_top = -101.0
+offset_right = -315.0
+offset_bottom = -33.0
+tooltip_text = "Shop coming soon"
+mouse_force_pass_scroll_events = false
+accessibility_name = "Shop"
+icon = ExtResource("87_8ruwo")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="HUD/ShopButton" unique_id=2074964743 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+
 [node name="SeedDrawer" type="Control" parent="HUD" unique_id=1052955987 node_paths=PackedStringArray("_toggle", "_tray")]
 layout_mode = 3
 anchors_preset = 7
@@ -1875,9 +1950,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -257.0
+offset_left = -239.0
 offset_top = -136.0
-offset_right = 87.0
+offset_right = 105.0
 offset_bottom = -54.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -1892,20 +1967,20 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 78.0
+offset_left = 99.0
 offset_top = 28.124994
-offset_right = 78.0
+offset_right = 99.0
 offset_bottom = 28.124992
 grow_horizontal = 2
 grow_vertical = 2
-scale = Vector2(0.56000245, 1)
-mouse_force_pass_scroll_events = false
+scale = Vector2(0.44000244, 1)
 tooltip_text = "Seeds"
+mouse_force_pass_scroll_events = false
 theme_override_styles/normal = SubResource("StyleBoxTexture_seeds_button")
-theme_override_styles/hover = SubResource("StyleBoxTexture_seeds_button")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_seeds_button")
+theme_override_styles/hover = SubResource("StyleBoxTexture_seeds_button")
 
-[node name="Feedback" type="Control" parent="HUD/SeedDrawer/SeedsButton" node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="HUD/SeedDrawer/SeedsButton" unique_id=896590568 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
@@ -1977,75 +2052,117 @@ mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
-[node name="PlantingTools" type="Control" parent="HUD" unique_id=332746812]
+[node name="BagDrawer" type="Control" parent="HUD" unique_id=705023667 node_paths=PackedStringArray("_toggle", "_tray")]
 layout_mode = 3
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -402.0
+offset_top = -136.0
+offset_right = -58.0
+offset_bottom = -54.0
+grow_horizontal = 2
+grow_vertical = 0
+scale = Vector2(1, 0.96)
+mouse_filter = 2
+script = ExtResource("101_seed_drawer")
+_toggle = NodePath("BagButton")
+_tray = NodePath("Reveal/Tray")
+
+[node name="BagButton" type="Button" parent="HUD/BagDrawer" unique_id=1111429559]
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -1178.0
-offset_top = -378.0
-offset_right = -1098.0
-offset_bottom = -114.0
-grow_horizontal = 0
-grow_vertical = 0
+offset_left = 99.0
+offset_top = 28.124994
+offset_right = 99.0
+offset_bottom = 28.124992
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(0.44000244, 1)
+tooltip_text = "Tools Bag"
+mouse_force_pass_scroll_events = false
+theme_override_styles/normal = SubResource("StyleBoxTexture_bag_button")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_bag_button")
+theme_override_styles/hover = SubResource("StyleBoxTexture_bag_button")
+
+[node name="Feedback" type="Control" parent="HUD/BagDrawer/BagButton" unique_id=754071857 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+press_scale = 1.05
+
+[node name="Reveal" type="Control" parent="HUD/BagDrawer" unique_id=589501451]
+clip_contents = true
+anchors_preset = 0
+offset_top = -75.000015
+offset_right = 344.0
+offset_bottom = 6.9999847
 mouse_filter = 2
 
-[node name="FertilizeButton" type="Button" parent="HUD/PlantingTools" unique_id=29001628]
-layout_mode = 1
-offset_left = -92.0
-offset_top = 276.0
-offset_right = -12.0
-offset_bottom = 356.0
+[node name="Tray" type="PanelContainer" parent="HUD/BagDrawer/Reveal" unique_id=373597231]
+layout_mode = 0
+offset_right = 344.0
+offset_bottom = 82.0
+
+[node name="Tools" type="HBoxContainer" parent="HUD/BagDrawer/Reveal/Tray" unique_id=1194650417]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="FertilizeButton" type="Button" parent="HUD/BagDrawer/Reveal/Tray/Tools" unique_id=29001628]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+tooltip_text = "Fertilize"
 mouse_force_pass_scroll_events = false
 toggle_mode = true
 icon = ExtResource("83_rtnsn")
 flat = true
+icon_alignment = 1
 expand_icon = true
 script = ExtResource("26_6a3lw")
 
-[node name="Feedback" type="Control" parent="HUD/PlantingTools/FertilizeButton" unique_id=1083637226 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="HUD/BagDrawer/Reveal/Tray/Tools/FertilizeButton" unique_id=1083637226 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")
 button = NodePath("..")
 
-[node name="FenceButton" type="Button" parent="HUD/PlantingTools" unique_id=1378919391]
-layout_mode = 1
-offset_top = 276.0
-offset_right = 80.0
-offset_bottom = 356.0
-grow_horizontal = 0
+[node name="TransferButton" type="Button" parent="HUD/BagDrawer/Reveal/Tray/Tools" unique_id=1863874065]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+tooltip_text = "Move"
+mouse_force_pass_scroll_events = false
+toggle_mode = true
+accessibility_name = "Move"
+icon = ExtResource("95_u8qcu")
+flat = true
+icon_alignment = 1
+expand_icon = true
+
+[node name="Feedback" type="Control" parent="HUD/BagDrawer/Reveal/Tray/Tools/TransferButton" unique_id=900038504 node_paths=PackedStringArray("button")]
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("90_button_feedback")
+button = NodePath("..")
+
+[node name="FenceButton" type="Button" parent="HUD/BagDrawer/Reveal/Tray/Tools" unique_id=1378919391]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+tooltip_text = "Fence"
 mouse_force_pass_scroll_events = false
 toggle_mode = true
 icon = ExtResource("80_ga15o")
 flat = true
+icon_alignment = 1
 expand_icon = true
 script = ExtResource("26_6a3lw")
 
-[node name="Feedback" type="Control" parent="HUD/PlantingTools/FenceButton" unique_id=397726761 node_paths=PackedStringArray("button")]
-anchors_preset = 0
-mouse_filter = 2
-script = ExtResource("90_button_feedback")
-button = NodePath("..")
-
-[node name="TransferButton" type="Button" parent="HUD/PlantingTools" unique_id=1863874065]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = 19.0
-offset_top = 297.0
-offset_right = 83.0
-offset_bottom = 341.0
-grow_horizontal = 0
-size_flags_horizontal = 8
-mouse_force_pass_scroll_events = false
-toggle_mode = true
-text = "Move"
-
-[node name="Feedback" type="Control" parent="HUD/PlantingTools/TransferButton" unique_id=900038504 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="HUD/BagDrawer/Reveal/Tray/Tools/FenceButton" unique_id=397726761 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("90_button_feedback")

@@ -158,7 +158,11 @@ func _run() -> void:
 	_click(point)
 	_check(QueueDriver.finish(scene), "Water queue completes")
 	_check(is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.6), "Native Water button and tile action")
-	_click(scene.fertilize_button.get_global_rect().get_center())
+	var bag_button: Button = scene.get_node("HUD/BagDrawer/BagButton") as Button
+	_click(bag_button.get_global_transform_with_canvas() * (bag_button.size * 0.5))
+	await create_timer(0.2).timeout
+	_check(scene.fertilize_button.is_visible_in_tree(), "Bag opens to show Fertilize")
+	_click(scene.fertilize_button.get_global_transform_with_canvas() * (scene.fertilize_button.size * 0.5))
 	_click(point)
 	_check(QueueDriver.finish(scene), "Fertilize queue completes")
 	_check(is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(target).soil.nitrogen, 0.6), "Native Fertilize button and tile action")
