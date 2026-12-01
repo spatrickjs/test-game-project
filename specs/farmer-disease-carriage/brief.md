@@ -9,6 +9,7 @@ Working diseased crops can cause the farmer to carry crop disease between plots.
 - Each completed action on a diseased crop provides a new chance to pick up its disease, including repeat actions on the same plot.
 - A healthy plot cannot infect a farmer who is carrying no disease.
 - A farmer carrying disease can transmit it when completing an action on another plot with a susceptible crop. Both transmission and no transmission are possible.
+- A successful transmission exposes the crop during the action. Infection begins on the next turn.
 - Use fictional gameplay probabilities.
 
 ## Confirmed carriage rules

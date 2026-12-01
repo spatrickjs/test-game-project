@@ -30,6 +30,7 @@ const DISEASE_CARRIAGE_SEED: int = 9026
 var last_error: String = ""
 var last_carriage_summary: String = ""
 var _carried_diseases: Dictionary[SimulationEnums.CropType, DiseaseActivationRequest] = {}
+var _pending_carriage_infections: Dictionary[Vector2i, SimulationEnums.DiseaseId] = {}
 var _carriage_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _grid: FieldGridState = null
 var last_turn_introduction: DiseaseActivationRequest
@@ -46,6 +47,10 @@ var _actions_remaining: int = DEFAULT_MAX_ACTIONS
 
 func is_initialized() -> bool:
 	return _grid != null
+
+
+func is_carrying_disease() -> bool:
+	return not _carried_diseases.is_empty()
 
 
 func get_max_actions() -> int:
@@ -128,6 +133,7 @@ func initialize_field() -> bool:
 	_grid = candidate
 	_actions.clear()
 	_carried_diseases.clear()
+	_pending_carriage_infections.clear()
 	_carriage_rng.seed = DISEASE_CARRIAGE_SEED
 	last_carriage_summary = ""
 	last_turn_introduction = null
@@ -205,6 +211,7 @@ func clear_crop(coordinates: Vector2i) -> bool:
 		return _fail("Choose a tile inside the field.")
 	cell.has_crop = false
 	cell.reset_crop_state()
+	_pending_carriage_infections.erase(coordinates)
 	last_error = ""
 	_emit_cell_changed(coordinates)
 	return true
@@ -248,6 +255,9 @@ func transfer_crop(source: Vector2i, destination: Vector2i) -> bool:
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	_grid = candidate
+	if _pending_carriage_infections.has(source):
+		_pending_carriage_infections[destination] = _pending_carriage_infections[source]
+		_pending_carriage_infections.erase(source)
 	last_error = ""
 	# Both cells are already committed before any observer receives a signal.
 	_emit_cell_changed(source)
@@ -291,6 +301,12 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 		reason = _stage_growth(candidate)
 	if reason.is_empty() and not simulation.process_turn(candidate, diseases):
 		reason = simulation.last_error
+	if reason.is_empty():
+		for coordinates: Vector2i in _pending_carriage_infections:
+			var exposed: FieldCellState = candidate.get_cell(coordinates)
+			var disease: DiseaseData = diseases.get_disease(_pending_carriage_infections[coordinates])
+			if DiseaseActivationController.is_eligible(exposed, disease):
+				_initialize_infection(exposed, disease, simulation)
 	var proposal: DiseaseActivationController.Result
 	if reason.is_empty() and activation != null:
 		proposal = activation.evaluate(candidate.copy(), diseases, turn_index + 1, simulation.active_disease_filter, allow_introduction)
@@ -306,6 +322,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 		simulation.hazard_cap_count = caps_before.z
 		return _fail(reason)
 	_grid = candidate
+	_pending_carriage_infections.clear()
 	if treatment_controller != null:
 		treatment_controller.advance_turn(turn_index + 1)
 	if proposal != null:
@@ -509,7 +526,7 @@ func enqueue_action(request: FieldAction) -> bool:
 
 ## Presentation reports only a completed stop, never edits a cell.
 ## Move pickup is a visit, not a destructive removal: commit both ends at delivery.
-func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase = null, simulation: SimulationController = null) -> bool:
+func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase = null) -> bool:
 	if _actions.is_empty() or _actions[0].id != action_id or _actions[0].stop_coordinates() != stop:
 		return _fail("Ignored an outdated arrival.")
 	var action: FieldAction = _actions[0]
@@ -559,8 +576,8 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 	_actions.pop_front()
 	if success:
 		last_carriage_summary = ""
-		if diseases != null and simulation != null:
-			_resolve_disease_carriage(action.target, contact_coordinates, pickup, diseases, simulation)
+		if diseases != null:
+			_resolve_disease_carriage(action.target, contact_coordinates, pickup, diseases)
 		adjust_actions_remaining(-1)
 	action_finished.emit(action.id, success, last_error)
 	if harvest != null:
@@ -569,7 +586,7 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 	return success
 
 
-func _resolve_disease_carriage(target: Vector2i, contact: Vector2i, pickup: DiseaseData, diseases: DiseaseDatabase, simulation: SimulationController) -> void:
+func _resolve_disease_carriage(target: Vector2i, contact: Vector2i, pickup: DiseaseData, diseases: DiseaseDatabase) -> void:
 	if pickup != null and _carriage_rng.randf() < DISEASE_PICKUP_CHANCE:
 		var pickup_record: DiseaseActivationRequest = DiseaseActivationRequest.new()
 		pickup_record.disease_id = pickup.disease_id
@@ -578,7 +595,7 @@ func _resolve_disease_carriage(target: Vector2i, contact: Vector2i, pickup: Dise
 		last_carriage_summary = "Farmer picked up %s." % pickup.display_name
 
 	var cell: FieldCellState = _grid.get_cell(target)
-	if cell == null or not cell.has_crop:
+	if cell == null or not cell.has_crop or _pending_carriage_infections.has(target):
 		return
 	var carried: DiseaseActivationRequest = _carried_diseases.get(cell.crop_type)
 	if carried == null or carried.coordinates == target:
@@ -588,11 +605,8 @@ func _resolve_disease_carriage(target: Vector2i, contact: Vector2i, pickup: Dise
 		return
 	if _carriage_rng.randf() >= DISEASE_TRANSMISSION_CHANCE:
 		return
-	var infected: FieldCellState = cell.copy()
-	_initialize_infection(infected, disease, simulation)
-	if _grid.set_cell(infected):
-		last_carriage_summary = "Farmer spread %s." % disease.display_name
-		_emit_cell_changed(target)
+	_pending_carriage_infections[target] = carried.disease_id
+	last_carriage_summary = "Crop exposed to %s. Infection starts next turn." % disease.display_name
 
 
 func cancel_actions() -> void:
@@ -682,6 +696,7 @@ func harvest_crop(coordinates: Vector2i) -> HarvestResult:
 					result.success = true
 	last_error = result.reason
 	if result.success:
+		_pending_carriage_infections.erase(coordinates)
 		_emit_cell_changed(coordinates)
 	return result
 

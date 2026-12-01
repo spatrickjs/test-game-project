@@ -16,6 +16,8 @@ Feature: Farmer disease carriage
     Given the farmer carries a rice disease and a sugarcane disease from other plots
     And the target plot has susceptible rice
     When the farmer completes an action there and the transmission roll succeeds
+    Then the rice stays healthy for the rest of the current turn
+    When the player ends the turn
     Then the rice develops the carried rice disease
     And the farmer still carries both diseases
 
