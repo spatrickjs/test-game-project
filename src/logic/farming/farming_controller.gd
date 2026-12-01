@@ -6,11 +6,22 @@ signal field_initialized
 signal cell_changed(coordinates: Vector2i)
 signal planting_rejected(coordinates: Vector2i, reason: String)
 signal action_queue_changed
+signal treatment_reversed
 signal action_finished(action_id: int, success: bool, reason: String)
 signal queued_harvest_completed(result: HarvestResult)
 signal actions_remaining_changed(remaining: int, max: int)
 signal max_actions_changed(new_max: int)
 
+@export var game_state_manager: GameStateManager:
+	set(value):
+		if game_state_manager == value:
+			return
+		if is_instance_valid(game_state_manager):
+			game_state_manager.harvest_totals_edited.disconnect(_on_shared_state_edited)
+		game_state_manager = value
+		if game_state_manager != null:
+			game_state_manager.harvest_totals_edited.connect(_on_shared_state_edited)
+		_on_shared_state_edited()
 @export var crop_database: CropDatabase
 @export var terrain_database: TerrainDatabase
 @export var initial_soil: SoilState
@@ -28,10 +39,35 @@ var last_error: String = ""
 var _grid: FieldGridState = null
 var last_turn_introduction: DiseaseActivationRequest
 var _actions: Array[FieldAction] = []
+class CompletedAction:
+	var cells: Array[FieldCellState] = []
+	var treatment_owner: TreatmentController
+	var treatment_before: TreatmentState
+	var treatment_after: TreatmentState
+	var resources_before: int
+	var resources_after: int
+	var harvest_owner: GameStateManager
+	var harvest_before: Dictionary = {}
+	var harvest_after: Dictionary = {}
+
+
+var _completed: Array[CompletedAction] = []
+var _committing_action: bool = false
+var _publishing_action: bool = false
+var _committed_cells: Array[Vector2i] = []
 var _next_action_id: int = 1
 var _revisions: Dictionary[Vector2i, int] = {}
 ## Treatment system: set by the playable scene or tests. Null = treatments disabled.
-var treatment_controller: TreatmentController = null
+var treatment_controller: TreatmentController:
+	set(value):
+		if treatment_controller == value:
+			return
+		if treatment_controller != null:
+			treatment_controller.treatment_edited.disconnect(_on_shared_state_edited)
+		treatment_controller = value
+		if treatment_controller != null:
+			treatment_controller.treatment_edited.connect(_on_shared_state_edited)
+		_on_shared_state_edited()
 ## Updated by advance_simulated_turn; used by treatment commit for turn-based logic.
 var _current_turn_index: int = 0
 var _max_actions: int = DEFAULT_MAX_ACTIONS
@@ -121,6 +157,7 @@ func initialize_field() -> bool:
 		return _fail("\n".join(errors))
 	_grid = candidate
 	_actions.clear()
+	_completed.clear()
 	last_turn_introduction = null
 	_revisions.clear()
 	if _max_actions < 1:
@@ -157,8 +194,11 @@ func advance_growth() -> bool:
 	var reason: String = _stage_growth(candidate)
 	if not reason.is_empty():
 		return _fail(reason)
+	var invalidated: bool = _invalidate_bulk_edit(_grid, candidate)
 	_grid = candidate
 	last_error = ""
+	if invalidated:
+		action_queue_changed.emit()
 	return true
 
 
@@ -194,10 +234,11 @@ func clear_crop(coordinates: Vector2i) -> bool:
 	var cell: FieldCellState = _grid.get_cell(coordinates)
 	if cell == null:
 		return _fail("Choose a tile inside the field.")
+	var before: FieldCellState = cell.copy()
 	cell.has_crop = false
 	cell.reset_crop_state()
 	last_error = ""
-	_emit_cell_changed(coordinates)
+	_emit_cell_changed(coordinates, _crop_values(before) != _crop_values(cell))
 	return true
 
 
@@ -249,7 +290,12 @@ func transfer_crop(source: Vector2i, destination: Vector2i) -> bool:
 ## Logic-only bridge; no authoritative grid escapes to Presentation.
 func process_simulation(simulation: SimulationController, diseases: DiseaseDatabase) -> bool:
 	simulation.crop_database = crop_database
-	return simulation.process_turn(_grid, diseases)
+	var before: FieldGridState = _grid.copy() if _grid != null and not _completed.is_empty() else null
+	if not simulation.process_turn(_grid, diseases):
+		return false
+	if before != null and _invalidate_bulk_edit(before, _grid):
+		action_queue_changed.emit()
+	return true
 
 
 ## Transaction boundary: no growth or epidemic state survives a failed turn.
@@ -297,6 +343,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 		simulation.hazard_cap_count = caps_before.z
 		return _fail(reason)
 	_grid = candidate
+	_completed.clear()
 	if treatment_controller != null:
 		treatment_controller.advance_turn(turn_index + 1)
 	if proposal != null:
@@ -383,9 +430,127 @@ func _fail(message: String) -> bool:
 	return false
 
 
-func _emit_cell_changed(coordinates: Vector2i) -> void:
+func _emit_cell_changed(coordinates: Vector2i, changed: bool = true) -> void:
 	_revisions[coordinates] = _revisions.get(coordinates, 0) + 1
+	if _committing_action:
+		_committed_cells.append(coordinates)
+		return
+	var had_history: bool = not _completed.is_empty()
+	if changed:
+		for entry: CompletedAction in _completed:
+			for cell: FieldCellState in entry.cells:
+				if cell.coordinates == coordinates:
+					_completed.clear()
+					break
+			if _completed.is_empty():
+				break
 	cell_changed.emit(coordinates)
+	if had_history and _completed.is_empty():
+		action_queue_changed.emit()
+
+
+## Growth and the simulation bridge only edit these crop fields.
+func _crop_values(cell: FieldCellState) -> Array:
+	return [
+		cell.has_crop, cell.crop_type, cell.growth_elapsed_ticks, cell.growth_remainder,
+		cell.vitality, cell.yield_quality_loss, cell.sir_state, cell.removed_outcome,
+		cell.has_active_disease, cell.active_disease_id, cell.susceptible_fraction,
+		cell.exposed_fraction, cell.infected_fraction, cell.recovered_immune_fraction,
+		cell.dead_fraction,
+	]
+
+
+func _invalidate_bulk_edit(before: FieldGridState, after: FieldGridState) -> bool:
+	for entry: CompletedAction in _completed:
+		for cell: FieldCellState in entry.cells:
+			var plot: Vector2i = cell.coordinates
+			if _crop_values(before.get_cell(plot)) != _crop_values(after.get_cell(plot)):
+				_completed.clear()
+				return true
+	return false
+
+
+func _on_shared_state_edited() -> void:
+	if _history_conflicts():
+		_completed.clear()
+		action_queue_changed.emit()
+
+
+func _history_conflicts() -> bool:
+	var check_treatment: bool = true
+	var check_harvest: bool = true
+	for index: int in range(_completed.size() - 1, -1, -1):
+		var entry: CompletedAction = _completed[index]
+		if check_treatment and entry.treatment_after != null:
+			check_treatment = false
+			if treatment_controller != entry.treatment_owner or treatment_controller.treatment_state == null:
+				return true
+			var live: TreatmentState = treatment_controller.treatment_state
+			if treatment_controller.resource_budget != entry.resources_after or live.to_dict() != entry.treatment_after.to_dict() or live.events != entry.treatment_after.events:
+				return true
+		if check_harvest and not entry.harvest_after.is_empty():
+			check_harvest = false
+			if game_state_manager != entry.harvest_owner or game_state_manager.capture_harvest_totals() != entry.harvest_after:
+				return true
+	return false
+
+
+func can_undo_action() -> bool:
+	if game_state_manager != null and not game_state_manager.is_playing():
+		return false
+	return has_pending_actions() or (not _completed.is_empty() and _actions_remaining < _max_actions and not _history_conflicts())
+
+
+func undo_action() -> bool:
+	if _publishing_action or _committing_action:
+		return false
+	if game_state_manager != null and not game_state_manager.is_playing():
+		return _fail("Undo is only available during active play.")
+	if has_pending_actions():
+		_actions.pop_back()
+		last_error = ""
+		action_queue_changed.emit()
+		return true
+	if _history_conflicts():
+		_completed.clear()
+		last_error = "Completed actions conflict with newer changes."
+		action_queue_changed.emit()
+		return false
+	if _completed.is_empty():
+		return _fail("There is no field action to undo.")
+	if _actions_remaining >= _max_actions:
+		return _fail("There is no room to refund an action point.")
+	var entry: CompletedAction = _completed.back()
+	if not entry.cells.is_empty():
+		var candidate: FieldGridState = _grid.copy()
+		for cell: FieldCellState in entry.cells:
+			if not candidate.set_cell(cell.copy()):
+				return _fail("Undo could not restore a plot.")
+		var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+		if not errors.is_empty():
+			return _fail("\n".join(errors))
+		_grid = candidate
+	for cell: FieldCellState in entry.cells:
+		var plot: Vector2i = cell.coordinates
+		_revisions[plot] = _revisions.get(plot, 0) + 1
+	if entry.treatment_before != null:
+		treatment_controller.restore_treatment(entry.treatment_before, entry.resources_before)
+	if not entry.harvest_before.is_empty():
+		game_state_manager.restore_harvest_totals(entry.harvest_before)
+	_completed.pop_back()
+	_actions_remaining += 1
+	last_error = ""
+	_publishing_action = true
+	for cell: FieldCellState in entry.cells:
+		cell_changed.emit(cell.coordinates)
+	if entry.treatment_before != null:
+		treatment_reversed.emit()
+	if not entry.harvest_before.is_empty():
+		game_state_manager.publish_harvest(game_state_manager.current_state)
+	actions_remaining_changed.emit(_actions_remaining, _max_actions)
+	action_queue_changed.emit()
+	_publishing_action = false
+	return true
 
 
 func has_pending_actions() -> bool:
@@ -497,6 +662,8 @@ func enqueue_action(request: FieldAction) -> bool:
 ## Presentation reports only a completed stop, never edits a cell.
 ## Move pickup is a visit, not a destructive removal: commit both ends at delivery.
 func arrive_at_action(action_id: int, stop: Vector2i) -> bool:
+	if _publishing_action or _committing_action:
+		return false
 	if _actions.is_empty() or _actions[0].id != action_id or _actions[0].stop_coordinates() != stop:
 		return _fail("Ignored an outdated arrival.")
 	var action: FieldAction = _actions[0]
@@ -513,6 +680,19 @@ func arrive_at_action(action_id: int, stop: Vector2i) -> bool:
 		action.source_visited = true
 		action_queue_changed.emit()
 		return true
+	if _history_conflicts():
+		_completed.clear()
+	var entry: CompletedAction = CompletedAction.new()
+	if TreatmentController.kind_to_treatment_id(action.kind) != &"":
+		if treatment_controller != null:
+			entry.treatment_owner = treatment_controller
+			entry.treatment_before = treatment_controller.treatment_state.copy()
+			entry.resources_before = treatment_controller.resource_budget
+	else:
+		entry.cells.append(_grid.get_cell(action.target).copy())
+		if action.kind == SimulationEnums.FieldActionKind.MOVE_CROP:
+			entry.cells.append(_grid.get_cell(action.source).copy())
+	_committing_action = true
 	var success: bool = false
 	var harvest: HarvestResult = null
 	match action.kind:
@@ -531,20 +711,43 @@ func arrive_at_action(action_id: int, stop: Vector2i) -> bool:
 			success = apply_soil_additions(action.target, action.additions)
 		SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, SimulationEnums.FieldActionKind.APPLY_PROTECTANT, SimulationEnums.FieldActionKind.APPLY_ENHANCER, SimulationEnums.FieldActionKind.APPLY_INSECTICIDE:
 			if treatment_controller != null:
-				success = treatment_controller.commit_treatment(action, _grid, _current_turn_index)
+				success = treatment_controller.commit_treatment(action, _grid, _current_turn_index, false)
+				last_error = treatment_controller.last_error
 			else:
 				success = _fail("Treatments are not configured.")
 		SimulationEnums.FieldActionKind.FENCE:
 			success = _apply_fence(action)
 		SimulationEnums.FieldActionKind.REMOVE_FENCE:
 			success = _remove_fence(action)
+	_committing_action = false
 	_actions.pop_front()
+	var previous_state: GameStateManager.State
 	if success:
-		adjust_actions_remaining(-1)
+		_actions_remaining -= 1
+		if entry.treatment_before != null:
+			entry.treatment_after = treatment_controller.treatment_state.copy()
+			entry.resources_after = treatment_controller.resource_budget
+		if harvest != null and game_state_manager != null and game_state_manager.is_playing():
+			previous_state = game_state_manager.current_state
+			entry.harvest_owner = game_state_manager
+			entry.harvest_before = game_state_manager.capture_harvest_totals()
+			game_state_manager.commit_harvest(harvest)
+			entry.harvest_after = game_state_manager.capture_harvest_totals()
+		_completed.append(entry)
+	var changed_cells: Array[Vector2i] = _committed_cells
+	_committed_cells = []
+	_publishing_action = true
+	for plot: Vector2i in changed_cells:
+		cell_changed.emit(plot)
+	if success:
+		actions_remaining_changed.emit(_actions_remaining, _max_actions)
+	if not entry.harvest_before.is_empty():
+		game_state_manager.publish_harvest(previous_state)
 	action_finished.emit(action.id, success, last_error)
 	if harvest != null:
 		queued_harvest_completed.emit(harvest)
 	action_queue_changed.emit()
+	_publishing_action = false
 	return success
 
 

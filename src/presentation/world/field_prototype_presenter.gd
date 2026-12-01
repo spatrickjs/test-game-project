@@ -20,6 +20,7 @@ var _calendar_flip: Tween
 @export var rice_button: Button
 @export var corn_button: Button
 @export var next_turn_button: Button
+@export var undo_button: Button
 @export var algorithm_selector: OptionButton
 @export var remove_button: Button
 @export var transfer_button: Button
@@ -135,6 +136,7 @@ func _ready() -> void:
 		game_state_manager = GameStateManager.new()
 		add_child(game_state_manager)
 	turn_controller.game_state_manager = game_state_manager
+	farming_controller.game_state_manager = game_state_manager
 	if treatment_controller != null:
 		farming_controller.treatment_controller = treatment_controller
 	_create_overlays()
@@ -160,7 +162,7 @@ func _connect_once(source: Signal, callback: Callable) -> void:
 
 
 func _connect_signals() -> void:
-	for button: Button in [next_turn_button, remove_button, hoe_button, sugarcane_button, rice_button, corn_button]:
+	for button: Button in [next_turn_button, undo_button, remove_button, hoe_button, sugarcane_button, rice_button, corn_button]:
 		if button != null:
 			world_view.register_ui_input_root(button)
 	if water_bucket_button != null:
@@ -223,6 +225,9 @@ func _connect_signals() -> void:
 	_connect_once(rice_button.pressed, _on_rice_pressed)
 	_connect_once(corn_button.pressed, _on_corn_pressed)
 	_connect_once(next_turn_button.pressed, _on_next_turn_pressed)
+	_connect_once(undo_button.pressed, _on_undo_pressed)
+	_connect_once(farming_controller.max_actions_changed, _on_max_actions_changed)
+	_connect_once(farming_controller.treatment_reversed, _refresh_treatment_panel)
 	_connect_once(world_view.cell_clicked, _on_cell_clicked)
 	_connect_once(farming_controller.field_initialized, _on_field_initialized)
 	_connect_once(farming_controller.cell_changed, _on_cell_changed)
@@ -258,7 +263,7 @@ func _validate_references() -> PackedStringArray:
 		errors.append("Presenter: assign hud_panel and all three labels.")
 	if action_bar_view != null:
 		errors.append_array(action_bar_view.validate_configuration())
-	if sugarcane_button == null or rice_button == null or corn_button == null or next_turn_button == null:
+	if sugarcane_button == null or rice_button == null or corn_button == null or next_turn_button == null or undo_button == null:
 		errors.append("Presenter: assign all four buttons.")
 	return errors
 
@@ -301,7 +306,8 @@ func _set_controls_enabled(enabled: bool) -> void:
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
 		if button != null:
 			button.disabled = not enabled
-	next_turn_button.disabled = not enabled
+	next_turn_button.disabled = not enabled or farming_controller.has_pending_actions()
+	_refresh_undo_button()
 	var catalog: CropDatabase = farming_controller.crop_database
 	sugarcane_button.disabled = not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.SUGARCANE)
 	rice_button.disabled = not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.RICE)
@@ -388,7 +394,7 @@ func _position_inspector() -> void:
 		var half_size: Vector2 = Vector2(terrain.tile_set.tile_size) * 0.5
 		tile_half_width = absf(tile_transform.x.x) * half_size.x + absf(tile_transform.y.x) * half_size.y
 	var obstacles: Array[Rect2] = []
-	for control: Control in [hud_panel, pause_button, next_turn_button, sugarcane_button, rice_button, corn_button, remove_button, transfer_button, harvest_button, water_button, fertilize_button, fence_button, hoe_button, water_bucket_button]:
+	for control: Control in [hud_panel, pause_button, next_turn_button, undo_button, sugarcane_button, rice_button, corn_button, remove_button, transfer_button, harvest_button, water_button, fertilize_button, fence_button, hoe_button, water_bucket_button]:
 		if control != null and control.is_visible_in_tree():
 			obstacles.append(canvas_inverse * (control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)))
 	tile_inspector.place_near_tile(target, obstacles, tile_half_width)
@@ -496,6 +502,7 @@ func _on_next_turn_pressed() -> void:
 
 
 func _on_turn_completed(turn_index: int) -> void:
+	_refresh_undo_button()
 	_transfer_source = Vector2i(-1, -1)
 	var snapshot := farming_controller.get_grid_snapshot()
 	world_view.refresh_crops(snapshot, farming_controller.crop_database, true)
@@ -641,6 +648,14 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 func _input(event: InputEvent) -> void:
 	if not _running or not game_state_manager.is_playing():
 		return
+	# Undo is a native Button. Give it priority over the drawer and drag
+	# hit tests when its inspector-authored rectangle overlaps another tool.
+	if _held_tool_button == null and undo_button.is_visible_in_tree():
+		if event is InputEventMouseButton or event is InputEventScreenTouch:
+			var position: Vector2 = event.position
+			var local: Vector2 = undo_button.get_global_transform_with_canvas().affine_inverse() * position
+			if Rect2(Vector2.ZERO, undo_button.size).has_point(local):
+				return
 	if _seed_drawer != null and _seed_drawer.handle_pointer(event, _planting_enabled):
 		get_viewport().set_input_as_handled()
 		return
@@ -780,6 +795,7 @@ func _show_failure(message: String) -> void:
 		world_view.set_interaction_enabled(false)
 	if next_turn_button != null:
 		next_turn_button.disabled = true
+	_refresh_undo_button()
 	if sugarcane_button != null:
 		sugarcane_button.disabled = true
 	if rice_button != null:
@@ -915,7 +931,24 @@ func _refresh_tool_targets(mode_changed: bool = false, snapshot: FieldGridState 
 	world_view.show_queued(reserved, _transfer_source)
 
 
+func _refresh_undo_button() -> void:
+	if undo_button != null:
+		undo_button.disabled = not _running or game_state_manager == null or not game_state_manager.is_playing() or not farming_controller.can_undo_action()
+
+
+func _on_max_actions_changed(_maximum: int) -> void:
+	_refresh_undo_button()
+
+
+func _on_undo_pressed() -> void:
+	if _running and game_state_manager.is_playing():
+		if not farming_controller.undo_action():
+			status_label.text = farming_controller.last_error
+		_refresh_undo_button()
+
+
 func _on_action_queue_changed() -> void:
+	_refresh_undo_button()
 	var action: FieldAction = farming_controller.get_current_action()
 	var carried_source := Vector2i(-1, -1)
 	if action != null and action.kind == SimulationEnums.FieldActionKind.MOVE_CROP and action.source_visited:
@@ -997,10 +1030,7 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 			status_label.text = reason
 	else:
 		status_label.text = "Action complete."
-	# Refresh treatment panel on action completion
-	if treatment_panel != null and treatment_controller != null:
-		var turn: int = turn_controller.turn_index if turn_controller != null else 0
-		treatment_panel.refresh(turn)
+	_refresh_treatment_panel()
 	# Show expiry cues from treatment state
 	if treatment_controller != null and treatment_controller.treatment_state != null:
 		for ev: Dictionary in treatment_controller.treatment_state.events:
@@ -1008,9 +1038,14 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 				status_label.text = "%s expired at (%d, %d)." % [ev.get("treatment_id", ""), ev.get("cell_x", 0), ev.get("cell_y", 0)]
 
 
+func _refresh_treatment_panel() -> void:
+	if treatment_panel != null and treatment_controller != null:
+		var turn: int = turn_controller.turn_index if turn_controller != null else 0
+		treatment_panel.refresh(turn)
+
+
 func _on_queued_harvest_completed(result: HarvestResult) -> void:
 	status_label.text = "Harvested: %.0f%% yield quality." % (100.0 * result.quality_multiplier) if result.success else result.reason
-	game_state_manager.record_harvest(result)
 
 
 func _create_start_overlay() -> void:
@@ -1221,6 +1256,7 @@ func _on_play_again_pressed() -> void:
 
 
 func _on_actions_remaining_changed(remaining: int, max: int) -> void:
+	_refresh_undo_button()
 	if action_bar_view != null:
 		action_bar_view.set_counts(remaining, max)
 	if remaining <= 0:

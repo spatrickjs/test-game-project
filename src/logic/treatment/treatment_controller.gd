@@ -5,6 +5,8 @@ extends Resource
 ## Extends Resource (not RefCounted) so FieldPrototypePresenter can @export it
 ## in the Inspector; Resource retains reference-counted ownership semantics.
 
+signal treatment_edited
+
 ## Cell classification during preview/commit.
 enum Classification { MATCH, MISMATCH, NOOP }
 
@@ -14,10 +16,23 @@ class CellPreview:
 	var classification: int = Classification.MATCH
 
 var treatment_config: TreatmentConfig = null
-var treatment_state: TreatmentState = TreatmentState.new()
+var _treatment_state: TreatmentState = TreatmentState.new()
+var treatment_state: TreatmentState:
+	get:
+		return _treatment_state
+	set(value):
+		_treatment_state = value
+		treatment_edited.emit()
 var disease_database: DiseaseDatabase = null
 ## Available resource budget; -1 = unlimited (no resource system in current game).
-var resource_budget: int = -1
+var _resource_budget: int = -1
+var resource_budget: int:
+	get:
+		return _resource_budget
+	set(value):
+		if _resource_budget != value:
+			_resource_budget = value
+			treatment_edited.emit()
 var last_error: String = ""
 
 
@@ -141,7 +156,7 @@ func action_error(action: FieldAction) -> String:
 ## Commits a treatment action when the farmer arrives. Re-validates, classifies,
 ## creates/refreshes effects, spends cost, starts cooldown, logs usage and mistakes.
 ## Returns true on success (even if all cells mismatch), false on re-validation failure.
-func commit_treatment(action: FieldAction, grid: FieldGridState, turn: int) -> bool:
+func commit_treatment(action: FieldAction, grid: FieldGridState, turn: int, notify_edit: bool = true) -> bool:
 	last_error = ""
 	if treatment_config == null or grid == null:
 		last_error = "Treatments are not configured."
@@ -186,7 +201,7 @@ func commit_treatment(action: FieldAction, grid: FieldGridState, turn: int) -> b
 				pass  # No effect, no mistake
 	# Spend cost
 	if resource_budget >= 0:
-		resource_budget -= data.cost
+		_resource_budget -= data.cost
 	# Start cooldown
 	if data.cooldown_turns > 0:
 		treatment_state.set_cooldown(treatment_id, data.cooldown_turns)
@@ -196,13 +211,21 @@ func commit_treatment(action: FieldAction, grid: FieldGridState, turn: int) -> b
 	# Log enhancer use for diminishing returns
 	if treatment_id == &"enhancer":
 		treatment_state.log_enhancer_use(action.target, turn)
+	if notify_edit:
+		treatment_edited.emit()
 	return true
+
+
+func restore_treatment(state: TreatmentState, budget: int) -> void:
+	_treatment_state = state
+	_resource_budget = budget
 
 
 ## Advances the treatment state at end of turn.
 func advance_turn(turn: int) -> void:
 	if treatment_config != null and treatment_state != null:
 		treatment_state.advance_turn(turn, treatment_config.resistance_window_turns)
+		treatment_edited.emit()
 
 
 ## Computes the potency for a treatment at a given target and turn.
