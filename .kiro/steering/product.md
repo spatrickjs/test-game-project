@@ -3,7 +3,7 @@ inclusion: always
 ---
 # Product
 
-Turn-based isometric farming sim. Plant crops, manage soil, contain disease spread, harvest.
+Turn-based isometric crop-disease education prototype. Android is the target platform, with mouse controls for PC development and testing. Plant crops, manage soil, contain disease spread, and harvest.
 
 - Crops: sugarcane, rice, corn. Terrain: dry soil, paddy mud, grass.
 - Player acts via a farmer action queue; turns are manual ("End Turn"). No timers drive simulation.
