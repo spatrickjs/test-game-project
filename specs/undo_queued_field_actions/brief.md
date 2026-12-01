@@ -13,7 +13,7 @@ Add an **Undo** button to the field HUD so players can correct their most recent
 - Canceling a crop move after the farmer visits the source but before delivery leaves the crop at the source and frees both reserved plots.
 - Use the existing `FarmingController` queue and `action_queue_changed` flow to refresh plot reservations, highlights, farmer movement, and Next Turn availability. Next Turn becomes available after the final pending action is canceled if the game otherwise allows it.
 - Undo is disabled when the queue is empty. The button responds to a mouse click in the editor and a tap on Android.
-- Place Undo in the middle of the field HUD by default. Allow designers to move and customize the button directly in the Godot editor without editing a script.
+- Place Undo in the middle of the field HUD by default. Allow designers to move and customize the button directly in the Godot editor without editing a script. Undo button icon should be an exported property.
 
 ## Open questions
 
