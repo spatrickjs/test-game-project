@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/presentation/ui/encyclopedia/encyclopedia_book.gd" id="1_aworl"]
+[ext_resource type="Resource" path="res://src/presentation/ui/encyclopedia/default_encyclopedia_artwork.tres" id="2_m8cgc"]
+
+[node name="EncyclopediaLayer" type="CanvasLayer" unique_id=849366368]
+layer = 20
+
+[node name="EncyclopediaBook" type="Control" parent="." unique_id=1434992977]
+process_mode = 2
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_aworl")
+artwork = ExtResource("2_m8cgc")

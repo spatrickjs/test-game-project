@@ -1,0 +1,84 @@
+[gd_resource type="Resource" script_class="EncyclopediaArtwork" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/buttons/book_button.png" id="1_y5xao"]
+[ext_resource type="Texture2D" path="res://assets/art/background/book_panel.png" id="2_y5xao"]
+[ext_resource type="Script" path="res://src/presentation/ui/encyclopedia/encyclopedia_artwork.gd" id="3_qthtc"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_0.png" id="4_a43e5"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_1.png" id="5_nebv6"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_2.png" id="6_shi0k"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_3.png" id="7_mty3v"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_0.png" id="8_jpks4"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_1.png" id="9_gfcgs"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_2.png" id="10_y4xvb"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_3.png" id="11_7jbs3"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_0.png" id="12_it0hk"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_1.png" id="13_pusy5"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_2.png" id="14_ihdmm"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_3.png" id="15_we6ur"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_0.png" id="16_s7pdj"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_1.png" id="17_qdp7p"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_2.png" id="18_5jr8o"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_3.png" id="19_4oy0o"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_0.png" id="20_tawdn"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_1.png" id="21_iwmpq"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_2.png" id="22_vaq45"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_3.png" id="23_h823p"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_0.png" id="24_5vpik"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_1.png" id="25_bvl52"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_2.png" id="26_vhsby"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_3.png" id="27_5kccx"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_0.png" id="28_jrk5t"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_1.png" id="29_a885n"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_2.png" id="30_qlra1"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_3.png" id="31_eiw3t"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_0.png" id="32_h8bvo"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_1.png" id="33_0t7n2"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_2.png" id="34_mk5v4"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_3.png" id="35_mesmh"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_0.png" id="36_0802k"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_1.png" id="37_sw4k0"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_2.png" id="38_gvubb"]
+[ext_resource type="Texture2D" path="res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_3.png" id="39_aq7e0"]
+
+[resource]
+script = ExtResource("3_qthtc")
+book_cover = ExtResource("1_y5xao")
+page_art = ExtResource("2_y5xao")
+stage_textures = Dictionary[String, Texture2D]({
+"res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_0.png": ExtResource("28_jrk5t"),
+"res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_1.png": ExtResource("29_a885n"),
+"res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_2.png": ExtResource("30_qlra1"),
+"res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_3.png": ExtResource("31_eiw3t"),
+"res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_0.png": ExtResource("36_0802k"),
+"res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_1.png": ExtResource("37_sw4k0"),
+"res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_2.png": ExtResource("38_gvubb"),
+"res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_3.png": ExtResource("39_aq7e0"),
+"res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_0.png": ExtResource("32_h8bvo"),
+"res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_1.png": ExtResource("33_0t7n2"),
+"res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_2.png": ExtResource("34_mk5v4"),
+"res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_3.png": ExtResource("35_mesmh"),
+"res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_0.png": ExtResource("20_tawdn"),
+"res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_1.png": ExtResource("21_iwmpq"),
+"res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_2.png": ExtResource("22_vaq45"),
+"res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_3.png": ExtResource("23_h823p"),
+"res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_0.png": ExtResource("24_5vpik"),
+"res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_1.png": ExtResource("25_bvl52"),
+"res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_2.png": ExtResource("26_vhsby"),
+"res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_3.png": ExtResource("27_5kccx"),
+"res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_0.png": ExtResource("16_s7pdj"),
+"res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_1.png": ExtResource("17_qdp7p"),
+"res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_2.png": ExtResource("18_5jr8o"),
+"res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_3.png": ExtResource("19_4oy0o"),
+"res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_0.png": ExtResource("12_it0hk"),
+"res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_1.png": ExtResource("13_pusy5"),
+"res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_2.png": ExtResource("14_ihdmm"),
+"res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_3.png": ExtResource("15_we6ur"),
+"res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_0.png": ExtResource("4_a43e5"),
+"res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_1.png": ExtResource("5_nebv6"),
+"res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_2.png": ExtResource("6_shi0k"),
+"res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_3.png": ExtResource("7_mty3v"),
+"res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_0.png": ExtResource("8_jpks4"),
+"res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_1.png": ExtResource("9_gfcgs"),
+"res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_2.png": ExtResource("10_y4xvb"),
+"res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_3.png": ExtResource("11_7jbs3")
+})
