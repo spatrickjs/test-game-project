@@ -3,17 +3,19 @@ extends Control
 
 signal closed
 
+const CAROUSEL_SCENE := preload("res://src/presentation/ui/encyclopedia/encyclopedia_carousel.tscn")
+
 @export_file("*.json") var content_path: String = "res://src/presentation/ui/encyclopedia/content.json"
 @export var artwork: EncyclopediaArtwork
 
-var left_page: VBoxContainer
-var right_page: VBoxContainer
-var _left_scroll: ScrollContainer
-var _right_scroll: ScrollContainer
-var _tutorials: OptionButton
-var _profiles: OptionButton
-var _close_button: Button
-var _title: Label
+@export var left_page: VBoxContainer
+@export var right_page: VBoxContainer
+@export var _left_scroll: ScrollContainer
+@export var _right_scroll: ScrollContainer
+@export var _tutorials: OptionButton
+@export var _profiles: OptionButton
+@export var _close_button: Button
+@export var _title: Label
 var _catalog: DiseaseDatabase
 var _pages: Array = []
 var _discoveries: Array[SimulationEnums.DiseaseId] = []
@@ -22,7 +24,9 @@ var _configuration_errors: PackedStringArray = []
 
 func _ready() -> void:
 	hide()
-	_build_book()
+	_tutorials.item_selected.connect(_choose_page.bind(_tutorials))
+	_profiles.item_selected.connect(_choose_page.bind(_profiles))
+	_close_button.pressed.connect(close)
 
 
 func configure(catalog: DiseaseDatabase) -> void:
@@ -108,111 +112,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		close()
 
 
-func _build_book() -> void:
-	var backdrop := ColorRect.new()
-	backdrop.color = Color("#16140fc9")
-	add_child(backdrop)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var binding := PanelContainer.new()
-	add_child(binding)
-	binding.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	binding.offset_left = 32
-	binding.offset_top = 24
-	binding.offset_right = -32
-	binding.offset_bottom = -24
-	binding.add_theme_stylebox_override("panel", _surface(Color("#383427"), 14, 14))
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 12)
-	binding.add_child(layout)
-	var toolbar := HBoxContainer.new()
-	layout.add_child(toolbar)
-	if artwork != null and artwork.book_cover != null:
-		var cover := TextureRect.new()
-		cover.texture = artwork.book_cover
-		cover.custom_minimum_size = Vector2(44, 44)
-		cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		toolbar.add_child(cover)
-	_tutorials = _add_navigation(toolbar)
-	_profiles = _add_navigation(toolbar)
-	_close_button = Button.new()
-	_close_button.text = "Close"
-	_close_button.custom_minimum_size = Vector2(96, 48)
-	_close_button.pressed.connect(close)
-	toolbar.add_child(_close_button)
-	_title = Label.new()
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.add_theme_font_size_override("font_size", 26)
-	layout.add_child(_title)
-	var pages := Control.new()
-	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pages.clip_contents = true
-	layout.add_child(pages)
-	var spread := HBoxContainer.new()
-	spread.add_theme_constant_override("separation", 16)
-	var has_page_art: bool = artwork != null and artwork.page_art != null
-	if has_page_art:
-		var page_art := TextureRect.new()
-		page_art.texture = artwork.page_art
-		page_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		page_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pages.add_child(page_art)
-		page_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		# Fit the illustration while cropping its transparent border above and below.
-		page_art.anchor_top = -0.04
-		page_art.anchor_bottom = 1.15
-	pages.add_child(spread)
-	spread.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if has_page_art:
-		# Keep each scroll area inside its leaf of the open-book illustration.
-		spread.anchor_left = 0.09
-		spread.anchor_top = 0.06
-		spread.anchor_right = 0.9
-		spread.anchor_bottom = 0.9
-	_left_scroll = _build_panel(spread, Color.TRANSPARENT if has_page_art else Color("#f3e6c8"))
-	_right_scroll = _build_panel(spread, Color.TRANSPARENT if has_page_art else Color("#faf0d9"))
-	left_page = _left_scroll.get_child(0) as VBoxContainer
-	right_page = _right_scroll.get_child(0) as VBoxContainer
-
-
-func _add_navigation(toolbar: HBoxContainer) -> OptionButton:
-	var navigation := OptionButton.new()
-	navigation.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	navigation.fit_to_longest_item = false
-	navigation.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	navigation.custom_minimum_size.y = 48
-	navigation.item_selected.connect(_choose_page.bind(navigation))
-	toolbar.add_child(navigation)
-	return navigation
-
-
-func _build_panel(spread: HBoxContainer, color: Color) -> ScrollContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _surface(color, 10, 18))
-	spread.add_child(panel)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
-	scroll.focus_mode = Control.FOCUS_ALL
-	panel.add_child(scroll)
-	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 12)
-	scroll.add_child(content)
-	return scroll
-
-
-func _surface(color: Color, radius: int, padding: int) -> StyleBoxFlat:
-	var surface := StyleBoxFlat.new()
-	surface.bg_color = color
-	surface.set_corner_radius_all(radius)
-	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		surface.set_content_margin(side, padding)
-	return surface
-
-
 func _render_panel(panel: VBoxContainer, blocks: Array) -> void:
 	for child: Node in panel.get_children():
 		panel.remove_child(child)
@@ -225,7 +124,7 @@ func _render_panel(panel: VBoxContainer, blocks: Array) -> void:
 		if block.type == "text":
 			section.add_child(_page_label(block.body, 19))
 		else:
-			var carousel := EncyclopediaCarousel.new()
+			var carousel := CAROUSEL_SCENE.instantiate() as EncyclopediaCarousel
 			section.add_child(carousel)
 			carousel.build(block.slides, artwork)
 

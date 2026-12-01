@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/presentation/ui/encyclopedia/encyclopedia_carousel.gd" id="1_uls7d"]
+
+[node name="EncyclopediaCarousel" type="VBoxContainer" unique_id=1676049723 node_paths=PackedStringArray("_image", "_label", "_previous", "_next")]
+script = ExtResource("1_uls7d")
+_image = NodePath("StageImage")
+_label = NodePath("Navigation/StageLabel")
+_previous = NodePath("Navigation/Previous")
+_next = NodePath("Navigation/Next")
+
+[node name="StageImage" type="TextureRect" parent="." unique_id=693487136]
+custom_minimum_size = Vector2(0, 280)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Navigation" type="HBoxContainer" parent="." unique_id=1466944434]
+layout_mode = 2
+
+[node name="Previous" type="Button" parent="Navigation" unique_id=31755876]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Previous"
+
+[node name="StageLabel" type="Label" parent="Navigation" unique_id=1930288992]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.21176471, 0.1764706, 0.13333334, 1)
+text = "Stage"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Next" type="Button" parent="Navigation" unique_id=132477265]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Next"
