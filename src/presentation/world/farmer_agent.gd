@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 			return
 		_progress_track.hide()
 		_play_motion()
-		arrived.emit(_action_id, _stop)
+		_emit_arrival()
 		return
 	if not _walking or not is_finite(walk_speed) or walk_speed <= 0.0:
 		return
@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 		_walking = false
 		if _tool_motion.is_empty() or _sprite == null:
 			_play_motion()
-			arrived.emit(_action_id, _stop)
+			_emit_arrival()
 		else:
 			_face(_tool_target - global_position)
 			var clip := StringName(_tool_motion + "_" + str(ROWS[_facing_row]))
@@ -137,6 +137,13 @@ func _process(delta: float) -> void:
 			_progress_track.global_position = _tool_target + PROGRESS_OFFSET
 			_progress_fill.size.x = 0.0
 			_progress_track.show()
+
+func _emit_arrival() -> void:
+	# A listener can start the next leg before the other listeners receive this arrival.
+	var action_id: int = _action_id
+	var coordinates: Vector2i = _stop
+	arrived.emit(action_id, coordinates)
+
 
 func _draw() -> void:
 	# Feet are at the node origin, which also provides the depth-sort position.

@@ -14,6 +14,7 @@ extends Node2D
 
 var _snapshot: FieldGridState = null
 var _crops: CropDatabase = null
+var _carried_source := Vector2i(-1, -1)
 var _reported_errors: PackedStringArray = PackedStringArray()
 
 
@@ -22,9 +23,10 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func show_snapshot(snapshot: FieldGridState, crops: CropDatabase) -> void:
+func show_snapshot(snapshot: FieldGridState, crops: CropDatabase, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
 	_snapshot = snapshot
 	_crops = crops
+	_carried_source = carried_source
 	_configure_draw_order()
 	if terrain_layer == null:
 		_report_once("CropDebugOverlay: assign terrain_layer in the Inspector.")
@@ -70,7 +72,7 @@ func _draw() -> void:
 	for y: int in range(_snapshot.height):
 		for x: int in range(_snapshot.width):
 			var cell: FieldCellState = _snapshot.get_cell(Vector2i(x, y))
-			if cell == null or not cell.has_crop:
+			if cell == null or not cell.has_crop or cell.coordinates == _carried_source:
 				continue
 			var crop: CropData = _crops.get_crop(cell.crop_type)
 			if crop == null:

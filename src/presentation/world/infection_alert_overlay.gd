@@ -25,7 +25,7 @@ func _ready() -> void:
 	z_index = 100
 
 
-func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null) -> void:
+func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
 	var infected: Array[Vector2i] = []
 	var dry_crops: Array[Vector2i] = []
 	var harvest_ready: Array[Vector2i] = []
@@ -33,9 +33,11 @@ func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null) -> void
 		for y: int in range(snapshot.height):
 			for x: int in range(snapshot.width):
 				var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
-				if cell != null and cell.has_crop and cell.infected_fraction > 0.0:
+				if cell == null or not cell.has_crop or cell.coordinates == carried_source:
+					continue
+				if cell.infected_fraction > 0.0:
 					infected.append(cell.coordinates)
-				if cell == null or not cell.has_crop or crops == null:
+				if crops == null:
 					continue
 				var crop: CropData = crops.get_crop(cell.crop_type)
 				if crop == null:

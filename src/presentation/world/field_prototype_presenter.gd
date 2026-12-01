@@ -916,13 +916,17 @@ func _refresh_tool_targets(mode_changed: bool = false, snapshot: FieldGridState 
 
 
 func _on_action_queue_changed() -> void:
+	var action: FieldAction = farming_controller.get_current_action()
+	var carried_source := Vector2i(-1, -1)
+	if action != null and action.kind == SimulationEnums.FieldActionKind.MOVE_CROP and action.source_visited:
+		carried_source = action.source
+	world_view.set_carried_crop_source(carried_source, farming_controller.crop_database)
 	_refresh_tool_targets()
 	if next_turn_button != null:
 		next_turn_button.disabled = not _running or game_state_manager == null or not game_state_manager.is_playing() or farming_controller.has_pending_actions()
 	var agent: FarmerAgent = world_view.farmer_agent
 	if agent == null:
 		return
-	var action: FieldAction = farming_controller.get_current_action()
 	if action == null:
 		agent.stop()
 	else:
@@ -936,35 +940,50 @@ func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
 	var action: FieldAction = farming_controller.get_current_action()
 	if farming_controller.arrive_at_action(action_id, coordinates) and action != null:
 		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
-			_play_water_splash(coordinates)
+			_play_soil_burst(coordinates, false)
+		elif action.kind == SimulationEnums.FieldActionKind.FERTILIZE:
+			_play_soil_burst(coordinates, true)
 		elif action.kind == SimulationEnums.FieldActionKind.HARVEST:
+			world_view.play_crop_burst(coordinates)
+		elif action.kind == SimulationEnums.FieldActionKind.MOVE_CROP and action.source_visited:
 			world_view.play_crop_burst(coordinates)
 
 
 var _water_splash: CPUParticles2D
+var _fertilizer_burst: CPUParticles2D
 
 
-func _play_water_splash(coordinates: Vector2i) -> void:
-	if _water_splash == null:
-		_water_splash = CPUParticles2D.new()
-		_water_splash.emitting = false
-		_water_splash.amount = 6
-		_water_splash.one_shot = true
-		_water_splash.lifetime = 0.32
-		_water_splash.explosiveness = 1.0
-		_water_splash.direction = Vector2.UP
-		_water_splash.spread = 70.0
-		_water_splash.gravity = Vector2(0.0, 650.0)
-		_water_splash.initial_velocity_min = 65.0
-		_water_splash.initial_velocity_max = 145.0
-		_water_splash.scale_amount_min = 5.0
-		_water_splash.scale_amount_max = 9.0
-		_water_splash.color = Color(0.44, 0.84, 1.0, 0.92)
-		_water_splash.z_index = 4
-		world_view.add_child(_water_splash)
+func _play_soil_burst(coordinates: Vector2i, fertilizing: bool) -> void:
+	var burst: CPUParticles2D = _fertilizer_burst if fertilizing else _water_splash
+	if burst == null:
+		burst = CPUParticles2D.new()
+		burst.emitting = false
+		burst.amount = 6
+		burst.one_shot = true
+		burst.explosiveness = 1.0
+		burst.direction = Vector2.UP
+		burst.initial_velocity_min = 65.0
+		burst.initial_velocity_max = 145.0
+		burst.scale_amount_min = 5.0
+		burst.scale_amount_max = 9.0
+		burst.z_index = 4
+		if fertilizing:
+			burst.fixed_fps = 30
+			burst.lifetime = 0.4
+			burst.spread = 30.0
+			burst.gravity = Vector2(0.0, 100.0)
+			burst.color = Color(0.54, 1.0, 0.24, 0.95)
+			_fertilizer_burst = burst
+		else:
+			burst.lifetime = 0.32
+			burst.spread = 70.0
+			burst.gravity = Vector2(0.0, 650.0)
+			burst.color = Color(0.44, 0.84, 1.0, 0.92)
+			_water_splash = burst
+		world_view.add_child(burst)
 	var terrain: TileMapLayer = world_view.terrain_layer
-	_water_splash.global_position = terrain.to_global(terrain.map_to_local(coordinates))
-	_water_splash.restart()
+	burst.global_position = terrain.to_global(terrain.map_to_local(coordinates))
+	burst.restart()
 
 
 func _on_action_finished(action_id: int, success: bool, reason: String) -> void:

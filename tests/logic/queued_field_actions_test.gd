@@ -98,8 +98,13 @@ func _test_logic() -> void:
 func _test_transfer() -> void:
 	var source: Vector2i = Vector2i(0, 3)
 	var target: Vector2i = Vector2i(1, 3)
+	_check(_farming.initialize_field(), "Transfer starts with a fresh field")
+	_check(_farming.try_plant(source, SimulationEnums.CropType.CORN), "Transfer source crop placed")
 	_arrivals.clear()
-	_check(_farming.enqueue_action(_request(Kind.MOVE_CROP, target, source)), "Transfer queued")
+	if not _farming.enqueue_action(_request(Kind.MOVE_CROP, target, source)):
+		_check(false, "Transfer queued: " + _farming.last_error)
+		return
+	_check(_world.crop_layer.get_cell_source_id(source) >= 0, "Crop stays visible until pickup finishes")
 	_check(_world.selection_overlay.queued.has(source) and _world.selection_overlay.queued.has(target), "Both transfer endpoints blink")
 	_check(not _farming.enqueue_action(_request(Kind.REMOVE_CROP, source)), "Transfer reserves source")
 	_check(not _farming.enqueue_action(_request(Kind.PLANT, target)), "Transfer reserves destination")
@@ -108,15 +113,24 @@ func _test_transfer() -> void:
 			break
 		_world.farmer_agent._process(1.0 / 60.0)
 	_check(_farming.get_current_action().source_visited, "Source visit precedes delivery")
+	_check(_world._growth_emitters.is_empty(), "Pickup does not play delivery particles")
 	_check(_farming.get_grid_snapshot().get_cell(source).has_crop and not _farming.get_grid_snapshot().get_cell(target).has_crop, "Pickup does not partially destroy state")
+	_world.refresh_crops(_farming.get_grid_snapshot(), _farming.crop_database)
+	_check(_world.crop_layer.get_cell_source_id(source) == -1 and _world.crop_layer.get_cell_source_id(target) == -1, "Both plots stay visually empty during transport, even after a redraw")
 	_check(QueueDriver.finish(_scene), "Delivery completes")
 	_check(_arrivals == [source, target], "Farmer visits source then destination: %s" % str(_arrivals))
 	_check(not _farming.get_grid_snapshot().get_cell(source).has_crop and _farming.get_grid_snapshot().get_cell(target).has_crop, "Delivery atomically moves crop")
+	_check(_world.crop_layer.get_cell_source_id(source) == -1 and _world.crop_layer.get_cell_source_id(target) >= 0, "Crop appears at the destination after delivery")
+	var bursts: Array[CPUParticles2D] = _world._growth_emitters
+	var burst_position: Vector2 = _world.crop_layer.to_global(_world.crop_layer.map_to_local(target)) + Vector2(0.0, -28.0)
+	_check(bursts.size() == 1 and bursts[0].global_position.is_equal_approx(burst_position), "Delivery plays one crop burst at the destination")
 	_check(_farming.enqueue_action(_request(Kind.MOVE_CROP, source, target)), "Return transfer queued")
 	var action: FieldAction = _farming.get_current_action()
 	_farming.arrive_at_action(action.id, target)
 	_farming.cancel_actions()
 	_check(_farming.get_grid_snapshot().get_cell(target).has_crop, "Cancellation after pickup preserves crop")
+	_check(_world.crop_layer.get_cell_source_id(target) >= 0, "Cancellation restores the crop visual to the pickup plot")
+	_check(bursts.size() == 1 and bursts[0].global_position.is_equal_approx(burst_position), "Cancellation leaves the delivery effect untouched")
 
 func _test_gestures() -> void:
 	_farming.initialize_field()

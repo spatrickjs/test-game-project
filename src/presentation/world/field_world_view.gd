@@ -115,9 +115,8 @@ func render_field(snapshot: FieldGridState, crops: CropDatabase) -> bool:
 		return false
 	if not render_grid(snapshot):
 		return false
-	if not render_crops(_snapshot, crops):
+	if not _render_crop_presentation(_snapshot, crops):
 		return false
-	crop_overlay.show_snapshot(_snapshot, crops)
 	camera.enabled = true
 	camera.position_smoothing_enabled = false
 	frame_field()
@@ -194,15 +193,34 @@ func _render_grass_overlay(grid_state: FieldGridState) -> void:
 
 const MAX_GROWTH_BURSTS: int = 4
 var _growth_emitters: Array[CPUParticles2D] = []
+var _carried_crop_source := Vector2i(-1, -1)
+
+
+func set_carried_crop_source(coordinates: Vector2i, crops: CropDatabase) -> void:
+	if coordinates == _carried_crop_source:
+		return
+	var previous_source: Vector2i = _carried_crop_source
+	_carried_crop_source = coordinates
+	if _snapshot == null:
+		return
+	# A successful delivery already refreshed the field, including the empty source.
+	var previous_crop: FieldCellState = _snapshot.get_cell(previous_source)
+	if _snapshot.is_in_bounds(coordinates) or (previous_crop != null and previous_crop.has_crop):
+		_render_crop_presentation(_snapshot, crops)
 
 
 func refresh_crops(snapshot: FieldGridState, crops: CropDatabase, celebrate_growth: bool = false) -> void:
 	var previous: FieldGridState = _snapshot if celebrate_growth else null
 	_snapshot = snapshot
-	render_crops(snapshot, crops, previous)
+	_render_crop_presentation(snapshot, crops, previous)
 	render_fences(snapshot)
+
+
+func _render_crop_presentation(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
+	var rendered: bool = render_crops(snapshot, crops, previous)
 	if crop_overlay != null:
-		crop_overlay.show_snapshot(snapshot, crops)
+		crop_overlay.show_snapshot(snapshot, crops, _carried_crop_source)
+	return rendered
 
 
 ## Visual stage only; logical growth/maturity remains owned by Logic/Data.
@@ -280,10 +298,10 @@ func validate_crop_visuals(crops: CropDatabase) -> PackedStringArray:
 ## Validate before drawing, erase vacant cells, then refresh occupied tiles.
 func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
 	if _infection_alerts != null:
-		_infection_alerts.show_snapshot(snapshot, crops)
+		_infection_alerts.show_snapshot(snapshot, crops, _carried_crop_source)
 	_align_layer(crop_layer)
 	if crop_shadows != null:
-		crop_shadows.show_snapshot(snapshot)
+		crop_shadows.show_snapshot(snapshot, _carried_crop_source)
 	if crop_layer == null:
 		return true
 	var errors: PackedStringArray = validate_crop_visuals(crops)
@@ -300,13 +318,13 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 				return false
 	for coordinates: Vector2i in crop_layer.get_used_cells():
 		var existing: FieldCellState = snapshot.get_cell(coordinates)
-		if existing == null or not existing.has_crop:
+		if existing == null or not existing.has_crop or coordinates == _carried_crop_source:
 			crop_layer.erase_cell(coordinates)
 	var bursts: int = 0
 	for y: int in range(snapshot.height):
 		for x: int in range(snapshot.width):
 			var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
-			if cell == null or not cell.has_crop:
+			if cell == null or not cell.has_crop or cell.coordinates == _carried_crop_source:
 				continue
 			var crop: CropData = crops.get_crop(cell.crop_type)
 			var stage: int = get_growth_stage(cell.growth_elapsed_ticks, crop.growth_ticks)
