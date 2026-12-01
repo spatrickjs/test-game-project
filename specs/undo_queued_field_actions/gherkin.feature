@@ -128,17 +128,29 @@ Feature: Undo queued field actions
     Then Undo is disabled
     And attempting Undo preserves the direct edit and the remaining action points
 
-  @AC_7_1
-  Scenario: Rejecting a reversal preserves history when the action cap blocks the refund
+  @AC_4_2 @AC_7_1
+  Scenario: Undo is disabled while the action cap blocks the refund
     Given the farmer finished a queued action this turn
     And the queue is empty
     And the configured action cap has been lowered to the remaining action points
-    When the player requests Undo
+    Then the Undo button is disabled
+    When Undo is requested directly through the controller
     Then the reversal is rejected
     And the field, remaining action points, and completed history are unchanged
     When the action cap is raised enough to accept one more point
-    And the player presses Undo
+    Then the Undo button is enabled
+    When the player presses Undo
     Then the completed action is reversed and exactly one point is refunded
+
+  @AC_4_2
+  Scenario: Pending cancellation stays available when there is no room for a refund
+    Given the field is in active play
+    And exactly one action is pending
+    And remaining action points are at the configured cap
+    Then the Undo button is enabled
+    When the player presses Undo
+    Then the pending action is canceled
+    And the remaining action points are unchanged
 
   @AC_7_2
   Scenario Outline: Completed history expires at the turn or session boundary
