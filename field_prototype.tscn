@@ -83,6 +83,7 @@
 [ext_resource type="Texture2D" uid="uid://c0nyyg71up1db" path="res://assets/art/tilesets/crops/sugarcane/healthy/sugarcane_stage_1.png" id="69_voskh"]
 [ext_resource type="Texture2D" uid="uid://ccdytlut7d75y" path="res://assets/art/buttons/end_turn_button.png" id="73_utpka"]
 [ext_resource type="Texture2D" uid="uid://bqmi0e6ql3kqe" path="res://assets/art/buttons/harvest.png" id="74_pa7k6"]
+[ext_resource type="Texture2D" uid="uid://cw4r7qmy0y7hq" path="res://assets/art/cleaning_station/cleaning_station.png" id="74_u8qcu"]
 [ext_resource type="Texture2D" uid="uid://cgjbbgnupgghf" path="res://assets/art/buttons/hoe_button.png" id="76_qbkfi"]
 [ext_resource type="Texture2D" uid="uid://clbi1ly43oh4a" path="res://assets/art/buttons/pause_button.png" id="76_xq5lu"]
 [ext_resource type="Texture2D" uid="uid://bn54ri1ay1ahj" path="res://assets/art/buttons/shovel_button.png" id="77_mrgme"]
@@ -106,7 +107,7 @@
 [ext_resource type="Texture2D" uid="uid://cs6yklfygtbd8" path="res://assets/art/buttons/seeds_button.png" id="102_seeds_button"]
 [ext_resource type="Texture2D" uid="uid://8owggcw5b1dt" path="res://assets/art/buttons/bag_button.png" id="103_bag_button"]
 [ext_resource type="Texture2D" uid="uid://cnf73kuji5pvp" path="res://assets/art/background/score_panel.png" id="104_score_panel"]
-[ext_resource type="PackedScene" path="res://src/presentation/ui/encyclopedia/encyclopedia.tscn" id="107_8ruwo"]
+[ext_resource type="PackedScene" uid="uid://bqo5ja1bs7dmw" path="res://src/presentation/ui/encyclopedia/encyclopedia.tscn" id="107_8ruwo"]
 
 [sub_resource type="Resource" id="Resource_34f8n"]
 script = ExtResource("7_p35bb")
@@ -1216,6 +1217,21 @@ sources/45 = SubResource("TileSetAtlasSource_fwll2")
 sources/46 = SubResource("TileSetAtlasSource_4xsk4")
 sources/47 = SubResource("TileSetAtlasSource_iygra")
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_2j8nr"]
+texture = ExtResource("74_u8qcu")
+texture_region_size = Vector2i(369, 463)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, -96)
+
+[sub_resource type="TileSet" id="TileSet_dna36"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(213, 122)
+sources/0 = SubResource("TileSetAtlasSource_2j8nr")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_3o0f0"]
+size = Vector2(346, 412)
+
 [sub_resource type="FontVariation" id="FontVariation_turn_calendar"]
 variation_embolden = 1.2
 
@@ -1244,7 +1260,7 @@ texture = ExtResource("91_pause_panel")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
 
-[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia")]
+[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia", "cleaning_station_standing_point")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
@@ -1277,6 +1293,7 @@ _seed_drawer = NodePath("HUD/SeedDrawer")
 _bag_drawer = NodePath("HUD/BagDrawer")
 _book_button = NodePath("HUD/BookButton")
 encyclopedia = NodePath("EncyclopediaLayer/EncyclopediaBook")
+cleaning_station_standing_point = NodePath("World/CleaningStation/StandingPoint")
 
 [node name="FarmingController" type="Node" parent="." unique_id=889834426]
 script = ExtResource("2_jfjlv")
@@ -1295,7 +1312,7 @@ disease_activation_controller = NodePath("../DiseaseActivationController")
 game_state_manager = NodePath("../GameStateManager")
 disease_database = ExtResource("8_qayry")
 
-[node name="World" type="Node2D" parent="." unique_id=369827757 node_paths=PackedStringArray("terrain_layer", "background_terrain_layer", "background_decorations", "crop_overlay", "crop_layer", "fence_layer", "camera", "farmer_agent", "selection_overlay")]
+[node name="World" type="Node2D" parent="." unique_id=369827757 node_paths=PackedStringArray("terrain_layer", "background_terrain_layer", "background_decorations", "crop_overlay", "crop_layer", "fence_layer", "camera", "farmer_agent", "selection_overlay", "cleaning_station_tap_shape")]
 y_sort_enabled = true
 script = ExtResource("4_34f8n")
 terrain_layer = NodePath("Terrain")
@@ -1309,6 +1326,7 @@ fence_visual = ExtResource("11_11m5t")
 camera = NodePath("Camera2D")
 farmer_agent = NodePath("FarmerAgent")
 selection_overlay = NodePath("SelectionOverlay")
+cleaning_station_tap_shape = NodePath("CleaningStation/TapRegion/TapShape")
 camera_center_offset = Vector2(0, -260)
 animated_grass_source_id = 3
 
@@ -1395,6 +1413,31 @@ y_sort_enabled = true
 tile_set = ExtResource("36_pj3s3")
 collision_enabled = false
 navigation_enabled = false
+
+[node name="CleaningStation" type="Node2D" parent="World" unique_id=1174971134]
+position = Vector2(-315, 16)
+
+[node name="StationTiles" type="TileMapLayer" parent="World/CleaningStation" unique_id=1960595196]
+z_index = 1
+position = Vector2(-106.5, -61)
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAA=")
+tile_set = SubResource("TileSet_dna36")
+collision_enabled = false
+navigation_enabled = false
+
+[node name="TapRegion" type="Area2D" parent="World/CleaningStation" unique_id=1121653826]
+collision_layer = 0
+collision_mask = 0
+input_pickable = false
+monitoring = false
+monitorable = false
+
+[node name="TapShape" type="CollisionShape2D" parent="World/CleaningStation/TapRegion" unique_id=379198553]
+position = Vector2(0, -104)
+shape = SubResource("RectangleShape2D_3o0f0")
+
+[node name="StandingPoint" type="Marker2D" parent="World/CleaningStation" unique_id=1100033662]
+position = Vector2(210, 132)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=222609720]
 

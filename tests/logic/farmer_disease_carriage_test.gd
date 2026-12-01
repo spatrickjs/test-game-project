@@ -21,6 +21,7 @@ func _run() -> void:
 	_scene.world_view.farmer_agent.set_process(false)
 	_farming = _scene.farming_controller
 	_test_disease_carriage()
+	_test_cleaning_protection()
 	_scene.free()
 	await process_frame
 	for failure: String in _failures:
@@ -112,6 +113,48 @@ func _check_multiple_crop_types(corn_source: Vector2i, corn_target: Vector2i, ri
 	_check_infection_next_turn(corn_target, ear_rot)
 	_check(_work_until_carriage_event(rice_target), "Rice disease remains available after replacing corn disease")
 	_check_infection_next_turn(rice_target, blast)
+
+
+## AC-3.1 and AC-2.3: full-set completion, committed turns, and repeat visits.
+func _test_cleaning_protection() -> void:
+	var source := Vector2i.ZERO
+	var diseases: DiseaseDatabase = _scene.turn_controller.disease_database
+	var gloves := FarmingController.CleaningItem.GLOVES
+	var boots := FarmingController.CleaningItem.BOOTS
+	var shovel := FarmingController.CleaningItem.SHOVEL
+	_check(_plant_infected_corn(source), "Prepare a disease pickup source for cleaning")
+	_check(_work_until_carriage_event(source) and _farming.is_carrying_disease(), "Farmer carries disease before cleaning")
+	_check(_farming.complete_equipment_cleaning(gloves), "Gloves can be marked clean once")
+	_check(not _farming.complete_equipment_cleaning(gloves), "Repeated completion of the same item is ignored")
+	_check(_farming.complete_equipment_cleaning(boots), "Boots can be marked clean separately")
+	_check(_farming.is_equipment_clean(gloves) and _farming.is_equipment_clean(boots), "Clean items remain available between visits")
+	_check(not _farming.is_cleaning_set_complete() and _farming.is_carrying_disease() and _farming.get_pickup_protection_turns() == 0, "Partial cleaning leaves farmer carriage unchanged")
+	_check(_farming.complete_equipment_cleaning(shovel) and _farming.is_cleaning_set_complete(), "Finishing the shovel completes the set")
+	_check(not _farming.is_carrying_disease() and _farming.get_pickup_protection_turns() == 5, "Full set clears carriage and starts five turns of protection")
+	_check(not _farming.advance_simulated_turn(null, diseases), "Invalid turn does not commit")
+	_check(_farming.get_pickup_protection_turns() == 5, "Rejected turn preserves protection")
+
+	for remaining: int in range(5, 0, -1):
+		for attempt: int in range(12):
+			_complete_soil_action(source)
+		_check(not _farming.is_carrying_disease(), "Disease pickup is blocked with %d protected turns remaining" % remaining)
+		_check(_farming.is_cleaning_set_complete(), "Protected contacts leave the cleaned set intact")
+		_check(_farming.clear_crop(source) and _scene.turn_controller.advance_turn(), "Commit the next turn without a disease source")
+		_check(_farming.get_pickup_protection_turns() == remaining - 1, "A committed turn consumes one turn of protection")
+		_check(not _farming.complete_equipment_cleaning(shovel), "Revisiting a completed item cannot refresh protection")
+		_check(_plant_infected_corn(source), "Restore the infected source for the next boundary check")
+
+	_check(_work_until_carriage_event(source) and _farming.is_carrying_disease(), "Normal pickup resumes after the fifth committed turn")
+	for item: FarmingController.CleaningItem in [gloves, boots, shovel]:
+		_check(not _farming.is_equipment_clean(item), "The next pickup dirties the previously completed set")
+		_check(_farming.complete_equipment_cleaning(item), "Each item can be cleaned again after pickup")
+	_check(_farming.is_cleaning_set_complete() and not _farming.is_carrying_disease() and _farming.get_pickup_protection_turns() == 5, "A new full cleaning cycle starts fresh protection")
+	_check(_farming.initialize_field(), "Reset the field after the cleaning cycle")
+	_check(not _farming.is_cleaning_set_complete() and _farming.get_pickup_protection_turns() == 0, "New field clears cleaning state and protection")
+
+
+func _plant_infected_corn(source: Vector2i) -> bool:
+	return _farming.try_plant(source, SimulationEnums.CropType.CORN) and _farming.seed_infection(source, SimulationEnums.DiseaseId.COMMON_CORN_RUST, _scene.turn_controller.disease_database, _scene.turn_controller.simulation_controller)
 
 
 func _check_infection_next_turn(coordinates: Vector2i, disease_id: SimulationEnums.DiseaseId) -> void:

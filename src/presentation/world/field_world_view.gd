@@ -5,6 +5,7 @@ extends Node2D
 signal cell_clicked(coordinates: Vector2i)
 signal camera_view_changed
 signal cells_selected(coordinates: Array[Vector2i], action_kind: int)
+signal cleaning_station_tapped
 
 @export var terrain_layer: TileMapLayer
 ## Runtime-generated backdrop only. Never assign an authored scenery layer here.
@@ -29,6 +30,7 @@ const FENCE_TILESET_PATH: String = "res://src/presentation/world/fence_tile_set.
 @export var camera: Camera2D
 @export var farmer_agent: FarmerAgent
 @export var selection_overlay: FieldSelectionOverlay
+@export var cleaning_station_tap_shape: CollisionShape2D
 @export var camera_margin_pixels: float = 32.0
 ## World-space camera adjustment. Positive Y moves the rendered field upward.
 @export var camera_center_offset: Vector2 = Vector2.ZERO
@@ -86,6 +88,8 @@ func validate_configuration() -> PackedStringArray:
 		errors.append("World: assign crop_overlay.")
 	elif crop_overlay.terrain_layer != terrain_layer:
 		errors.append("CropOverlay: assign the same terrain_layer as World.")
+	if cleaning_station_tap_shape != null and not cleaning_station_tap_shape.shape is RectangleShape2D:
+		errors.append("World: assign a rectangle shape for the cleaning station tap region.")
 	return errors
 
 
@@ -747,7 +751,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_tap_index = -1
 			if _touches.is_empty():
 				_gesture_blocked = false
-			if finish_selection:
+			if is_tap and _emit_cleaning_station_tap(_tap_origin, touch.position):
+				_cancel_selection()
+			elif finish_selection:
 				_extend_selection(touch.position)
 				_commit_selection()
 			elif _tool_active:
@@ -809,7 +815,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				var is_click: bool = _mouse_down and not _mouse_dragged and mouse.position.distance_to(_mouse_origin) <= tap_drag_threshold
 				_mouse_down = false
-				if _tool_active and _selecting:
+				if is_click and _emit_cleaning_station_tap(_mouse_origin, mouse.position):
+					_cancel_selection()
+				elif _tool_active and _selecting:
 					_extend_selection(mouse.position)
 					_commit_selection()
 				elif is_click and not _tool_active:
@@ -832,6 +840,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			pan_camera(motion.position - _mouse_last)
 		_mouse_last = motion.position
 		get_viewport().set_input_as_handled()
+
+
+func _emit_cleaning_station_tap(origin: Vector2, release: Vector2) -> bool:
+	if cleaning_station_tap_shape == null or not cleaning_station_tap_shape.is_visible_in_tree():
+		return false
+	var shape := cleaning_station_tap_shape.shape as RectangleShape2D
+	if shape == null:
+		return false
+	var region := Rect2(-shape.size * 0.5, shape.size)
+	var to_local_space: Transform2D = cleaning_station_tap_shape.get_global_transform_with_canvas().affine_inverse()
+	if not region.has_point(to_local_space * origin) or not region.has_point(to_local_space * release):
+		return false
+	cleaning_station_tapped.emit()
+	return true
 
 
 func _emit_cell_at(viewport_position: Vector2) -> void:

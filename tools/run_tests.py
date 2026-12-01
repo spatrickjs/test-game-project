@@ -18,6 +18,7 @@ tests = [
     "tests/presentation/button_feedback_test.gd",
     "tests/presentation/infection_alert_test.gd",
     "tests/presentation/encyclopedia_test.gd",
+    "tests/presentation/cleaning_station_test.gd",
     "tests/logic/field_prototype_smoke.gd",
     "tests/logic/disease_activation_test.gd",
     "tests/logic/disease_catalog_test.gd",

@@ -29,7 +29,7 @@ A tap on the station sends the farmer to a standing point beside it. Arrival ope
 
 - On the transition from two clean items to three, clear the farmer's carried diseases and set the pickup protection counter to five. Reopening a finished set shows its completion indicator without restarting the counter.
 - Gate new pickup while the counter is positive. Decrement once after each successfully committed field turn, including turns on which the farmer takes no action. A failed turn leaves the counter untouched. After the fifth successful advance, normal pickup can resume. Leave previously committed field effects in place.
-- Reset clean flags and protection when a new field session begins. For repeat visits after the protection expires, the proposed reset trigger is the next successful disease pickup. That makes the equipment dirty for a new cleaning cycle while preserving the completed set until there is a reason to clean again.
+- Reset clean flags and protection when a new field session begins. After protection expires, the next successful disease pickup makes a completed set dirty again. A partial set retains its completed items between visits.
 
 ## Verification
 
