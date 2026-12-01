@@ -111,11 +111,34 @@ Feature: Undo queued field actions
   @AC_7_1
   Scenario: Undo restores treatment state after a later action fails
     Given a queued treatment finished successfully this turn
+    And the treatment changed active effects, cooldowns, resistance usage, and the treatment resource budget
     And a later queued action failed at resolution
     And the queue is empty
     When the player presses Undo
-    Then the treated plot and treatment bookkeeping return to their pre-treatment state
+    Then the treated plots and their active effects return to their pre-treatment state
+    And the cooldowns, resistance usage, enhancer-use history, mistakes, and events match their pre-treatment values
+    And the treatment resource budget is restored
     And exactly one action point is refunded
+
+  @AC_7_1
+  Scenario: A conflicting direct edit invalidates completed history
+    Given the farmer finished a queued action on plot A this turn
+    And the queue is empty
+    When a field edit outside the queue commits a change to plot A
+    Then Undo is disabled
+    And attempting Undo preserves the direct edit and the remaining action points
+
+  @AC_7_1
+  Scenario: Rejecting a reversal preserves history when the action cap blocks the refund
+    Given the farmer finished a queued action this turn
+    And the queue is empty
+    And the configured action cap has been lowered to the remaining action points
+    When the player requests Undo
+    Then the reversal is rejected
+    And the field, remaining action points, and completed history are unchanged
+    When the action cap is raised enough to accept one more point
+    And the player presses Undo
+    Then the completed action is reversed and exactly one point is refunded
 
   @AC_7_2
   Scenario Outline: Completed history expires at the turn or session boundary
