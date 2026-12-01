@@ -39,6 +39,7 @@ tests = [
     "tests/presentation/terrain_preview_runtime_test.gd",
     "tests/presentation/grass_overlay_test.gd",
     "tests/logic/queued_field_actions_test.gd",
+    "tests/logic/farmer_disease_carriage_test.gd",
     "tests/logic/action_bar_test.gd",
     "tests/presentation/hoe_and_shovel_test.gd",
     "tests/logic/scoring_test.gd",

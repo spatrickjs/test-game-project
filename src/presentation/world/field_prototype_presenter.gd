@@ -278,6 +278,7 @@ func _on_field_initialized() -> void:
 		return
 	_running = true
 	if world_view.farmer_agent != null:
+		world_view.farmer_agent.set_carrying_disease(farming_controller.is_carrying_disease())
 		world_view.farmer_agent.global_position = world_view.standing_point(Vector2i.ZERO, world_view.terrain_layer.to_global(world_view.terrain_layer.map_to_local(Vector2i(-1, 0))))
 	_enter_inspect_mode()
 	turn_label.text = "0"
@@ -963,7 +964,7 @@ func _on_action_queue_changed() -> void:
 
 func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
 	var action: FieldAction = farming_controller.get_current_action()
-	if farming_controller.arrive_at_action(action_id, coordinates) and action != null:
+	if farming_controller.arrive_at_action(action_id, coordinates, turn_controller.disease_database) and action != null:
 		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
 			_play_soil_burst(coordinates, false)
 		elif action.kind == SimulationEnums.FieldActionKind.FERTILIZE:
@@ -1022,6 +1023,8 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 			status_label.text = reason
 	else:
 		status_label.text = "Action complete."
+		if world_view.farmer_agent != null:
+			world_view.farmer_agent.set_carrying_disease(farming_controller.is_carrying_disease())
 	# Refresh treatment panel on action completion
 	if treatment_panel != null and treatment_controller != null:
 		var turn: int = turn_controller.turn_index if turn_controller != null else 0
@@ -1031,10 +1034,14 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 		for ev: Dictionary in treatment_controller.treatment_state.events:
 			if ev.get("type", "") == "expired":
 				status_label.text = "%s expired at (%d, %d)." % [ev.get("treatment_id", ""), ev.get("cell_x", 0), ev.get("cell_y", 0)]
+	if success and not farming_controller.last_carriage_summary.is_empty():
+		status_label.text += " " + farming_controller.last_carriage_summary
 
 
 func _on_queued_harvest_completed(result: HarvestResult) -> void:
 	status_label.text = "Harvested: %.0f%% yield quality." % (100.0 * result.quality_multiplier) if result.success else result.reason
+	if result.success and not farming_controller.last_carriage_summary.is_empty():
+		status_label.text += " " + farming_controller.last_carriage_summary
 	game_state_manager.record_harvest(result)
 
 
