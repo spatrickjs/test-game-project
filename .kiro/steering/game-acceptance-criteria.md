@@ -10,6 +10,8 @@ The project uses Gherkin feature files to define expected game behavior.
 
 ## Rules
 
+For new features, start with `.kiro/specs/<feature>/brief.md`. Use the [brief template](../specs/templates/brief.md) to capture the feature overview, player-facing scope, and open questions before drafting Gherkin scenarios.
+
 1. Always consult the relevant Gherkin feature file before implementing a feature.
 2. Treat Gherkin scenarios as acceptance criteria.
 3. Do not introduce functionality that contradicts existing scenarios.

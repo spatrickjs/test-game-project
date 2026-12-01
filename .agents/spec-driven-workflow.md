@@ -1,6 +1,10 @@
 # Spec-driven workflow
 
-Use the repository's existing `.kiro/specs/<feature>/{requirements,design,tasks}.md` convention and Gherkin acceptance criteria in `features/`. This file defines process; [architecture.md](architecture.md) owns constraints and [testing-guidelines.md](testing-guidelines.md) owns all test execution timing.
+Keep feature briefs, requirements, designs, and tasks in `.kiro/specs/<feature>/` and Gherkin acceptance criteria in `features/`. This file defines process; [architecture.md](architecture.md) owns constraints and [testing-guidelines.md](testing-guidelines.md) owns all test execution timing.
+
+## 0. Write the feature brief
+
+For new features, create `.kiro/specs/<feature>/brief.md` from the [brief template](../.kiro/specs/templates/brief.md) before drafting Gherkin. Summarize the player-facing capabilities, intended outcome, and open scope questions. Use the brief to guide the Gherkin scenarios.
 
 ## 1. Analyze requirements
 
