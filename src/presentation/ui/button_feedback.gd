@@ -2,7 +2,7 @@ extends Control
 ## Animates drawing only, keeping the button's input rectangle stable.
 
 @export var button: Button
-@export_range(0.8, 1.0, 0.01) var press_scale: float = 0.95
+@export_range(0.8, 1.1, 0.01) var press_scale: float = 0.95
 @export_range(0.01, 0.5, 0.01) var animation_duration: float = 0.1
 @export var selected_color: Color = Color("ffd166")
 @export_range(1.0, 6.0, 0.5) var outline_thickness: float = 3.0
