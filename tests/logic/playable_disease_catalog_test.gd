@@ -41,6 +41,7 @@ func _exercise(catalog: DiseaseDatabase, disease: DiseaseData, algorithm: int) -
 	turns.reset_clock()
 	_check(farming.initialize_field(), context + ": field initializes")
 	_check(farming.try_plant(Vector2i.ZERO, disease.target_crop) and farming.try_plant(Vector2i(1, 0), disease.target_crop), context + ": compatible crop planting")
+	_check(farming.get_discovered_diseases().is_empty(), context + ": healthy plots leave profiles locked")
 	_check(turns.advance_turn(), context + ": automatic introduction succeeds: " + turns.last_error)
 	var request: DiseaseActivationRequest = farming.last_turn_introduction
 	if request == null:
@@ -50,6 +51,7 @@ func _exercise(catalog: DiseaseDatabase, disease: DiseaseData, algorithm: int) -
 		farming.free()
 		return ""
 	_check(request.disease_id == disease.disease_id, context + ": requested identity selected")
+	_check(farming.get_discovered_diseases() == [disease.disease_id], context + ": committed introduction unlocks its profile")
 	var neighbor: Vector2i = Vector2i(1 - request.coordinates.x, 0)
 	_check(not farming.get_grid_snapshot().get_cell(neighbor).has_active_disease, context + ": no spread on introduction turn")
 	_check(turns.advance_turn(), context + ": next turn succeeds with full catalog: " + turns.last_error)
