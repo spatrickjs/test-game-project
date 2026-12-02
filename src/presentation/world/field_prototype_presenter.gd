@@ -140,7 +140,6 @@ func _ready() -> void:
 		farming_controller.shop_controller = shop
 		_connect_once(shop.purchase_completed, game_state_manager.publish_harvest_points_spent.unbind(2))
 	_setup_bag_items()
-	_setup_shop()
 	_set_controls_enabled(false)
 	var crop_buttons: Array[Button] = [sugarcane_button, rice_button, corn_button]
 	if _seed_drawer != null:
@@ -173,8 +172,12 @@ func _ready() -> void:
 	# Game loop setup.
 	turn_controller.game_state_manager = game_state_manager
 	farming_controller.game_state_manager = game_state_manager
-	if treatment_controller != null:
-		farming_controller.treatment_controller = treatment_controller
+	if treatment_controller == null:
+		treatment_controller = TreatmentController.new()
+		treatment_controller.treatment_config = preload("res://src/data/treatments/treatment_config.tres")
+	treatment_controller.disease_database = turn_controller.disease_database
+	farming_controller.treatment_controller = treatment_controller
+	_setup_shop()
 	_create_overlays()
 	_score_label = hud_panel.get_node_or_null("Margin/Controls/ScoreLabel") as Label
 	_update_score_display()
@@ -200,7 +203,16 @@ func _setup_shop() -> void:
 		_shop_button.tooltip_text = "Shop unavailable"
 		push_error("\n".join(errors))
 		return
-	shop_panel.configure(shop_catalog, farming_controller.shop_controller)
+	var crop_art: Dictionary[SimulationEnums.CropType, Texture2D] = {
+		SimulationEnums.CropType.SUGARCANE: sugarcane_button.icon,
+		SimulationEnums.CropType.RICE: rice_button.icon,
+		SimulationEnums.CropType.CORN: corn_button.icon,
+	}
+	shop_panel.configure(shop_catalog, farming_controller.shop_controller, treatment_controller,
+		farming_controller.crop_database, crop_art)
+	var no_focus_border := StyleBoxEmpty.new()
+	_shop_button.add_theme_stylebox_override("focus", no_focus_border)
+	shop_panel.close_button.add_theme_stylebox_override("focus", no_focus_border)
 	world_view.register_ui_input_root(shop_panel)
 	_connect_once(_shop_button.pressed, _open_shop)
 	_connect_once(shop_panel.close_requested, _close_shop)
@@ -759,7 +771,7 @@ func _select_management_tool(mode: ToolMode) -> void:
 		var item: ShopItemData = shop_catalog.get_item(BAG_ITEM_IDS[mode])
 		var tname: String = item.display_name if item != null else String(BAG_ITEM_IDS[mode]).capitalize()
 		selected_crop_label.text = "Tool: %s" % tname
-		status_label.text = "Click a crop tile to queue %s treatment." % tname.to_lower()
+		status_label.text = "Choose a highlighted tile to apply %s." % tname.to_lower()
 		return
 	if mode in [ToolMode.TOOL_WATER, ToolMode.TOOL_FERTILIZE]:
 		selected_crop_label.text = "Tool: Water" if mode == ToolMode.TOOL_WATER else "Tool: Fertilize"
@@ -1514,6 +1526,7 @@ func _on_play_again_pressed() -> void:
 		return
 	if farming_controller.shop_controller != null:
 		farming_controller.shop_controller.clear_bag()
+	treatment_controller.treatment_state = TreatmentState.new()
 	game_state_manager.start_game()
 
 

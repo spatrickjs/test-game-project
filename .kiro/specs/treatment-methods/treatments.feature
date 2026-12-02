@@ -19,7 +19,7 @@ Feature: Chemical and biological treatments
   Scenario: Treatment takes effect when the farmer arrives
     Given a fungicide action is queued on a fungal-infected cell
     When the farmer reaches the target and the action commits
-    Then the fungicide effect is active on the 3x3 area
+    Then the fungicide effect is active on the selected crop
     And the cost is deducted
     And the fungicide cooldown starts
 
@@ -45,12 +45,11 @@ Feature: Chemical and biological treatments
     And the cost is still spent
     And a mistake is recorded with the treatment, disease, and cell
 
-  Scenario: Mixed-disease area only affects matching cells
-    Given an area with a RICE_BLAST cell and a BACTERIAL_LEAF_BLIGHT cell
-    When a fungicide commits on the area
-    Then the RICE_BLAST cell has the fungicide effect
-    And the BACTERIAL_LEAF_BLIGHT cell has no effect
-    And one mistake is recorded
+  Scenario: Fungicide affects only the selected infected crop
+    Given two adjacent crops infected with RICE_BLAST
+    When the farmer applies fungicide to one crop
+    Then the selected crop has the fungicide effect
+    And the adjacent crop has no effect
 
   Scenario: Curative treatment on a healthy cell is not a mistake
     Given a healthy cell

@@ -11,7 +11,7 @@ func _initialize() -> void:
 	_scenario_queue_cap()
 	_scenario_cooldown_rejected()
 	_scenario_fungicide_on_bacterial_nothing()
-	_scenario_mixed_disease_area()
+	_scenario_single_infected_crop()
 	_scenario_curative_on_healthy_not_mistake()
 	_scenario_fungicide_reduces_transmission()
 	_scenario_fungicide_lasts_3_turns()
@@ -142,20 +142,18 @@ func _scenario_fungicide_on_bacterial_nothing() -> void:
 		fail("Fungicide on bacterial: cost/cooldown should still be charged")
 
 
-# Scenario: Mixed-disease area only affects matching cells
-func _scenario_mixed_disease_area() -> void:
+# Scenario: Fungicide affects only the selected infected crop
+func _scenario_single_infected_crop() -> void:
 	var s: Dictionary = _make_setup()
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
-	_infect(grid, Vector2i(2, 3), SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT)
+	_infect(grid, Vector2i(2, 3), SimulationEnums.DiseaseId.RICE_BLAST)
 	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
-	if tc.treatment_state.get_effect(Vector2i(2, 2), &"fungicide") == nil:
-		fail("Mixed area: RICE_BLAST cell should have effect")
+	if tc.treatment_state.get_effect(Vector2i(2, 2), &"fungicide") == null:
+		fail("Single target: selected Rice Blast crop should have an effect")
 	if tc.treatment_state.get_effect(Vector2i(2, 3), &"fungicide") != null:
-		fail("Mixed area: BLB cell should have no effect")
-	if tc.treatment_state.mistakes.size() < 1:
-		fail("Mixed area: at least one mistake should be recorded")
+		fail("Single target: adjacent Rice Blast crop should have no effect")
 
 
 # Scenario: Curative treatment on a healthy cell is not a mistake

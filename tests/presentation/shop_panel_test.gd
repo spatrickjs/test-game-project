@@ -23,8 +23,36 @@ func _run() -> void:
 	await process_frame
 	_check(panel.visible and panel.item_buttons.get_child_count() == 7, "Shop button opens the seven-item catalog")
 	_check(panel.balance_label.text.contains("10000"), "Displays the test balance")
+	_check(field._shop_button.get_theme_stylebox("focus") is StyleBoxEmpty
+		and panel.close_button.get_theme_stylebox("focus") is StyleBoxEmpty, "Shop and Close use borderless focus styling")
+	for child: Node in panel.item_buttons.get_children():
+		_check((child as Button).icon != null, "Every shop item has a catalog icon")
+	var all_crop_art: Array[Texture2D] = [field.sugarcane_button.icon, field.rice_button.icon, field.corn_button.icon]
+	var affected_crop_art: Array[Texture2D] = [field.sugarcane_button.icon, field.rice_button.icon]
+	_check(_visible_crop_art(panel) == all_crop_art, "Fungicide displays all three matching crop button icons")
+	_check(panel.item_purpose.text.contains("Treats: Rice Blast, Sugarcane Smut, Common Corn Rust, Philippine Downy Mildew, Ear Rot."),
+		"Fungicide lists all fungal diseases")
+	(panel.item_buttons.get_child(1) as Button).pressed.emit()
+	_check(_visible_crop_art(panel) == affected_crop_art, "Bactericide displays just the sugarcane and rice icons")
+	_check(panel.item_purpose.text.contains("Treats: Leaf Scald, Bacterial Leaf Blight."), "Bactericide lists both bacterial diseases")
+	(panel.item_buttons.get_child(2) as Button).pressed.emit()
+	_check(panel.item_purpose.text.contains("Helps prevent: Rice Blast"), "Protectant describes prevention")
+	(panel.item_buttons.get_child(3) as Button).pressed.emit()
+	_check(panel.item_purpose.text.contains("Reduces damage from: Rice Blast") and panel.item_purpose.text.contains("Ear Rot."),
+		"Crop Enhancer describes disease damage reduction")
+	(panel.item_buttons.get_child(4) as Button).pressed.emit()
+	_check(_visible_crop_art(panel) == affected_crop_art, "Insecticide displays crops with vector-borne disease")
+	_check(panel.item_purpose.text.contains("Treats: Red-Striped Soft Scale Insect, Rice Tungro."), "Insecticide lists both vector-borne diseases")
+	await process_frame
+	var scroll := panel.item_buttons.get_parent() as ScrollContainer
+	var purchase_rect: Rect2 = panel.purchase_button.get_global_rect()
+	_scroll_catalog_to_end(scroll)
+	await process_frame
+	_check(scroll.scroll_vertical > 0, "Mouse wheel scrolls the catalog")
+	_check(panel.purchase_button.get_global_rect() == purchase_rect, "Checkout stays in place while browsing")
 	var fence: Button = panel.item_buttons.get_child(6)
 	_click(fence)
+	_check(not panel.crop_icons_row.visible, "Fence hides the treatment crop icons")
 	_click(panel.increase_button)
 	_check(panel.item_name.text == "Fence" and panel.total_label.text == "Total: 20 HP", "Selection and quantity update total")
 	_click(panel.purchase_button)
@@ -68,8 +96,10 @@ func _check_live_currency(use_touch: bool = false) -> void:
 
 	_activate(field._shop_button, use_touch)
 	await process_frame
-	_check(panel.visible and panel.balance_label.text == "Harvest points: 99" and field._score_label.text == "Score: 99 / 219",
+	_check(panel.visible and panel.balance_label.text == "Harvest Points: 99" and field._score_label.text == "Score: 99 / 219",
 		"AC_1_2: the shop and HUD display the same whole points")
+	_scroll_catalog_to_end(panel.item_buttons.get_parent() as ScrollContainer)
+	await process_frame
 	_activate(panel.item_buttons.get_child(5) as Button, use_touch)
 	_check(panel.total_label.text == "Total: 15 HP", "AC_1_2: show the fertilizer price")
 	_activate(panel.item_buttons.get_child(6) as Button, use_touch)
@@ -80,7 +110,7 @@ func _check_live_currency(use_touch: bool = false) -> void:
 	_check(panel.total_label.text == "Total: 10 HP", "Quantity decreases by one per activation")
 	_activate(panel.purchase_button, use_touch)
 	_check(is_equal_approx(game.total_score, 89.5) and shop.owned_quantity(&"fence") == 1
-		and panel.balance_label.text == "Harvest points: 89" and field._score_label.text == "Score: 89 / 219",
+		and panel.balance_label.text == "Harvest Points: 89" and field._score_label.text == "Score: 89 / 219",
 		"AC_1_3: one fence and one debit reflected in both displays")
 	panel.quantity_field.text = "9"
 	panel.quantity_field.text_changed.emit(panel.quantity_field.text)
@@ -122,6 +152,27 @@ func _harvest_corn(field: FieldPrototypePresenter, target: Vector2i, quality_los
 	action.kind = SimulationEnums.FieldActionKind.HARVEST
 	action.target = target
 	return farming.enqueue_action(action) and QueueDriver.finish(field)
+
+
+func _visible_crop_art(panel: ShopPanel) -> Array[Texture2D]:
+	var textures: Array[Texture2D] = []
+	for child: Node in panel.crop_icons_row.get_children():
+		var icon := child as TextureRect
+		if icon != null and icon.is_visible_in_tree():
+			textures.append(icon.texture)
+	return textures
+
+
+func _scroll_catalog_to_end(scroll: ScrollContainer) -> void:
+	var point: Vector2 = scroll.get_global_transform_with_canvas() * (scroll.size * 0.5)
+	for step: int in range(12):
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+		wheel.position = point
+		wheel.global_position = point
+		for pressed: bool in [true, false]:
+			wheel.pressed = pressed
+			root.push_input(wheel)
 
 
 func _activate(button: Button, use_touch: bool) -> void:

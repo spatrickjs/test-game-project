@@ -18,6 +18,8 @@ Verified by static inspection of [spatrickjs/test-game-project](https://github.c
 | Concern | Start here / existing behavior |
 |---|---|
 | Field actions | `src/logic/farming/farming_controller.gd`: `enqueue_action`, `action_error`, `arrive_at_action`; reservations and revisions reject conflicting/stale requests. Move commits at delivery. `undo_action` cancels the newest pending entry first, then reverses completed actions in the current turn. |
+| Shop treatments | `FieldPrototypePresenter` supplies a default session treatment controller using the treatment catalog and the field's disease database. The field highlights treatment targets with at least one matching crop. Queueing and arrival both check eligibility, and a successful arrival consumes the purchased unit. Retry clears active effects and cooldowns. |
+| Recovery visuals | `FieldWorldView.render_crops` selects the healthy growth-stage sprite for fully recovered crops after the turn refresh. Infectious and dead crops retain their disease visual when one is configured. |
 | Turn orchestration | `src/logic/turns/turn_controller.gd`: `advance_turn`; field staging in `FarmingController.advance_simulated_turn`; clock advances after successful field commit. |
 | Session outcomes | `src/logic/turns/game_state_manager.gd`: MENU/PLAYING/GAME_OVER/VICTORY; defaults are five successful harvests and twenty turns. |
 | Simulation | `src/simulation/simulation_controller.gd`; `models/` contains SIR, SEIR, stochastic CA, growth, moisture, and transmission calculations; `grid/grid_neighborhood.gd` supplies geometry. |
