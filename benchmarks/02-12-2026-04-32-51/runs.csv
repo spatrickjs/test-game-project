@@ -1,0 +1,4 @@
+run_id,device_type,device_model,avd_profile,android_version,cpu_architecture,godot_version,linux_host_cpu_model,linux_host_ram_mib,avd_cpu_cores,avd_ram_mib,phone_chipset,phone_ram_mib
+c68a61f0cd5d3d62b57604e8334e18f6,emulator,sdk_gphone64_x86_64,Medium_Phone_API_37.0,17,x86_64,4.7-stable (official),AMD Ryzen 7 5800U with Radeon Graphics,14314,6,4096,,
+822c78dd1f009ad2681c3391a5b7f7d6,emulator,sdk_gphone64_x86_64,Medium_Phone_API_37.0,17,x86_64,4.7-stable (official),AMD Ryzen 7 5800U with Radeon Graphics,14314,6,4096,,
+dc33e48804dc42d5e3b094624926ca1f,emulator,sdk_gphone64_x86_64,Medium_Phone_API_37.0,17,x86_64,4.7-stable (official),AMD Ryzen 7 5800U with Radeon Graphics,14314,6,4096,,

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bbhjqccg6e3uk"
+
+[deps]
+
+files=["res://benchmarks/02-12-2026-04-32-51/runs.device.translation", "res://benchmarks/02-12-2026-04-32-51/runs.device.translation", "res://benchmarks/02-12-2026-04-32-51/runs.avd.translation", "res://benchmarks/02-12-2026-04-32-51/runs.android.translation", "res://benchmarks/02-12-2026-04-32-51/runs.cpu.translation", "res://benchmarks/02-12-2026-04-32-51/runs.godot.translation", "res://benchmarks/02-12-2026-04-32-51/runs.linux.translation", "res://benchmarks/02-12-2026-04-32-51/runs.linux.translation", "res://benchmarks/02-12-2026-04-32-51/runs.avd.translation", "res://benchmarks/02-12-2026-04-32-51/runs.avd.translation"]
+
+source_file="res://benchmarks/02-12-2026-04-32-51/runs.csv"
+dest_files=["res://benchmarks/02-12-2026-04-32-51/runs.device.translation", "res://benchmarks/02-12-2026-04-32-51/runs.device.translation", "res://benchmarks/02-12-2026-04-32-51/runs.avd.translation", "res://benchmarks/02-12-2026-04-32-51/runs.android.translation", "res://benchmarks/02-12-2026-04-32-51/runs.cpu.translation", "res://benchmarks/02-12-2026-04-32-51/runs.godot.translation", "res://benchmarks/02-12-2026-04-32-51/runs.linux.translation", "res://benchmarks/02-12-2026-04-32-51/runs.linux.translation", "res://benchmarks/02-12-2026-04-32-51/runs.avd.translation", "res://benchmarks/02-12-2026-04-32-51/runs.avd.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

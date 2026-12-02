@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dvmkqun5kq44s"
+
+[deps]
+
+source_file="res://benchmarks/02-12-2026-04-35-56/memory.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

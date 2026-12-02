@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bpqhoqra2tf4e"
+
+[deps]
+
+files=["res://benchmarks/02-12-2026-04-32-51/memory.scenario.translation", "res://benchmarks/02-12-2026-04-32-51/memory.sampling.translation", "res://benchmarks/02-12-2026-04-32-51/memory.elapsed.translation", "res://benchmarks/02-12-2026-04-32-51/memory.process.translation"]
+
+source_file="res://benchmarks/02-12-2026-04-32-51/memory.csv"
+dest_files=["res://benchmarks/02-12-2026-04-32-51/memory.scenario.translation", "res://benchmarks/02-12-2026-04-32-51/memory.sampling.translation", "res://benchmarks/02-12-2026-04-32-51/memory.elapsed.translation", "res://benchmarks/02-12-2026-04-32-51/memory.process.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
