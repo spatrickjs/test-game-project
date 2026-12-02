@@ -39,8 +39,17 @@ func _run() -> void:
 	_check(not farm.seed_infection(rice, disease, catalog, simulation), "Reject seeding an empty tile.")
 	_check(farm.get_discovered_diseases().is_empty(), "Rejected changes must not unlock profiles.")
 	_check(farm.try_plant(rice, SimulationEnums.CropType.RICE), "Plant test rice.")
-	field._book_button.pressed.emit()
-	_check(paused and book.visible, "BookButton opens a modal.")
+	await process_frame
+	var button: Button = field._book_button
+	var click_position: Vector2 = button.get_global_transform_with_canvas() * (button.size / 2.0)
+	for pressed: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = click_position
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		root.push_input(click, true)
+	var layer := book.get_parent() as CanvasLayer
+	_check(paused and book.is_visible_in_tree() and layer.visible, "Clicking BookButton displays the encyclopedia and pauses gameplay.")
 	_check(book.left_page.get_child_count() > 0 and book.right_page.get_child_count() > 0, "Tutorial renders both panels.")
 	_check(not book.select_page("rice-blast"), "An undiscovered profile is locked.")
 	book.close()

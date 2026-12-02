@@ -26,7 +26,9 @@ static func _prepare_test_wallet(scene: FieldPrototypePresenter, stock_tools: bo
 	scene.farming_controller.shop_controller = shop
 	if stock_tools:
 		for item: ShopItemData in scene.shop_catalog.items:
-			var stocked: bool = shop.purchase(item.item_id, 100, item.unit_price * 100)
+			var total: int = item.unit_price * 100
+			wallet[0] += total
+			var stocked: bool = shop.purchase(item.item_id, 100, total)
 			assert(stocked, "Could not stock the gameplay test fixture.")
 
 static func start(scene: FieldPrototypePresenter) -> void:

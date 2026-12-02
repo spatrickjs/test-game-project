@@ -27,4 +27,4 @@ The field scene has a `HUD/ShopButton` with press feedback and a “Shop coming 
 | R-3 Tools Bag | AC-1.8 | Selection, queuing, cancellation, and invalid actions preserve the owned count. |
 | R-2 Checkout | AC-1.9 | The player can spend the full balance on any positive whole quantity they can afford. |
 
-The [Gherkin scenarios](gherkin.feature) use matching acceptance IDs. Prototype prices are Fertilizer and Fence at 2, Fungicide, Bactericide, and Insecticide at 4, and Protectant Fungicide and Crop Enhancer at 6 harvest points per unit. Verify checkout with a test balance until #17 provides live balance and debit.
+The [Gherkin scenarios](gherkin.feature) use matching acceptance IDs. Unit prices in harvest points are 50 for Fungicide, Bactericide, and Insecticide, 60 for Protectant Fungicide, 65 for Crop Enhancer, 15 for Fertilizer, and 10 for Fence.

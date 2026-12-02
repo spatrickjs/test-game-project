@@ -283,7 +283,7 @@ func _expect_full_budget(allowance: int) -> void:
 	_check(_farming.get_max_actions() == allowance, "Scheduled allowance is %d" % allowance)
 	_check(_farming.get_actions_remaining() == allowance, "Refilled to %d" % allowance)
 	var label: Label = _scene.action_bar_view.action_bar_label
-	_check(label.text == "Actions: %d / %d" % [allowance, allowance], "HUD reflects the full daily budget")
+	_check(label.text == "Actions left: %d / %d" % [allowance, allowance], "HUD reflects the full daily budget")
 
 
 func _test_progression_schedules() -> void:
@@ -315,7 +315,7 @@ func _test_progression_schedules() -> void:
 					_check(QueueDriver.finish(_scene), "Commit a Day 17 action")
 			var extra_action: FieldAction = _request(Kind.FENCE, Vector2i(5, 0))
 			_check(not _farming.enqueue_action(extra_action), "Day 17 rejects a twenty-first action")
-			_check(_scene.action_bar_view.action_bar_label.text == "Actions: 0 / 20", "HUD shows the exhausted capped budget")
+			_check(_scene.action_bar_view.action_bar_label.text == "Actions left: 0 / 20", "HUD shows the exhausted capped budget")
 
 
 func _test_session_configuration() -> void:
@@ -331,7 +331,7 @@ func _test_session_configuration() -> void:
 	_turn_controller.simulation_controller = null
 	_check(not _turn_controller.advance_turn(), "Reject the day advance")
 	_check(_turn_controller.turn_index == 1, "Failed advance preserves the day")
-	_check(_scene.action_bar_view.action_bar_label.text == "Actions: 4 / 10", "Failed advance preserves the override and spent points")
+	_check(_scene.action_bar_view.action_bar_label.text == "Actions left: 4 / 10", "Failed advance preserves the override and spent points")
 	_turn_controller.simulation_controller = simulation
 	_check(_turn_controller.advance_turn(), "Advance after clearing the failure")
 	_expect_full_budget(7)

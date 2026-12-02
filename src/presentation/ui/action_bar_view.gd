@@ -7,8 +7,7 @@ extends Control
 
 
 func _ready() -> void:
-	if action_bar_label != null:
-		action_bar_label.text = "Actions: 0 / 0"
+	set_counts(0, 0)
 
 
 func validate_configuration() -> PackedStringArray:
@@ -20,4 +19,4 @@ func validate_configuration() -> PackedStringArray:
 
 func set_counts(remaining: int, max: int) -> void:
 	if action_bar_label != null:
-		action_bar_label.text = "Actions: %d / %d" % [remaining, max]
+		action_bar_label.text = "Actions left: %d / %d" % [remaining, max]

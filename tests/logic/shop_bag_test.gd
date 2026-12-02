@@ -29,6 +29,9 @@ func _run() -> void:
 	await field._bag_drawer._slide.finished
 	await process_frame
 	var row: HBoxContainer = scroll.get_child(0) as HBoxContainer
+	for button: Button in field._bag_buttons.values():
+		_check(button.icon != null and button.size.is_equal_approx(field.fence_button.size),
+			"%s uses an icon in a standard-size bag slot" % button.name)
 	var tool_width: float = field.fence_button.size.x
 	var gap: int = row.get_theme_constant("separation")
 	_check(is_equal_approx(reveal.size.x, tool_width * 3 + gap * 2) and row.size.x > scroll.size.x, "Tray fits three tools")

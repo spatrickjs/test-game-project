@@ -239,10 +239,12 @@ func _test_saved_scene() -> void:
 	scene._on_start_pressed()
 	check(scene.farming_controller.try_plant(Vector2i.ZERO, SimulationEnums.CropType.RICE), "Plant saved scene fixture")
 	check(scene.turn_controller.advance_turn() and activation.get_state_snapshot().introductions_committed == 1, "Saved scene activates during play")
+	scene.game_state_manager.turn_limit = 1
 	scene.game_state_manager.check_turn_limit(scene.game_state_manager.turn_limit)
 	check(not scene.turn_controller.advance_turn(), "Saved scene blocks after game over")
 	scene._on_play_again_pressed()
 	check(scene.game_state_manager.is_playing() and scene.turn_controller.turn_index == 0 and activation.get_state_snapshot().introductions_committed == 0, "Play Again clears activation and session history")
+	scene.game_state_manager.turn_limit = 0
 	check(scene.farming_controller.try_plant(Vector2i.ZERO, SimulationEnums.CropType.RICE) and scene.turn_controller.advance_turn(), "Restart remains playable")
 	scene.queue_free()
 	await process_frame

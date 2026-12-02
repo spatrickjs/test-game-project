@@ -98,6 +98,12 @@ func _check_live_currency(use_touch: bool = false) -> void:
 	await process_frame
 	_check(panel.visible and panel.balance_label.text == "Harvest Points: 99" and field._score_label.text == "Score: 99 / 219",
 		"AC_1_2: the shop and HUD display the same whole points")
+	_check(panel.total_label.text == "Total: 50 HP", "Fungicide quote uses the new unit price")
+	_activate(panel.increase_button, use_touch)
+	_check(panel.total_label.text == "Total: 100 HP", "Two fungicide units cost 100 HP")
+	_activate(panel.purchase_button, use_touch)
+	_check(panel.feedback_label.text.contains("Insufficient") and shop.balance() == 99
+		and shop.owned_quantity(&"fungicide") == 0, "A 99-point balance cannot buy two fungicide units")
 	_scroll_catalog_to_end(panel.item_buttons.get_parent() as ScrollContainer)
 	await process_frame
 	_activate(panel.item_buttons.get_child(5) as Button, use_touch)

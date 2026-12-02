@@ -62,7 +62,7 @@ func advance_turn() -> bool:
 		last_error = "\n".join(errors)
 		return false
 	_advancing = true
-	var allow_introduction: bool = game_state_manager == null or turn_index + 1 < game_state_manager.turn_limit
+	var allow_introduction: bool = game_state_manager == null or not game_state_manager.has_reached_turn_limit(turn_index + 1)
 	if not farming_controller.advance_simulated_turn(simulation_controller, disease_database, weather_manager, turn_index, disease_activation_controller, allow_introduction):
 		last_error = farming_controller.last_error
 		_advancing = false

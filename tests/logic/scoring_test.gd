@@ -53,8 +53,18 @@ func _run() -> void:
 	game2.check_turn_limit(3)
 	_check(game2.current_state == GameStateManager.State.GAME_OVER and not game2.is_playing(), "Reaching turn limit loses")
 
+	var unlimited_game := GameStateManager.new()
+	unlimited_game.start_game()
+	unlimited_game.check_turn_limit(25)
+	_check(unlimited_game.is_playing() and unlimited_game.turns_reached == 25, "Default game tracks turns past the old cutoff")
+	unlimited_game.record_harvest(_make_receipt(SimulationEnums.CropType.CORN, 4999.0))
+	_check(unlimited_game.is_playing(), "Default quota requires 5000 points")
+	unlimited_game.record_harvest(_make_receipt(SimulationEnums.CropType.CORN, 1.0))
+	_check(unlimited_game.current_state == GameStateManager.State.VICTORY, "Reaching 5000 points after turn 24 wins")
+
 	game.free()
 	game2.free()
+	unlimited_game.free()
 	if _failures.is_empty():
 		print("SCORING_PASS")
 		quit(0)
