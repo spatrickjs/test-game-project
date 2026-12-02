@@ -21,11 +21,13 @@ class RejectingController:
 
 func _initialize() -> void:
 	var runner := Benchmark.new()
-	check(runner.selected_fields().size() == 6 and runner.selected_runs().size() == 3,
+	check(runner.selected_fields().size() == 8 and runner.selected_runs().size() == 3,
 		"Empty slots select the full matrix")
-	var expected: Array[int] = [1, 4, 1, 16, 1, 65]
+	var expected: Array[int] = [1, 4, 1, 16, 1, 65, 1, 500]
+	var sizes: Array[int] = [9, 9, 18, 18, 36, 36, 100, 100]
 	for index: int in range(expected.size()):
 		var preset: BenchmarkFieldPreset = runner.selected_fields()[index]
+		check(preset.dimensions == Vector2i(sizes[index], sizes[index]), "Default grid dimensions")
 		check(preset.infection_coordinates.size() == expected[index], "Default infection count")
 		check(preset.planted_plot_count == preset.dimensions.x * preset.dimensions.y, "Default full planting")
 		for settings: BenchmarkRunPreset in runner.selected_runs():
@@ -45,7 +47,7 @@ func _initialize() -> void:
 	check(runner.selected_fields() == [field] and runner.selected_runs().size() == 3, "Custom field only")
 	runner.field_preset = null
 	runner.run_preset = run
-	check(runner.selected_fields().size() == 6 and runner.selected_runs() == [run], "Custom run only")
+	check(runner.selected_fields().size() == 8 and runner.selected_runs() == [run], "Custom run only")
 	runner.field_preset = field
 	check(runner.selected_fields() == [field] and runner.selected_runs() == [run], "Both custom slots")
 	runner.free()
