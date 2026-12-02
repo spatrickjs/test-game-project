@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BenchmarkRunPreset" format=3 uid="uid://cfn5fc4toyals"]
+
+[ext_resource type="Script" uid="uid://p04eq8f1e36e" path="res://src/data/benchmark/benchmark_run_preset.gd" id="1_esxrs"]
+
+[resource]
+script = ExtResource("1_esxrs")
+model = 1

@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cdc7o25qtk70o"
+
+[deps]
+
+source_file="res://benchmarks/02-12-2026-04-30-29/timings.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

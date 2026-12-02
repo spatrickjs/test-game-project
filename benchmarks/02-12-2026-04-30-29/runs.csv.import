@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://b6h5hcjgwcfoo"
+
+[deps]
+
+source_file="res://benchmarks/02-12-2026-04-30-29/runs.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

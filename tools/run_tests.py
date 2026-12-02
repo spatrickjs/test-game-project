@@ -28,6 +28,7 @@ tests = [
     "tests/logic/simulation_scaffold_test.gd",
     "tests/logic/disease_playtest_test.gd",
     "tests/simulation/epidemiology_models_test.gd",
+    "tests/logic/mobile_benchmark_test.gd",
     "tests/simulation/transmission_modifiers_test.gd",
     "tests/presentation/tile_inspector_builder_editor_test.gd",
     "tests/presentation/crop_growth_visuals_test.gd",

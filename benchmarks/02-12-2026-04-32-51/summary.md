@@ -1,0 +1,148 @@
+# Mobile algorithm benchmark
+
+## TIMING run c68a61f0cd5d3d62b57604e8334e18f6
+
+Complete
+
+Exploratory emulator measurements.
+
+
+### SPATIAL_SIR 9×9, 81 planted, 1 initially infectious
+
+Scenario ID: `f95711c0c6b8d015e3fc0e441fe1c79d6dcc246088bce72a1fa6f0b2d5fbd237`
+
+- 100 turns, median 5911.5 µs, p95 6076 µs.
+
+### SPATIAL_SEIR 9×9, 81 planted, 1 initially infectious
+
+Scenario ID: `e0a92eb9ae17019c66e28f6c23ce9a46be095d1553d0b47c01739c0157e41bfa`
+
+- 100 turns, median 5928.5 µs, p95 6066 µs.
+
+### STOCHASTIC_CA_SIR 9×9, 81 planted, 1 initially infectious
+
+Scenario ID: `b2e6ade1c22279ecbaed0c26bdccf4a86d234029ae0117831d2dc97fe5ba6685`
+
+- 100 turns, median 6128 µs, p95 6325 µs.
+
+### SPATIAL_SIR 9×9, 81 planted, 4 initially infectious
+
+Scenario ID: `526d25feaf73d6285da6d82afbe47ce3f53f8c222daf5d28e5efe8ed06d8fb82`
+
+- 100 turns, median 6052 µs, p95 6794 µs.
+
+### SPATIAL_SEIR 9×9, 81 planted, 4 initially infectious
+
+Scenario ID: `2edf3b7c4c9076348f1e75322532f2a29c1e8ef6e00ce679972eb175d9aa4111`
+
+- 100 turns, median 6004 µs, p95 6189 µs.
+
+### STOCHASTIC_CA_SIR 9×9, 81 planted, 4 initially infectious
+
+Scenario ID: `68835d1308f5dbe36c2fccc36b2ae7c30c100d771434ab8c17c6e98e32a8c548`
+
+- 100 turns, median 6192.5 µs, p95 7827 µs.
+
+### SPATIAL_SIR 18×18, 324 planted, 1 initially infectious
+
+Scenario ID: `0e24a7cba20e102eca8843968addee14338d30644dbbac1bf02baee5c43e1c99`
+
+- 100 turns, median 24947.5 µs, p95 28620 µs.
+
+### SPATIAL_SEIR 18×18, 324 planted, 1 initially infectious
+
+Scenario ID: `23c8d25ce797952663b93c0cf4af476ef0e2af4e4d0e112c5180c74d7bdc3810`
+
+- 100 turns, median 23942 µs, p95 24748 µs.
+
+### STOCHASTIC_CA_SIR 18×18, 324 planted, 1 initially infectious
+
+Scenario ID: `abf503ac40b8f88ed32842a45ded874b8e77c4375e013ce9b42fa1de588544fb`
+
+- 100 turns, median 24775.5 µs, p95 26455 µs.
+
+### SPATIAL_SIR 18×18, 324 planted, 16 initially infectious
+
+Scenario ID: `df332fcc2419001b241d30c236afa720bce2f96824649987beb6e960947fddee`
+
+- 100 turns, median 23720.5 µs, p95 24561 µs.
+
+### SPATIAL_SEIR 18×18, 324 planted, 16 initially infectious
+
+Scenario ID: `e1120378065c71f2c481b8c63e9a653044e84376adbea666a45fd83cfe47d0fd`
+
+- 100 turns, median 23646 µs, p95 24620 µs.
+
+### STOCHASTIC_CA_SIR 18×18, 324 planted, 16 initially infectious
+
+Scenario ID: `2d23dc492e1c0cd2a84d3f463058429e69b1b7e971269bfd8d43c369ef186433`
+
+- 100 turns, median 25984 µs, p95 29838 µs.
+
+### SPATIAL_SIR 36×36, 1296 planted, 1 initially infectious
+
+Scenario ID: `7467fb07781c04d29e109a086b00a42611342534ad15781dccbd338fc97e3aac`
+
+- 100 turns, median 96219.5 µs, p95 98237 µs.
+
+### SPATIAL_SEIR 36×36, 1296 planted, 1 initially infectious
+
+Scenario ID: `53bd040613f923ce24adac70cbb3e8370686178419e59238d54ceedbabfdc79b`
+
+- 100 turns, median 96179.5 µs, p95 97528 µs.
+
+### STOCHASTIC_CA_SIR 36×36, 1296 planted, 1 initially infectious
+
+Scenario ID: `1dae693664e94fa3dca4201acbda0c70ee3434c2ef4b2ab8e0943a27f5fcddc4`
+
+- 100 turns, median 99770 µs, p95 100733 µs.
+
+### SPATIAL_SIR 36×36, 1296 planted, 65 initially infectious
+
+Scenario ID: `c4b7557af4041408d44570aeaaeb2c9698f6df47327d569f5508d5976d1b8b44`
+
+- 100 turns, median 96938 µs, p95 99899 µs.
+
+### SPATIAL_SEIR 36×36, 1296 planted, 65 initially infectious
+
+Scenario ID: `032c31b8beb01e41dd7b78620f68021240b9737df93d2b340790e40b64d8aae0`
+
+- 100 turns, median 98996 µs, p95 102330 µs.
+
+### STOCHASTIC_CA_SIR 36×36, 1296 planted, 65 initially infectious
+
+Scenario ID: `4e3113c24c0f9d4f2207f1c2c50f707ff1d6b82f53ec87b146eed6f55b0181fc`
+
+- 100 turns, median 100084 µs, p95 102359 µs.
+
+## TIMING run 822c78dd1f009ad2681c3391a5b7f7d6
+
+Complete
+
+Exploratory emulator measurements.
+
+
+### STOCHASTIC_CA_SIR 9×9, 81 planted, 1 initially infectious
+
+Scenario ID: `b2e6ade1c22279ecbaed0c26bdccf4a86d234029ae0117831d2dc97fe5ba6685`
+
+- 5 turns, median 6096 µs, p95 6147 µs.
+
+## MEMORY run dc33e48804dc42d5e3b094624926ca1f
+
+Complete
+
+Exploratory emulator measurements.
+
+Startup baseline PSS: 167617 KiB.
+Highest observed process PSS: 167617 KiB.
+PSS includes Godot. Spikes between samples may be missed.
+
+### STOCHASTIC_CA_SIR 9×9, 81 planted, 1 initially infectious
+
+Scenario ID: `b2e6ade1c22279ecbaed0c26bdccf4a86d234029ae0117831d2dc97fe5ba6685`
+
+- Fixture baseline PSS 160030 KiB.
+- 30 workload samples, peak observed PSS 155368 KiB.
+- Sample intervals averaged 1002 ms (range 965–1040 ms).
+

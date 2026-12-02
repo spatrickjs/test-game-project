@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dihfi8vmy2tqe"
+
+[deps]
+
+files=["res://benchmarks/02-12-2026-04-32-51/timings.scenario.translation", "res://benchmarks/02-12-2026-04-32-51/timings.model.translation", "res://benchmarks/02-12-2026-04-32-51/timings.grid.translation", "res://benchmarks/02-12-2026-04-32-51/timings.grid.translation", "res://benchmarks/02-12-2026-04-32-51/timings.planted.translation", "res://benchmarks/02-12-2026-04-32-51/timings.initial.translation", "res://benchmarks/02-12-2026-04-32-51/timings.simulation.translation", "res://benchmarks/02-12-2026-04-32-51/timings.repetition.translation", "res://benchmarks/02-12-2026-04-32-51/timings.elapsed.translation"]
+
+source_file="res://benchmarks/02-12-2026-04-32-51/timings.csv"
+dest_files=["res://benchmarks/02-12-2026-04-32-51/timings.scenario.translation", "res://benchmarks/02-12-2026-04-32-51/timings.model.translation", "res://benchmarks/02-12-2026-04-32-51/timings.grid.translation", "res://benchmarks/02-12-2026-04-32-51/timings.grid.translation", "res://benchmarks/02-12-2026-04-32-51/timings.planted.translation", "res://benchmarks/02-12-2026-04-32-51/timings.initial.translation", "res://benchmarks/02-12-2026-04-32-51/timings.simulation.translation", "res://benchmarks/02-12-2026-04-32-51/timings.repetition.translation", "res://benchmarks/02-12-2026-04-32-51/timings.elapsed.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
