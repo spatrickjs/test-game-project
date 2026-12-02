@@ -13,6 +13,10 @@ signal queued_harvest_completed(result: HarvestResult)
 signal actions_remaining_changed(remaining: int, max: int)
 signal max_actions_changed(new_max: int)
 
+const DEFAULT_MAX_ACTIONS: int = 5
+const DEFAULT_ACTION_CAP: int = 20
+const MAX_ACTION_ALLOWANCE: int = 9223372036854775807
+
 @export var game_state_manager: GameStateManager:
 	set(value):
 		if game_state_manager == value:
@@ -34,7 +38,13 @@ signal max_actions_changed(new_max: int)
 	SimulationEnums.TerrainType.GRASS,
 ]
 
-const DEFAULT_MAX_ACTIONS: int = 5
+@export_group("Action Allowance")
+@export var extra_actions: int = 1
+@export var growth_interval: int = 1
+@export var action_cap_enabled: bool = true
+@export var action_cap: int = DEFAULT_ACTION_CAP
+@export_group("")
+
 const DISEASE_PICKUP_CHANCE: float = 0.25
 const DISEASE_TRANSMISSION_CHANCE: float = 0.25
 const DISEASE_CARRIAGE_SEED: int = 9026
@@ -90,6 +100,10 @@ var treatment_controller: TreatmentController:
 		_on_shared_state_edited()
 ## Updated by advance_simulated_turn; used by treatment commit for turn-based logic.
 var _current_turn_index: int = 0
+var _session_extra_actions: int = 1
+var _session_growth_interval: int = 1
+var _session_action_cap_enabled: bool = true
+var _session_action_cap: int = DEFAULT_ACTION_CAP
 var _max_actions: int = DEFAULT_MAX_ACTIONS
 var _actions_remaining: int = DEFAULT_MAX_ACTIONS
 
@@ -180,7 +194,7 @@ func try_set_max_actions(n: int) -> bool:
 
 func adjust_actions_remaining(delta: int) -> void:
 	var old_value: int = _actions_remaining
-	_actions_remaining = clampi(_actions_remaining + delta, 0, _max_actions)
+	_actions_remaining += clampi(delta, -_actions_remaining, _max_actions - _actions_remaining)
 	if _actions_remaining != old_value:
 		actions_remaining_changed.emit(_actions_remaining, _max_actions)
 
@@ -190,6 +204,61 @@ func reset_actions_remaining() -> void:
 	_actions_remaining = _max_actions
 	if _actions_remaining != old_value:
 		actions_remaining_changed.emit(_actions_remaining, _max_actions)
+
+
+func validate_action_progression() -> PackedStringArray:
+	var errors := PackedStringArray()
+	if extra_actions < 0:
+		errors.append("Extra Actions must be nonnegative.")
+	if growth_interval < 1:
+		errors.append("Growth Interval must be positive.")
+	if action_cap_enabled and action_cap < DEFAULT_MAX_ACTIONS:
+		errors.append("Action Cap must be at least %d." % DEFAULT_MAX_ACTIONS)
+	return errors
+
+
+## Capture the Inspector settings as a unit and refill the Day 1 budget.
+## Return a field-specific message when the previous valid settings are used.
+func start_action_budget() -> String:
+	var configuration_error: String = _capture_action_progression()
+	refill_action_budget(0)
+	last_error = configuration_error
+	return configuration_error
+
+
+func _capture_action_progression() -> String:
+	var errors: PackedStringArray = validate_action_progression()
+	if not errors.is_empty():
+		return "\n".join(errors)
+	_session_extra_actions = extra_actions
+	_session_growth_interval = growth_interval
+	_session_action_cap_enabled = action_cap_enabled
+	_session_action_cap = action_cap
+	return ""
+
+
+func refill_action_budget(elapsed_days: int) -> void:
+	var previous_maximum: int = _max_actions
+	var previous_remaining: int = _actions_remaining
+	_max_actions = _allowance_for_elapsed_days(elapsed_days)
+	_actions_remaining = _max_actions
+	if _max_actions != previous_maximum:
+		max_actions_changed.emit(_max_actions)
+	if _max_actions != previous_maximum or _actions_remaining != previous_remaining:
+		actions_remaining_changed.emit(_actions_remaining, _max_actions)
+
+
+func _allowance_for_elapsed_days(elapsed_days: int) -> int:
+	if _session_extra_actions == 0:
+		return DEFAULT_MAX_ACTIONS
+	var limit: int = _session_action_cap if _session_action_cap_enabled else MAX_ACTION_ALLOWANCE
+	@warning_ignore("integer_division")
+	var growth_steps: int = elapsed_days / _session_growth_interval
+	@warning_ignore("integer_division")
+	var steps_to_limit: int = (limit - DEFAULT_MAX_ACTIONS) / _session_extra_actions
+	if growth_steps > steps_to_limit:
+		return limit
+	return DEFAULT_MAX_ACTIONS + growth_steps * _session_extra_actions
 
 
 func initialize_field() -> bool:
@@ -238,13 +307,15 @@ func initialize_field() -> bool:
 	last_carriage_summary = ""
 	last_turn_introduction = null
 	_revisions.clear()
-	if _max_actions < 1:
-		_max_actions = DEFAULT_MAX_ACTIONS
+	_current_turn_index = 0
+	var configuration_error: String = _capture_action_progression()
+	_max_actions = DEFAULT_MAX_ACTIONS
 	_actions_remaining = _max_actions
 	_observe_committed_diseases()
 	discoveries_changed.emit()
 	action_queue_changed.emit()
 	field_initialized.emit()
+	last_error = configuration_error
 	return true
 
 

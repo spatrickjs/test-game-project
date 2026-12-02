@@ -86,6 +86,7 @@
 [ext_resource type="Texture2D" uid="uid://cw4r7qmy0y7hq" path="res://assets/art/cleaning_station/cleaning_station.png" id="74_u8qcu"]
 [ext_resource type="Texture2D" uid="uid://cgjbbgnupgghf" path="res://assets/art/buttons/hoe_button.png" id="76_qbkfi"]
 [ext_resource type="Texture2D" uid="uid://clbi1ly43oh4a" path="res://assets/art/buttons/pause_button.png" id="76_xq5lu"]
+[ext_resource type="Script" uid="uid://ccaldces4n8wn" path="res://src/presentation/ui/action_bar_view.gd" id="77_4giee"]
 [ext_resource type="Texture2D" uid="uid://bn54ri1ay1ahj" path="res://assets/art/buttons/shovel_button.png" id="77_mrgme"]
 [ext_resource type="Texture2D" uid="uid://biw4k5jdrvui" path="res://assets/art/buttons/water.png" id="78_k5dj2"]
 [ext_resource type="Texture2D" uid="uid://b8nmwer3gnhq" path="res://assets/art/buttons/water_bucket.png" id="79_6pmr1"]
@@ -1363,7 +1364,7 @@ modulate_color = Color(1.1, 1.1, 1.1, 1)
 texture = ExtResource("112_4xsk4")
 modulate_color = Color(0.65, 0.65, 0.65, 0.75)
 
-[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "undo_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia", "cleaning_station_standing_point", "shop_panel")]
+[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "action_bar_view", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "undo_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia", "cleaning_station_standing_point", "shop_panel")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
@@ -1373,6 +1374,7 @@ hud_panel = NodePath("HUD/Panel")
 turn_label = NodePath("HUD/TurnCalendar/TurnLabel")
 selected_crop_label = NodePath("HUD/Panel/Margin/Controls/SelectedCropLabel")
 status_label = NodePath("HUD/Panel/Margin/Controls/StatusLabel")
+action_bar_view = NodePath("HUD/Panel/Margin/Controls/ActionBar")
 sugarcane_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/SugarcaneButton")
 rice_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/RiceButton")
 corn_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/CornButton")
@@ -1600,6 +1602,18 @@ theme_override_font_sizes/font_size = 16
 text = "Score: 0 / 1000"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="ActionBar" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=2015521814 node_paths=PackedStringArray("action_bar_label")]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
+theme_override_fonts/font = SubResource("FontVariation_turn_calendar")
+theme_override_font_sizes/font_size = 16
+text = "Actions: 5 / 5"
+horizontal_alignment = 1
+vertical_alignment = 1
+script = ExtResource("77_4giee")
+action_bar_label = NodePath(".")
 
 [node name="SelectedCropLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1290996043]
 visible = false
