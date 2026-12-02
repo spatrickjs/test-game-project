@@ -676,7 +676,7 @@ func _on_turn_completed(turn_index: int) -> void:
 	_refresh_undo_button()
 	_transfer_source = Vector2i(-1, -1)
 	var snapshot := farming_controller.get_grid_snapshot()
-	world_view.refresh_crops(snapshot, farming_controller.crop_database, true)
+	world_view.refresh_after_turn(snapshot, farming_controller.crop_database)
 	_refresh_tool_targets(false, snapshot)
 	_refresh_inspected_cell(snapshot)
 	_flip_calendar(turn_index)

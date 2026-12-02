@@ -9,14 +9,16 @@ extends Node2D
 var _occupied: Array[Vector2i] = []
 
 func show_snapshot(snapshot: FieldGridState, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
-	_occupied.clear()
+	var occupied: Array[Vector2i] = []
 	if snapshot != null:
 		for y: int in range(snapshot.height):
 			for x: int in range(snapshot.width):
 				var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
 				if cell != null and cell.has_crop and cell.coordinates != carried_source:
-					_occupied.append(cell.coordinates)
-	queue_redraw()
+					occupied.append(cell.coordinates)
+	if occupied != _occupied:
+		_occupied = occupied
+		queue_redraw()
 
 func _draw() -> void:
 	if terrain_layer == null:
