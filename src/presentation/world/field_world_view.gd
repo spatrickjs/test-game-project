@@ -690,8 +690,19 @@ func _is_over_ui(screen_pos: Vector2) -> bool:
 		if not is_instance_valid(control) or not control.is_visible_in_tree():
 			continue
 		var local: Vector2 = control.get_global_transform_with_canvas().affine_inverse() * screen_pos
-		if Rect2(Vector2.ZERO, control.size).has_point(local):
+		if Rect2(Vector2.ZERO, control.size).has_point(local) and not _is_clipped_at(control, screen_pos):
 			return true
+	return false
+
+
+func _is_clipped_at(control: Control, screen_pos: Vector2) -> bool:
+	var ancestor: Control = control.get_parent_control()
+	while ancestor != null:
+		if ancestor.clip_contents:
+			var local: Vector2 = ancestor.get_global_transform_with_canvas().affine_inverse() * screen_pos
+			if not Rect2(Vector2.ZERO, ancestor.size).has_point(local):
+				return true
+		ancestor = ancestor.get_parent_control()
 	return false
 
 

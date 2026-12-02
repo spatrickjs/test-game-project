@@ -2,7 +2,19 @@ extends RefCounted
 ## Isolates older gameplay tests from authored terrain and random encounters.
 ## Never saves or modifies shared resources.
 
-static func prepare(scene: FieldPrototypePresenter, plantable_bands: bool = true) -> void:
+static func prepare(scene: FieldPrototypePresenter, plantable_bands: bool = true, stock_tools: bool = true) -> void:
+	var wallet: Array[int] = [10000]
+	var shop := ShopController.new(scene.shop_catalog, func() -> int: return wallet[0], func(amount: int) -> bool:
+		if wallet[0] < amount:
+			return false
+		wallet[0] -= amount
+		return true
+	)
+	scene.farming_controller.shop_controller = shop
+	if stock_tools:
+		for item: ShopItemData in scene.shop_catalog.items:
+			var stocked: bool = shop.purchase(item.item_id, 100, item.unit_price * 100)
+			assert(stocked, "Could not stock the gameplay test fixture.")
 	if plantable_bands:
 		scene.farming_controller.terrain_bands = [SimulationEnums.TerrainType.DRY_SOIL, SimulationEnums.TerrainType.PADDY_MUD, SimulationEnums.TerrainType.GRASS]
 	var activation: DiseaseActivationController = scene.turn_controller.disease_activation_controller
