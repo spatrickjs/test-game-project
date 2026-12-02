@@ -9,7 +9,7 @@ This benchmark supports SOP 2. It compares the time and memory used by the game'
 
 ## R2. Choose what to run
 
-- With its default settings, the APK runs the full timing experiment. It tests three models, three fully planted grid sizes (9×9, 18×18, and 36×36), and two infection layouts per size. This gives 18 scenarios.
+- With its default settings, the APK runs the full timing experiment. It tests three models, four fully planted grid sizes (9×9, 18×18, 36×36, and 100×100), and two infection layouts per size. This gives 24 scenarios.
 - One layout starts with one fully infectious plot near the center. The other starts with 5% of the plots fully infectious, rounded to the nearest whole plot. All other planted plots start susceptible. Each model uses the same crop, disease, and starting field for each size and layout.
 - The researcher can select a custom field preset and a custom run preset independently in Godot before export. The field preset defines the starting field. The run preset defines the model, repetition counts, and seed lists. The researcher also chooses Timing or Memory mode before export.
 - Invalid settings stop the run before measurement and produce a Logcat error that identifies the problem.

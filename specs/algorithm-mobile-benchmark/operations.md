@@ -1,6 +1,6 @@
 # Run the Android algorithm benchmark
 
-Run commands from the project root. Use the same device, Godot release export preset, field configurations, and seed lists for each algorithm. The default matrix covers Spatial SIR, Spatial SEIR, and Stochastic CA-SIR on fully planted 9×9, 18×18, and 36×36 fields. Each size has a central infection layout and a distributed layout, for 18 scenarios.
+Run commands from the project root. Use the same device, Godot release export preset, field configurations, and seed lists for each algorithm. The default matrix covers Spatial SIR, Spatial SEIR, and Stochastic CA-SIR on fully planted 9×9, 18×18, 36×36, and 100×100 fields. Each size has a central infection layout and a distributed layout, for 24 scenarios.
 
 ## Prepare the device and builds
 
@@ -25,7 +25,7 @@ Check the exit status and set `session` to the timestamped folder name printed b
 python3 -u tools/collect_mobile_benchmark.py --adb "$adb" --serial "$serial" --session "$session"
 ```
 
-Wait for the collector to finish. The full memory matrix spends about nine minutes on workloads alone. To check progress, read the tail of the benchmark's Logcat messages and count `WORKLOAD_END` events for the current run ID.
+Wait for the collector to finish. The full memory matrix spends about twelve minutes on workloads alone. To check progress, read the tail of the benchmark's Logcat messages and count `WORKLOAD_END` events for the current run ID.
 
 ```sh
 "$adb" -s "$serial" logcat -d -s godot | rg 'MOBILE_BENCHMARK'
@@ -44,6 +44,6 @@ The existing collector records timing and memory. CPU metrics require a host-sid
 
 ## Verify and report
 
-- For the default matrix, verify 18 matching scenario IDs across timing and memory and 100 measured turns per timing scenario. Check for one memory startup sample, one fixture baseline per scenario, and roughly 30 workload samples per scenario. Confirm that the collector marked both passes complete.
+- For the default matrix, verify 24 matching scenario IDs across timing and memory and 100 measured turns per timing scenario. Check for one memory startup sample, one fixture baseline per scenario, and roughly 30 workload samples per scenario. Confirm that the collector marked both passes complete.
 - Report median and p95 elapsed time per turn, plus peak observed workload PSS for each algorithm, field size, and infection layout. If aggregating both layouts, state how. PSS measures the whole process and can miss spikes between samples.
 - Keep the generated `summary.md`, `timings.csv`, `memory.csv`, and `runs.csv` together in the session folder. Link the results and state the device, any custom presets, and any incomplete or unavailable measurements. Use the [benchmark requirements](requirements.md) to confirm the expected setup and outputs.

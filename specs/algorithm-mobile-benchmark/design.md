@@ -6,7 +6,7 @@ The benchmark has three parts. A dedicated Godot scene runs the experiment. Two 
 
 Add a benchmark Android export preset with its own package ID and the custom feature tag `mobile_benchmark`. Add a `run/main_scene.mobile_benchmark` override in `project.godot` pointing to the benchmark scene. Confirm that this works in the exported release APK. Include the ABI used by the target emulator (`x86_64` or `arm64-v8a`). See [Godot feature tags](https://docs.godotengine.org/en/latest/tutorials/export/feature_tags.html).
 
-The benchmark scene exposes a Timing or Memory setting and two optional preset slots in the Inspector. The researcher edits these settings before exporting the APK. An empty slot uses the built-in choices for that slot. Selecting one custom field runs it with all three default model presets. Selecting one custom run preset runs it with all six default fields. Selecting both runs one scenario.
+The benchmark scene exposes a Timing or Memory setting and two optional preset slots in the Inspector. The researcher edits these settings before exporting the APK. An empty slot uses the built-in choices for that slot. Selecting one custom field runs it with all three default model presets. Selecting one custom run preset runs it with all eight default fields. Selecting both runs one scenario.
 
 | Resource | Fields |
 |---|---|

@@ -28,7 +28,7 @@ Add a standalone Godot benchmark for SOP 2 to measure the computational cost of 
 
 ## Proposed benchmark protocol
 
-- Use fully planted 9×9, 18×18, and 36×36 grids with one compatible crop and disease per run. Hold the field conditions constant across models. Run two initial infection levels with the center plot fully infectious in the first and 5% of plots fully infectious in the second, rounded to the nearest whole plot and placed using a fixed layout.
+- Use fully planted 9×9, 18×18, 36×36, and 100×100 grids with one compatible crop and disease per run. Hold the field conditions constant across models. Run two initial infection levels with the center plot fully infectious in the first and 5% of plots fully infectious in the second, rounded to the nearest whole plot and placed using a fixed layout.
 - For each model, grid size, and infection level, run 10 warm-up turns followed by 100 timed single-turn repetitions. Restore the original field before every turn, outside the timed interval. For CA-SIR, use seeds 1000–1009 for warm-up and 2000–2099 for measured repetitions, setting each seed before timing. Report median and 95th-percentile turn times.
 - Measure memory in a separate run so sampling stays outside the timing experiment. Record process proportional set size (PSS) after startup and after fixture setup, then sample about once per second during a 30-second repeated-turn run for each configuration. Report the actual sampling cadence and highest observed PSS, which includes the Godot runtime and may miss short-lived peaks.
 

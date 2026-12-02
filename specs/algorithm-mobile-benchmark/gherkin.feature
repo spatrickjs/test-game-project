@@ -59,13 +59,15 @@ Feature: Mobile epidemiology algorithm benchmark
     And the results report the median and 95th-percentile turn times for each model
 
     Examples:
-      | size  | layout                                                     |
-      | 9×9   | one fully infectious central plot                         |
-      | 9×9   | 5% fully infectious plots rounded to a whole plot count   |
-      | 18×18 | one fully infectious central plot                         |
-      | 18×18 | 5% fully infectious plots rounded to a whole plot count   |
-      | 36×36 | one fully infectious central plot                         |
-      | 36×36 | 5% fully infectious plots rounded to a whole plot count   |
+      | size    | layout                                                    |
+      | 9×9     | one fully infectious central plot                         |
+      | 9×9     | 5% fully infectious plots rounded to a whole plot count   |
+      | 18×18   | one fully infectious central plot                         |
+      | 18×18   | 5% fully infectious plots rounded to a whole plot count   |
+      | 36×36   | one fully infectious central plot                         |
+      | 36×36   | 5% fully infectious plots rounded to a whole plot count   |
+      | 100×100 | one fully infectious central plot                         |
+      | 100×100 | 5% fully infectious plots rounded to a whole plot count   |
 
   Scenario: Reproduce default stochastic CA-SIR runs
     Given the benchmark uses the default run preset and a fixed starting layout with whole-plot states

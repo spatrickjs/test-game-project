@@ -1,7 +1,7 @@
 # Collect mobile benchmark results
 
 Open the benchmark scene in Godot and select **Timing** or **Memory** on its root node.
-An empty field slot uses all six default fields. An empty run slot uses all three default algorithms.
+An empty field slot uses all eight default fields. An empty run slot uses all three default algorithms.
 With both slots populated, the APK runs one scenario. Create or assign a `BenchmarkFieldPreset` and a `BenchmarkRunPreset` in their respective slots. Crop and disease IDs use the enum names, such as `SUGARCANE` and `SUGARCANE_SMUT`. CA-SIR needs one seed per repetition in each phase.
 
 Export the **Android Benchmark** preset in release mode and install the APK on the target device.

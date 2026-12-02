@@ -3,10 +3,10 @@
 The [requirements](requirements.md) define acceptance. The [design](design.md) describes the build and measurement flow. Complete tasks in this order.
 
 - [x] **1. Prove Android startup and file access (R1, R4, R5).** Create a minimal benchmark scene and dedicated Android preset. On the target AVD, verify that the normal APK opens the game and the release benchmark APK opens the benchmark scene. Check that the host can pull a sample file from the benchmark app's external files directory and write a sample acknowledgment there. Resolve any startup or storage problem before building the runner.
-- [x] **2. Create the presets and field builder (R2, R3).** Add the two typed resources, author the six default fields and three default run presets, and expose both preset slots and the measurement mode in the Inspector. Validate the settings and field before measurement. Cover deterministic placement, invalid inputs, and independent preset selection.
+- [x] **2. Create the presets and field builder (R2, R3).** Add the two typed resources, author the eight default fields and three default run presets, and expose both preset slots and the measurement mode in the Inspector. Validate the settings and field before measurement. Cover deterministic placement, invalid inputs, and independent preset selection.
 - [x] **3. Implement the timing runner (R1, R3).** Run the default matrix or the selected custom scenarios. Restore the fixture and set the seed before each turn. Measure the controller call, buffer CSV rows, and log each scenario's result. Cover repetition counts, seed replay, failed turns, and timing statistics.
 - [x] **4. Implement the memory runner and host collector (R4, R5).** Add the baseline acknowledgment and 30-second workload. Collect PSS through ADB. Save the three CSVs and a summary in the timestamped project folder. Check the template headers, joins, missing samples, and incomplete-run reporting.
-- [x] **5. Verify the completed benchmark and record evidence (R1–R6).** Run the registered Godot suite in the final verification phase. Check the release APK on the Linux AVD, including the default matrix, a custom configuration, an invalid configuration, the memory phases, and host collection. Expect 1,800 raw timing rows from the complete default timing run. Review the model behavior and record expert feedback when available. Report the test environment and any checks still pending, including physical-phone measurements if a device is unavailable.
+- [x] **5. Verify the completed benchmark and record evidence (R1–R6).** Run the registered Godot suite in the final verification phase. Check the release APK on the Linux AVD, including the default matrix, a custom configuration, an invalid configuration, the memory phases, and host collection. Expect 2,400 raw timing rows from the complete default timing run. Review the model behavior and record expert feedback when available. Report the test environment and any checks still pending, including physical-phone measurements if a device is unavailable.
 
 ## Task 1 startup proof
 
@@ -49,3 +49,8 @@ Expert feedback on local spread, transitions, and removal is pending. Physical-p
 
 - The registered Godot suite reported 24 passes and 24 failures. The new benchmark test passed. A baseline run at `ba644e2` reported 23 passes and the same 24 failing tests, with identical pass/fail results for all 47 shared tests.
 - Both Python collector tests passed with `python3 -m unittest discover -s tests -p mobile_benchmark_collector_test.py`.
+
+## 100×100 matrix verification
+
+- The expanded Android 17 emulator run completed both modes with 24 matching scenario IDs. It recorded 2,400 timing rows and 745 memory rows, including 30 workload samples for each scenario. The 18 existing scenarios retained their IDs. [Expanded benchmark results](../../benchmarks/02-12-2026-12-28-20/summary.md)
+- The updated benchmark test passed. The full Godot suite reported 24 passes and the same 24 failures as the recorded baseline.
