@@ -569,6 +569,22 @@ func _initialize_infection(seeded: FieldCellState, disease: DiseaseData, simulat
 	seeded.susceptible_fraction = 1.0 - seeded.infected_fraction
 
 
+## Empty tiles do not participate in the crop-loss condition.
+func has_lost_all_crops() -> bool:
+	if _grid == null:
+		return false
+	var has_dead_crop: bool = false
+	for y: int in range(_grid.height):
+		for x: int in range(_grid.width):
+			var cell: FieldCellState = _grid.get_cell(Vector2i(x, y))
+			if not cell.has_crop:
+				continue
+			if 1.0 - cell.dead_fraction > FieldCellState.FRACTION_SUM_TOLERANCE:
+				return false
+			has_dead_crop = true
+	return has_dead_crop
+
+
 func get_grid_snapshot() -> FieldGridState:
 	if _grid == null:
 		return null

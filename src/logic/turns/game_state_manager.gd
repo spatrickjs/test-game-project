@@ -19,6 +19,7 @@ var current_state: State = State.MENU
 var total_score: float = 0.0
 var harvest_count: int = 0
 var turns_reached: int = 0
+var lost_all_crops: bool = false
 ## Per-crop tally keyed by crop_type (int); values are CropTally instances.
 var crop_tally: Dictionary = {}
 
@@ -34,6 +35,7 @@ func start_game() -> void:
 	total_score = 0.0
 	harvest_count = 0
 	turns_reached = 0
+	lost_all_crops = false
 	crop_tally.clear()
 	harvest_totals_edited.emit()
 	transition_to(State.PLAYING)
@@ -113,8 +115,13 @@ func has_reached_turn_limit(turn_index: int) -> bool:
 
 
 func check_turn_limit(turn_index: int) -> void:
+	record_completed_turn(turn_index, false)
+
+
+func record_completed_turn(turn_index: int, all_crops_lost: bool) -> void:
 	turns_reached = turn_index
-	if is_playing() and has_reached_turn_limit(turn_index):
+	if is_playing() and (all_crops_lost or has_reached_turn_limit(turn_index)):
+		lost_all_crops = all_crops_lost
 		transition_to(State.GAME_OVER)
 		game_ended.emit(false)
 

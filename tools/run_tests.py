@@ -17,6 +17,7 @@ tests = [
     "tests/presentation/tile_inspector_popup_test.gd",
     "tests/presentation/button_feedback_test.gd",
     "tests/presentation/infection_alert_test.gd",
+    "tests/presentation/crop_loss_test.gd",
     "tests/presentation/encyclopedia_test.gd",
     "tests/presentation/shop_panel_test.gd",
     "tests/presentation/action_panel_test.gd",

@@ -71,7 +71,7 @@ func advance_turn() -> bool:
 	last_error = ""
 	farming_controller.refill_action_budget(turn_index)
 	if game_state_manager != null:
-		game_state_manager.check_turn_limit(turn_index)
+		game_state_manager.record_completed_turn(turn_index, farming_controller.has_lost_all_crops())
 	if disease_activation_controller != null:
 		disease_activation_controller.report_committed(farming_controller.last_turn_introduction, turn_index)
 	turn_completed.emit(turn_index)

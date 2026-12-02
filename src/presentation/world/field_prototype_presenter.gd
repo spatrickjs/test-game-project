@@ -1505,7 +1505,10 @@ func _on_game_ended(victory: bool) -> void:
 	else:
 		_end_overlay_title.text = "Game Over"
 		_end_overlay_title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
-		_end_overlay_details.text = "Out of turns (%d). %d harvests. Finished with %d of %d points." % [game_state_manager.turn_limit, game_state_manager.harvest_count, floori(game_state_manager.total_score), game_state_manager.score_goal]
+		if game_state_manager.lost_all_crops:
+			_end_overlay_details.text = "All crops were lost after %d turns." % game_state_manager.turns_reached
+		else:
+			_end_overlay_details.text = "Out of turns (%d). %d harvests. Finished with %d of %d points." % [game_state_manager.turn_limit, game_state_manager.harvest_count, floori(game_state_manager.total_score), game_state_manager.score_goal]
 	_end_overlay_button.text = "Play Again"
 	_end_overlay.visible = true
 
