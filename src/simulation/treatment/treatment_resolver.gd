@@ -27,6 +27,19 @@ static func resolve(cell: Vector2i, state: TreatmentState, config: TreatmentConf
 	return mods
 
 
+## Full-strength insecticide can halve a source's vector spread.
+static func vector_spread_scale(source: Vector2i, state: TreatmentState, config: TreatmentConfig) -> float:
+	if state == null or config == null:
+		return 1.0
+	var effect: TreatmentEffect = state.get_effect(source, &"insecticide")
+	if effect == null or effect.remaining_turns <= 0:
+		return 1.0
+	var data: TreatmentData = config.get_data(effect.treatment_id)
+	if data == null or data.vector_pressure_override < 0.0:
+		return 1.0
+	return lerpf(1.0, clampf(data.vector_pressure_override, 0.5, 1.0), clampf(effect.potency, 0.0, 1.0))
+
+
 ## Computes resistance potency for a group at a given turn.
 static func resistance_potency(resistance_group: int, state: TreatmentState, config: TreatmentConfig, turn: int) -> float:
 	if resistance_group == TreatmentData.ResistanceGroup.NONE:

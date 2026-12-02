@@ -46,6 +46,7 @@ var _calendar_flip: Tween
 @export var bactericide_button: Button
 @export var protectant_button: Button
 @export var enhancer_button: Button
+@export var insecticide_button: Button
 
 @export_group("Vignette")
 ## Screen-edge opacity. Zero disables the effect; preview by running the scene.
@@ -72,7 +73,14 @@ var _calendar_flip: Tween
 		_update_vignette()
 @export_group("")
 var _vignette: CanvasLayer
-enum ToolMode { INSPECT, PLANT, TOOL_REMOVE, TOOL_TRANSFER, TOOL_HARVEST, TOOL_WATER, TOOL_FERTILIZE, TOOL_WATER_BUCKET, TOOL_FUNGICIDE, TOOL_BACTERICIDE, TOOL_PROTECTANT, TOOL_ENHANCER, TOOL_FENCE, TOOL_HOE }
+enum ToolMode { INSPECT, PLANT, TOOL_REMOVE, TOOL_TRANSFER, TOOL_HARVEST, TOOL_WATER, TOOL_FERTILIZE, TOOL_WATER_BUCKET, TOOL_FUNGICIDE, TOOL_BACTERICIDE, TOOL_PROTECTANT, TOOL_ENHANCER, TOOL_FENCE, TOOL_HOE, TOOL_INSECTICIDE }
+
+const BAG_ITEM_IDS: Dictionary[ToolMode, StringName] = {
+	ToolMode.TOOL_FUNGICIDE: &"fungicide", ToolMode.TOOL_BACTERICIDE: &"bactericide",
+	ToolMode.TOOL_PROTECTANT: &"protectant", ToolMode.TOOL_ENHANCER: &"enhancer",
+	ToolMode.TOOL_INSECTICIDE: &"insecticide", ToolMode.TOOL_FERTILIZE: &"fertilizer",
+	ToolMode.TOOL_FENCE: &"fence",
+}
 var _tool_mode: ToolMode = ToolMode.INSPECT
 var _transfer_source: Vector2i = Vector2i(-1, -1)
 @export var playtest_disease_id: SimulationEnums.DiseaseId = SimulationEnums.DiseaseId.RICE_BLAST
@@ -105,6 +113,11 @@ var _station_visit_id: int = -1
 var _walking_to_station: bool = false
 var _station_stop: Vector2i
 var _station_panel: CleaningStationPanel
+@export var shop_catalog: ShopCatalog = ShopCatalog.new()
+@export var shop_panel: ShopPanel
+var _bag_buttons: Dictionary[ToolMode, Button] = {}
+var _bag_counts: Dictionary[ToolMode, Label] = {}
+var _controls_enabled: bool = false
 
 
 func _ready() -> void:
@@ -115,6 +128,19 @@ func _ready() -> void:
 	if not errors.is_empty():
 		_show_failure("\n".join(errors))
 		return
+	if game_state_manager == null:
+		game_state_manager = GameStateManager.new()
+		add_child(game_state_manager)
+	if farming_controller.shop_controller == null:
+		var shop := ShopController.new(
+			shop_catalog,
+			game_state_manager.spendable_harvest_points,
+			game_state_manager.try_debit_harvest_points
+		)
+		farming_controller.shop_controller = shop
+		_connect_once(shop.purchase_completed, game_state_manager.publish_harvest_points_spent.unbind(2))
+	_setup_bag_items()
+	_setup_shop()
 	_set_controls_enabled(false)
 	var crop_buttons: Array[Button] = [sugarcane_button, rice_button, corn_button]
 	if _seed_drawer != null:
@@ -145,9 +171,6 @@ func _ready() -> void:
 		_show_failure("\n".join(errors))
 		return
 	# Game loop setup.
-	if game_state_manager == null:
-		game_state_manager = GameStateManager.new()
-		add_child(game_state_manager)
 	turn_controller.game_state_manager = game_state_manager
 	farming_controller.game_state_manager = game_state_manager
 	if treatment_controller != null:
@@ -167,6 +190,103 @@ func _ready() -> void:
 func _update_vignette() -> void:
 	if is_instance_valid(_vignette):
 		_vignette.configure(vignette_strength, vignette_radius, vignette_softness, vignette_tint, vignette_center)
+
+
+func _setup_shop() -> void:
+	if _shop_button == null or shop_panel == null:
+		return
+	var errors: PackedStringArray = shop_panel.validate_configuration()
+	if not errors.is_empty():
+		_shop_button.tooltip_text = "Shop unavailable"
+		push_error("\n".join(errors))
+		return
+	shop_panel.configure(shop_catalog, farming_controller.shop_controller)
+	world_view.register_ui_input_root(shop_panel)
+	_connect_once(_shop_button.pressed, _open_shop)
+	_connect_once(shop_panel.close_requested, _close_shop)
+
+
+func _open_shop() -> void:
+	if not _controls_enabled or get_tree().paused or shop_panel.visible:
+		return
+	_cancel_toolbar_drag()
+	if _seed_drawer != null:
+		_seed_drawer.close_immediately()
+	if _bag_drawer != null:
+		_bag_drawer.close_immediately()
+	world_view.set_interaction_enabled(false)
+	shop_panel.open()
+
+
+func _close_shop() -> void:
+	if shop_panel == null or not shop_panel.visible:
+		return
+	shop_panel.hide()
+	if _controls_enabled:
+		world_view.set_interaction_enabled(true)
+		_shop_button.grab_focus()
+
+
+func _setup_bag_items() -> void:
+	if _bag_drawer == null or fertilize_button == null or fence_button == null:
+		return
+	var tray: HBoxContainer = fertilize_button.get_parent() as HBoxContainer
+	fungicide_button = _bag_treatment_button(tray, fungicide_button, &"fungicide")
+	bactericide_button = _bag_treatment_button(tray, bactericide_button, &"bactericide")
+	protectant_button = _bag_treatment_button(tray, protectant_button, &"protectant")
+	enhancer_button = _bag_treatment_button(tray, enhancer_button, &"enhancer")
+	insecticide_button = _bag_treatment_button(tray, insecticide_button, &"insecticide")
+	_bag_buttons = {
+		ToolMode.TOOL_FUNGICIDE: fungicide_button, ToolMode.TOOL_BACTERICIDE: bactericide_button,
+		ToolMode.TOOL_PROTECTANT: protectant_button, ToolMode.TOOL_ENHANCER: enhancer_button,
+		ToolMode.TOOL_INSECTICIDE: insecticide_button, ToolMode.TOOL_FERTILIZE: fertilize_button,
+		ToolMode.TOOL_FENCE: fence_button,
+	}
+	for mode: ToolMode in _bag_buttons:
+		var button: Button = _bag_buttons[mode]
+		button.toggle_mode = true
+		var count := Label.new()
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		count.add_theme_constant_override("outline_size", 4)
+		button.add_child(count)
+		count.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+		count.offset_right = -4
+		_bag_counts[mode] = count
+	_bag_drawer.add_horizontal_scroll(tray)
+	_connect_once(farming_controller.shop_controller.purchase_completed, _on_bag_purchase)
+
+
+func _bag_treatment_button(tray: Node, existing: Button, item_id: StringName) -> Button:
+	if existing != null:
+		return existing
+	var button := Button.new()
+	button.name = "%sButton" % String(item_id).capitalize()
+	button.custom_minimum_size = Vector2(86, 72)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.add_theme_font_size_override("font_size", 13)
+	button.mouse_force_pass_scroll_events = false
+	var item: ShopItemData = shop_catalog.get_item(item_id)
+	button.text = item.display_name if item != null else String(item_id).capitalize()
+	tray.add_child(button)
+	return button
+
+
+func _on_bag_purchase(_item_id: StringName, _quantity: int) -> void:
+	_refresh_bag_items()
+	_refresh_tool_targets()
+	_refresh_undo_button()
+
+
+func _refresh_bag_items() -> void:
+	for mode: ToolMode in _bag_buttons:
+		var count: int = farming_controller.shop_controller.owned_quantity(BAG_ITEM_IDS[mode])
+		var button: Button = _bag_buttons[mode]
+		button.disabled = not _controls_enabled or count == 0
+		_bag_counts[mode].text = str(count)
+	if _controls_enabled and _bag_buttons.has(_tool_mode) and _bag_buttons[_tool_mode].disabled:
+		_enter_inspect_mode()
 
 
 func _connect_once(source: Signal, callback: Callable) -> void:
@@ -235,6 +355,9 @@ func _connect_signals() -> void:
 	if enhancer_button != null:
 		world_view.register_ui_input_root(enhancer_button)
 		_connect_once(enhancer_button.pressed, _on_enhancer_pressed)
+	if insecticide_button != null:
+		world_view.register_ui_input_root(insecticide_button)
+		_connect_once(insecticide_button.pressed, _select_management_tool.bind(ToolMode.TOOL_INSECTICIDE))
 	_connect_once(sugarcane_button.pressed, _on_sugarcane_pressed)
 	_connect_once(rice_button.pressed, _on_rice_pressed)
 	_connect_once(corn_button.pressed, _on_corn_pressed)
@@ -315,6 +438,9 @@ func _on_field_initialized() -> void:
 
 
 func _set_controls_enabled(enabled: bool) -> void:
+	_controls_enabled = enabled
+	if not enabled and shop_panel != null and shop_panel.visible:
+		_close_shop()
 	for button: Button in [_book_button, _shop_button]:
 		if button != null:
 			button.visible = enabled
@@ -329,6 +455,7 @@ func _set_controls_enabled(enabled: bool) -> void:
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
 		if button != null:
 			button.disabled = not enabled
+	_refresh_bag_items()
 	next_turn_button.disabled = not enabled or _walking_to_station or farming_controller.has_pending_actions()
 	_refresh_undo_button()
 	var catalog: CropDatabase = farming_controller.crop_database
@@ -395,6 +522,8 @@ func _update_crop_buttons() -> void:
 		protectant_button.set_pressed_no_signal(_tool_mode == ToolMode.TOOL_PROTECTANT)
 	if enhancer_button != null:
 		enhancer_button.set_pressed_no_signal(_tool_mode == ToolMode.TOOL_ENHANCER)
+	if insecticide_button != null:
+		insecticide_button.set_pressed_no_signal(_tool_mode == ToolMode.TOOL_INSECTICIDE)
 	sugarcane_button.set_pressed_no_signal(_planting_enabled and _selected_crop == SimulationEnums.CropType.SUGARCANE)
 	rice_button.set_pressed_no_signal(_planting_enabled and _selected_crop == SimulationEnums.CropType.RICE)
 	corn_button.set_pressed_no_signal(_planting_enabled and _selected_crop == SimulationEnums.CropType.CORN)
@@ -607,6 +736,8 @@ func _on_enhancer_pressed() -> void:
 func _select_management_tool(mode: ToolMode) -> void:
 	if not _running or not game_state_manager.is_playing():
 		return
+	if _bag_buttons.has(mode) and _bag_buttons[mode].disabled:
+		return
 	if _tool_mode == mode:
 		_enter_inspect_mode()
 		return
@@ -624,8 +755,9 @@ func _select_management_tool(mode: ToolMode) -> void:
 		selected_crop_label.text = "Tool: Water Bucket"
 		status_label.text = "Tap an empty dry plot, or drag the bucket onto it to make a paddy."
 		return
-	if mode in [ToolMode.TOOL_FUNGICIDE, ToolMode.TOOL_BACTERICIDE, ToolMode.TOOL_PROTECTANT, ToolMode.TOOL_ENHANCER]:
-		var tname: String = "Fungicide" if mode == ToolMode.TOOL_FUNGICIDE else "Bactericide" if mode == ToolMode.TOOL_BACTERICIDE else "Protectant" if mode == ToolMode.TOOL_PROTECTANT else "Enhancer"
+	if BAG_ITEM_IDS.has(mode) and mode != ToolMode.TOOL_FERTILIZE:
+		var item: ShopItemData = shop_catalog.get_item(BAG_ITEM_IDS[mode])
+		var tname: String = item.display_name if item != null else String(BAG_ITEM_IDS[mode]).capitalize()
 		selected_crop_label.text = "Tool: %s" % tname
 		status_label.text = "Click a crop tile to queue %s treatment." % tname.to_lower()
 		return
@@ -671,6 +803,11 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 func _input(event: InputEvent) -> void:
 	if not _running or not game_state_manager.is_playing():
 		return
+	if shop_panel != null and shop_panel.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_close_shop()
+			get_viewport().set_input_as_handled()
+		return
 	# Undo is a native Button. Give it priority over the drawer and drag
 	# hit tests when its inspector-authored rectangle overlaps another tool.
 	if _held_tool_button == null and undo_button.is_visible_in_tree():
@@ -683,7 +820,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if _bag_drawer != null:
-		var bag_tool_selected: bool = _tool_mode == ToolMode.TOOL_FERTILIZE or _tool_mode == ToolMode.TOOL_TRANSFER or _tool_mode == ToolMode.TOOL_FENCE
+		var bag_tool_selected: bool = BAG_ITEM_IDS.has(_tool_mode) or _tool_mode == ToolMode.TOOL_TRANSFER
 		if _bag_drawer.handle_pointer(event, bag_tool_selected):
 			get_viewport().set_input_as_handled()
 			return
@@ -809,6 +946,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _show_failure(message: String) -> void:
 	_running = false
+	_controls_enabled = false
+	_refresh_bag_items()
 	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
 		if button != null:
 			button.disabled = true
@@ -973,6 +1112,8 @@ func _make_action(coordinates: Vector2i, known_cell: FieldCellState = null) -> F
 			action.kind = SimulationEnums.FieldActionKind.APPLY_PROTECTANT
 		ToolMode.TOOL_ENHANCER:
 			action.kind = SimulationEnums.FieldActionKind.APPLY_ENHANCER
+		ToolMode.TOOL_INSECTICIDE:
+			action.kind = SimulationEnums.FieldActionKind.APPLY_INSECTICIDE
 		_:
 			action.kind = SimulationEnums.FieldActionKind.PLANT
 	return action
@@ -1048,6 +1189,7 @@ func _on_undo_pressed() -> void:
 
 
 func _on_action_queue_changed() -> void:
+	_refresh_bag_items()
 	_refresh_undo_button()
 	var action: FieldAction = farming_controller.get_current_action()
 	var carried_source := Vector2i(-1, -1)
@@ -1319,16 +1461,19 @@ func _on_game_state_changed(_old_state: GameStateManager.State, new_state: GameS
 
 func _on_score_changed(_total_score: float, _goal: int) -> void:
 	_update_score_display()
+	if shop_panel != null and shop_panel.visible:
+		shop_panel.refresh_balance()
+	_refresh_undo_button()
 
 
 func _update_score_display() -> void:
 	if _score_label != null and game_state_manager != null:
-		_score_label.text = "Score: %d / %d" % [roundi(game_state_manager.total_score), game_state_manager.score_goal]
+		_score_label.text = "Score: %d / %d" % [floori(game_state_manager.total_score), game_state_manager.score_goal]
 
 
 func _on_game_ended(victory: bool) -> void:
 	_set_controls_enabled(false)
-	_end_overlay_score.text = "Final Score: %d / %d" % [roundi(game_state_manager.total_score), game_state_manager.score_goal]
+	_end_overlay_score.text = "Final Score: %d / %d" % [floori(game_state_manager.total_score), game_state_manager.score_goal]
 	_end_overlay_breakdown.text = _build_score_breakdown()
 	if victory:
 		_end_overlay_title.text = "Victory!"
@@ -1337,7 +1482,7 @@ func _on_game_ended(victory: bool) -> void:
 	else:
 		_end_overlay_title.text = "Game Over"
 		_end_overlay_title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
-		_end_overlay_details.text = "Out of turns (%d). %d harvests scored %d of %d points." % [game_state_manager.turn_limit, game_state_manager.harvest_count, roundi(game_state_manager.total_score), game_state_manager.score_goal]
+		_end_overlay_details.text = "Out of turns (%d). %d harvests. Finished with %d of %d points." % [game_state_manager.turn_limit, game_state_manager.harvest_count, floori(game_state_manager.total_score), game_state_manager.score_goal]
 	_end_overlay_button.text = "Play Again"
 	_end_overlay.visible = true
 
@@ -1367,6 +1512,8 @@ func _on_play_again_pressed() -> void:
 	if not farming_controller.initialize_field():
 		_show_failure(farming_controller.last_error)
 		return
+	if farming_controller.shop_controller != null:
+		farming_controller.shop_controller.clear_bag()
 	game_state_manager.start_game()
 
 

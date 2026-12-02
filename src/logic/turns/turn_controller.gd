@@ -23,6 +23,8 @@ func reset_clock() -> void:
 	if not _advancing:
 		turn_index = 0
 		last_error = ""
+		if simulation_controller != null:
+			simulation_controller.jump_turn_index = 0
 		if disease_activation_controller != null:
 			disease_activation_controller.reset_session()
 

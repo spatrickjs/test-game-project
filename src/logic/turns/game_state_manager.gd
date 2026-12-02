@@ -72,6 +72,22 @@ func publish_harvest(previous: State) -> void:
 		game_ended.emit(true)
 
 
+func spendable_harvest_points() -> int:
+	return floori(total_score) if is_playing() else -1
+
+
+## Checkout publishes the score change after the purchased items are granted.
+func try_debit_harvest_points(amount: int) -> bool:
+	if amount <= 0 or amount > spendable_harvest_points():
+		return false
+	total_score -= amount
+	return true
+
+
+func publish_harvest_points_spent() -> void:
+	score_changed.emit(total_score, score_goal)
+
+
 func capture_harvest_totals() -> Dictionary:
 	var tallies: Dictionary = {}
 	for key: int in crop_tally:

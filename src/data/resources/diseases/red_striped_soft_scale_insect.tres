@@ -18,6 +18,7 @@ is_vector_borne = true
 beta = 0.35
 sigma = 0.3
 gamma = 0.1
+dispersal_radius = 3
 metadata/authoring_status = "Playable draft; temporary fictional game settings; expert/model review pending."
 metadata/calibration = "Shared toy-game preset v1, identical for all eight new drafts. Not estimated from interviews or calibrated to real-world disease behavior."
 metadata/category = "insect_pest"

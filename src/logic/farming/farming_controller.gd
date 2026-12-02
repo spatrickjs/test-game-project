@@ -43,6 +43,7 @@ const CLEANING_PROTECTION_TURNS: int = 5
 enum CleaningItem { GLOVES, BOOTS, SHOVEL }
 
 var last_error: String = ""
+var shop_controller: ShopController
 var last_carriage_summary: String = ""
 var _carried_diseases: Dictionary[SimulationEnums.CropType, DiseaseActivationRequest] = {}
 var _pending_carriage_infections: Dictionary[Vector2i, SimulationEnums.DiseaseId] = {}
@@ -53,6 +54,7 @@ var _grid: FieldGridState = null
 var last_turn_introduction: DiseaseActivationRequest
 var _actions: Array[FieldAction] = []
 class CompletedAction:
+	var consumed_item: StringName
 	var cells: Array[FieldCellState] = []
 	var carried_before: Dictionary[SimulationEnums.CropType, DiseaseActivationRequest]
 	var clean_equipment_before: Dictionary[CleaningItem, bool]
@@ -402,6 +404,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 	var before: FieldGridState = _grid
 	var candidate: FieldGridState = _grid.copy()
 	var rng_before: int = simulation.rng.state
+	var jump_turn_before: int = simulation.jump_turn_index
 	var caps_before: Vector3i = Vector3i(simulation.weather_cap_count, simulation.beta_cap_count, simulation.hazard_cap_count)
 	var reason: String = ""
 	if weather != null and not weather.apply_to_grid(candidate, turn_index):
@@ -426,6 +429,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 		reason = "\n".join(simulation.validate_turn(candidate, diseases))
 	if not reason.is_empty():
 		simulation.rng.state = rng_before
+		simulation.jump_turn_index = jump_turn_before
 		simulation.weather_cap_count = caps_before.x
 		simulation.beta_cap_count = caps_before.y
 		simulation.hazard_cap_count = caps_before.z
@@ -603,7 +607,11 @@ func _history_conflicts() -> bool:
 func can_undo_action() -> bool:
 	if game_state_manager != null and not game_state_manager.is_playing():
 		return false
-	return has_pending_actions() or (not _completed.is_empty() and _actions_remaining < _max_actions and not _history_conflicts())
+	return has_pending_actions() or (not _completed.is_empty() and _actions_remaining < _max_actions and not _history_conflicts() and _can_restore_item(_completed.back()))
+
+
+func _can_restore_item(entry: CompletedAction) -> bool:
+	return entry.consumed_item.is_empty() or (shop_controller != null and shop_controller.owned_quantity(entry.consumed_item) < ShopController.MAX_AMOUNT)
 
 
 func undo_action() -> bool:
@@ -626,6 +634,8 @@ func undo_action() -> bool:
 	if _actions_remaining >= _max_actions:
 		return _fail("There is no room to refund an action point.")
 	var entry: CompletedAction = _completed.back()
+	if not _can_restore_item(entry):
+		return _fail("The Tools Bag has no room to restore the used item.")
 	if not entry.cells.is_empty():
 		var candidate: FieldGridState = _grid.copy()
 		for cell: FieldCellState in entry.cells:
@@ -652,6 +662,8 @@ func undo_action() -> bool:
 			_pending_carriage_infections.erase(plot)
 		else:
 			_pending_carriage_infections[plot] = disease
+	if not entry.consumed_item.is_empty():
+		shop_controller.restore_unit(entry.consumed_item)
 	_completed.pop_back()
 	_actions_remaining += 1
 	last_error = ""
@@ -703,6 +715,16 @@ func action_error(action: FieldAction, check_reservations: bool = true) -> Strin
 		return "Insufficient actions remaining."
 	if check_reservations and _actions.size() >= _actions_remaining:
 		return "All remaining actions are already queued."
+	if shop_controller != null:
+		var item: ShopItemData = shop_controller.item_for_action(action.kind)
+		if item != null:
+			var available: int = shop_controller.owned_quantity(item.item_id)
+			if check_reservations:
+				for queued: FieldAction in _actions:
+					if queued.kind == action.kind:
+						available -= 1
+			if available <= 0:
+				return "No %s available in the Tools Bag." % item.display_name
 	var cell: FieldCellState = _grid.get_cell(action.target)
 	if cell == null:
 		return "Choose a tile inside the field."
@@ -852,6 +874,11 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 	_actions.pop_front()
 	var previous_state: GameStateManager.State
 	if success:
+		if shop_controller != null:
+			var item: ShopItemData = shop_controller.item_for_action(action.kind)
+			if item != null:
+				shop_controller.consume_unit(item.item_id)
+				entry.consumed_item = item.item_id
 		last_carriage_summary = ""
 		if diseases != null:
 			_resolve_disease_carriage(action.target, contact_coordinates, pickup, diseases)
