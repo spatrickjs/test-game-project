@@ -221,6 +221,13 @@ func refresh_crops(snapshot: FieldGridState, crops: CropDatabase, celebrate_grow
 	render_fences(snapshot)
 
 
+func refresh_after_turn(snapshot: FieldGridState, crops: CropDatabase) -> void:
+	var previous: FieldGridState = _snapshot
+	_snapshot = snapshot
+	# Fence edits arrive through the cell-change handler. Advancing time only affects crops.
+	_render_crop_presentation(snapshot, crops, previous)
+
+
 func _render_crop_presentation(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
 	var rendered: bool = render_crops(snapshot, crops, previous)
 	if crop_overlay != null:
@@ -343,14 +350,15 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 						bursts += 1
 					if recovered and old_cell.has_active_disease and not _is_recovered(old_cell):
 						new_recovery = true
+			var source_id: int = crop.growth_stage_source_ids[stage]
+			var atlas_coords: Vector2i = crop.growth_stage_atlas_coords[stage]
 			if cell.has_active_disease and not recovered:
 				var disease_visual: Variant = crop.get_disease_visual(cell.active_disease_id, stage)
 				if disease_visual != null:
-					crop_layer.set_cell(cell.coordinates, disease_visual[0], disease_visual[1])
-				else:
-					crop_layer.set_cell(cell.coordinates, crop.growth_stage_source_ids[stage], crop.growth_stage_atlas_coords[stage])
-			else:
-				crop_layer.set_cell(cell.coordinates, crop.growth_stage_source_ids[stage], crop.growth_stage_atlas_coords[stage])
+					source_id = disease_visual[0]
+					atlas_coords = disease_visual[1]
+			if crop_layer.get_cell_source_id(cell.coordinates) != source_id or crop_layer.get_cell_atlas_coords(cell.coordinates) != atlas_coords or crop_layer.get_cell_alternative_tile(cell.coordinates) != 0:
+				crop_layer.set_cell(cell.coordinates, source_id, atlas_coords)
 	last_error = ""
 	if new_recovery:
 		crop_recovery_rendered.emit()

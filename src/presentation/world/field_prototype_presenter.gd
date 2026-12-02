@@ -689,7 +689,7 @@ func _on_turn_completed(turn_index: int) -> void:
 	_transfer_source = Vector2i(-1, -1)
 	var snapshot := farming_controller.get_grid_snapshot()
 	_turn_recovery_rendered = false
-	world_view.refresh_crops(snapshot, farming_controller.crop_database, true)
+	world_view.refresh_after_turn(snapshot, farming_controller.crop_database)
 	if game_state_manager.is_playing():
 		_audio.play_turn(farming_controller.last_turn_introduction != null, _turn_recovery_rendered)
 	_refresh_tool_targets(false, snapshot)

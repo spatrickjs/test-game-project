@@ -492,7 +492,7 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 				_initialize_infection(exposed, disease, simulation)
 	var proposal: DiseaseActivationController.Result
 	if reason.is_empty() and activation != null:
-		proposal = activation.evaluate(candidate.copy(), diseases, turn_index + 1, simulation.active_disease_filter, allow_introduction)
+		proposal = activation.evaluate(candidate, diseases, turn_index + 1, simulation.active_disease_filter, allow_introduction)
 		reason = "\n".join(proposal.errors)
 		if reason.is_empty() and proposal.request != null:
 			reason = _stage_infection(candidate, proposal.request.coordinates, proposal.request.disease_id, diseases, simulation)

@@ -11,6 +11,7 @@ const GLINT_POINTS := [Vector2(0, -12), Vector2(3, -3), Vector2(9, 0), Vector2(3
 const GLINT_OFFSETS := [Vector2(-29, -64), Vector2(16, -88), Vector2(32, -52), Vector2(-8, -37)]
 
 var terrain_layer: TileMapLayer
+var _crop_warnings: Node2D
 var _infected: Array[Vector2i] = []
 var _dry_crops: Array[Vector2i] = []
 var _harvest_ready: Array[Vector2i] = []
@@ -25,6 +26,10 @@ var _cleaning_station_alert_position: Vector2
 
 func _ready() -> void:
 	z_index = 100
+	_crop_warnings = Node2D.new()
+	_crop_warnings.draw.connect(_draw_crop_warnings)
+	_update_warning_opacity()
+	add_child(_crop_warnings)
 
 
 func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
@@ -55,22 +60,22 @@ func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null, carried
 		queue_redraw()
 	if infected == _infected and dry_crops == _dry_crops:
 		return
-	var was_visible := is_flash_visible()
 	_infected = infected
 	_dry_crops = dry_crops
 	if _infected.is_empty() and _dry_crops.is_empty():
 		_visible_seconds = 0.0
-	if was_visible:
-		queue_redraw()
+	_update_warning_opacity()
+	if _crop_warnings != null:
+		_crop_warnings.queue_redraw()
 
 
 func set_alerts_enabled(enabled: bool) -> void:
-	var was_visible := is_flash_visible()
 	_enabled = enabled
 	_glint_phase = 0.0
 	if not enabled:
 		_visible_seconds = 0.0
-	if was_visible != is_flash_visible() or not _harvest_ready.is_empty():
+	_update_warning_opacity()
+	if not _harvest_ready.is_empty():
 		queue_redraw()
 
 
@@ -90,7 +95,13 @@ func _process(delta: float) -> void:
 		_visible_seconds = ALERT_DURATION
 		_cooldown_seconds = ALERT_DURATION + COOLDOWN_DURATION
 	if was_visible != is_flash_visible():
-		queue_redraw()
+		_update_warning_opacity()
+
+
+func _update_warning_opacity() -> void:
+	# Opacity keeps the CanvasItem's drawing commands cached across flashes.
+	if _crop_warnings != null:
+		_crop_warnings.self_modulate.a = 1.0 if is_flash_visible() else 0.0
 
 
 func is_flash_visible() -> bool:
@@ -106,15 +117,15 @@ func set_cleaning_station_alert(show_alert: bool, world_position: Vector2 = Vect
 	queue_redraw()
 
 
-func _draw_disease_warning(center: Vector2) -> void:
-	draw_circle(center, 16.0, Color(0.22, 0.08, 0.02, 0.95))
-	draw_circle(center, 13.0, Color(1.0, 0.75, 0.12))
-	draw_string(ThemeDB.fallback_font, center + Vector2(-5, 9), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.25, 0.06, 0.02))
+func _draw_disease_warning(canvas: CanvasItem, center: Vector2) -> void:
+	canvas.draw_circle(center, 16.0, Color(0.22, 0.08, 0.02, 0.95))
+	canvas.draw_circle(center, 13.0, Color(1.0, 0.75, 0.12))
+	canvas.draw_string(ThemeDB.fallback_font, center + Vector2(-5, 9), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.25, 0.06, 0.02))
 
 
 func _draw() -> void:
 	if _cleaning_station_alert_visible:
-		_draw_disease_warning(_cleaning_station_alert_position)
+		_draw_disease_warning(self, _cleaning_station_alert_position)
 	if terrain_layer == null:
 		return
 	if _enabled and _glint_phase < GLINT_DURATION:
@@ -125,16 +136,19 @@ func _draw() -> void:
 				draw_set_transform(center + GLINT_OFFSETS[index], 0.0, Vector2.ONE * glint_scale)
 				draw_colored_polygon(_glint_polygon, Color(1.0, 0.91, 0.53))
 		draw_set_transform(Vector2.ZERO)
-	if not is_flash_visible():
+
+
+func _draw_crop_warnings() -> void:
+	if terrain_layer == null:
 		return
 	for coordinates: Vector2i in _infected:
 		var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates))) + Vector2(0, -72)
-		_draw_disease_warning(center)
+		_draw_disease_warning(_crop_warnings, center)
 	for coordinates: Vector2i in _dry_crops:
 		var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates))) + Vector2(0, -72)
 		if _infected.has(coordinates):
 			center.x += 36.0
-		draw_circle(center, 16.0, Color(0.02, 0.12, 0.24, 0.95))
+		_crop_warnings.draw_circle(center, 16.0, Color(0.02, 0.12, 0.24, 0.95))
 		var drop: PackedVector2Array = PackedVector2Array([
 			center + Vector2(0, -12), center + Vector2(8, -1),
 			center + Vector2(10, 4), center + Vector2(8, 9),
@@ -142,5 +156,5 @@ func _draw() -> void:
 			center + Vector2(-8, 9), center + Vector2(-10, 4),
 			center + Vector2(-8, -1)
 		])
-		draw_colored_polygon(drop, Color(0.15, 0.7, 1.0))
-		draw_circle(center + Vector2(-3, 4), 2.5, Color(0.75, 0.95, 1.0))
+		_crop_warnings.draw_colored_polygon(drop, Color(0.15, 0.7, 1.0))
+		_crop_warnings.draw_circle(center + Vector2(-3, 4), 2.5, Color(0.75, 0.95, 1.0))
