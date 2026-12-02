@@ -306,6 +306,7 @@ func _on_dirty_changed(is_dirty: bool) -> void:
 
 
 func _on_settings_saved() -> void:
+	BackgroundMusic.apply_levels(settings_controller.state)
 	# Save_Confirmation: a visual indicator that changes were persisted.
 	_show_status(SAVE_CONFIRMATION_TEXT)
 

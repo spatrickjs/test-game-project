@@ -1,5 +1,5 @@
 extends Node
-## Scene-local playback for field feedback and background loops.
+## Scene-local playback for field feedback and ambience.
 
 const QUEUE = preload("res://assets/audio/queue.wav")
 const REJECT = preload("res://assets/audio/reject.wav")
@@ -30,7 +30,6 @@ const MAX_EFFECT_VOICES: int = 8
 
 var _effects: Array[AudioStreamPlayer] = []
 var _ambience: AudioStreamPlayer
-var _music: AudioStreamPlayer
 var _turn_cues: Array[Tween] = []
 
 
@@ -41,12 +40,10 @@ func _ready() -> void:
 	settings.free()
 
 	var effects_level: float = levels.master_volume * levels.sfx_volume
-	var music_level: float = levels.master_volume * levels.music_volume
 	if effects_level > 0.0:
 		for voice: int in range(MAX_EFFECT_VOICES):
 			_effects.append(_add_player(null, effects_level * 0.65))
 	_ambience = _add_loop(preload("res://assets/audio/field_ambience.ogg"), effects_level * 0.35)
-	_music = _add_loop(preload("res://assets/audio/field_music.ogg"), music_level * 0.28)
 
 
 func _exit_tree() -> void:
@@ -76,11 +73,10 @@ func _add_loop(stream: AudioStreamOggVorbis, level: float) -> AudioStreamPlayer:
 
 
 func set_background_playing(playing: bool) -> void:
-	for player: AudioStreamPlayer in [_ambience, _music]:
-		if playing and not player.playing and player.volume_linear > 0.0:
-			player.play()
-		elif not playing:
-			player.stop()
+	if playing and not _ambience.playing and _ambience.volume_linear > 0.0:
+		_ambience.play()
+	elif not playing:
+		_ambience.stop()
 
 
 func play_cue(stream: AudioStream) -> void:
