@@ -7,7 +7,13 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var alert: Node2D = preload("res://src/presentation/world/infection_alert_overlay.gd").new()
+	var terrain := TileMapLayer.new()
+	terrain.tile_set = TileSet.new()
+	root.add_child(terrain)
+	alert.terrain_layer = terrain
 	root.add_child(alert)
+	var warning_draws: Array[int] = [0]
+	alert._crop_warnings.draw.connect(func() -> void: warning_draws[0] += 1)
 	alert.set_process(false)
 	var snapshot: FieldGridState = FieldGridState.new()
 	snapshot.initialize(1, 1, AbioticState.new())
@@ -19,10 +25,15 @@ func _run() -> void:
 	alert._process(0.0)
 	var success: bool = alert._visible_seconds == 5.0 and alert.is_flash_visible()
 	await create_timer(0.25).timeout
+	var initial_draws: int = warning_draws[0]
+	success = success and initial_draws > 0 and alert._crop_warnings.self_modulate.a == 1.0
 	alert._process(0.5)
-	success = success and not alert.is_flash_visible()
+	success = success and not alert.is_flash_visible() and alert._crop_warnings.self_modulate.a == 0.0
+	await process_frame
 	alert._process(0.5)
-	success = success and alert.is_flash_visible()
+	success = success and alert.is_flash_visible() and alert._crop_warnings.self_modulate.a == 1.0
+	await create_timer(0.05).timeout
+	success = success and warning_draws[0] == initial_draws
 	alert._process(4.0)
 	success = success and alert._visible_seconds == 0.0
 	alert.show_snapshot(snapshot)
@@ -34,6 +45,8 @@ func _run() -> void:
 	cell.infected_fraction = 0.0
 	alert.show_snapshot(snapshot)
 	success = success and alert._visible_seconds == 0.0
+	await create_timer(0.05).timeout
+	success = success and warning_draws[0] == initial_draws + 1
 	alert._process(20.0)
 	success = success and alert._visible_seconds == 0.0
 	cell.infected_fraction = 0.2
@@ -74,6 +87,7 @@ func _run() -> void:
 	crop = null
 	crops = null
 	alert.free()
+	terrain.free()
 	cell = null
 	snapshot = null
 	await create_timer(0.1).timeout
