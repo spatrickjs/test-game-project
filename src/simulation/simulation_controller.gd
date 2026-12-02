@@ -68,15 +68,17 @@ func validate_turn(grid: FieldGridState, database: DiseaseDatabase) -> PackedStr
 					errors.append("Cell %s has an unregistered/incompatible active disease." % cell.coordinates)
 					continue
 			var exposed_to: int = 0
-			for disease: DiseaseData in _candidates(cell, database):
+			var candidates: Array[DiseaseData] = _candidates(cell, database)
+			var check_ambiguity: bool = not cell.has_active_disease and candidates.size() > 1
+			for disease: DiseaseData in candidates:
 				var algorithm: int = _algorithm(disease)
 				if algorithm != SimulationEnums.SimulationAlgorithm.SPATIAL_SEIR and cell.exposed_fraction > 0.0:
 					errors.append("Cell %s: SIR/CA cannot discard exposed fractions." % cell.coordinates)
 				if algorithm == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR and CompartmentMath.one_hot_index(cell) < 0:
 					errors.append("Cell %s: CA requires exact one-hot fractions." % cell.coordinates)
-				if _transmission(cell, disease, _neighbors(grid, cell, disease), grid.abiotic_state).hazard > 0.0:
+				if check_ambiguity and _transmission(cell, disease, _neighbors(grid, cell, disease), grid.abiotic_state).hazard > 0.0:
 					exposed_to += 1
-			if not cell.has_active_disease and exposed_to > 1:
+			if exposed_to > 1:
 				errors.append("Cell %s has ambiguous exposure; select active_disease_filter." % cell.coordinates)
 	return errors
 
@@ -92,22 +94,23 @@ func process_turn(grid_state: FieldGridState, disease_database: DiseaseDatabase)
 		return false
 	if disease_database.diseases.is_empty():
 		return true
-	var snapshot: FieldGridState = grid_state.copy()
+	# Models read the start-of-turn grid and return detached cell states.
+	# Keep the grid untouched until every result has been staged and validated.
 	var staged: Array[FieldCellState] = []
 	var rng_before: int = rng.state
 	# Canonical coordinate and disease-ID order makes CA independent of storage order.
-	for y: int in range(snapshot.height):
-		for x: int in range(snapshot.width):
-			var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
+	for y: int in range(grid_state.height):
+		for x: int in range(grid_state.width):
+			var cell: FieldCellState = grid_state.get_cell(Vector2i(x, y))
 			if not cell.has_crop:
 				continue
 			var candidates: Array[DiseaseData] = _candidates(cell, disease_database)
 			for disease: DiseaseData in candidates:
-				var neighbors: Array[FieldCellState] = _neighbors(snapshot, cell, disease)
+				var neighbors: Array[FieldCellState] = _neighbors(grid_state, cell, disease)
 				if not cell.has_active_disease and candidates.size() > 1:
-					if _transmission(cell, disease, neighbors, snapshot.abiotic_state, _resolve_mods(cell)).hazard == 0.0:
+					if _transmission(cell, disease, neighbors, grid_state.abiotic_state, _resolve_mods(cell)).hazard == 0.0:
 						continue
-				var next: FieldCellState = _evaluate_cell(cell, disease, neighbors, snapshot.abiotic_state)
+				var next: FieldCellState = _evaluate_cell(cell, disease, neighbors, grid_state.abiotic_state)
 				if next == null:
 					last_error = "Model returned no state."
 					weather_cap_count = 0

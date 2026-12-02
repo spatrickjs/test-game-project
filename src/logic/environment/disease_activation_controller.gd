@@ -34,6 +34,7 @@ func _initial_state() -> DiseaseActivationState:
 func get_state_snapshot() -> DiseaseActivationState:
 	return _initial_state() if _state == null else _state.copy()
 
+## Reads the staged grid and returns a proposal without changing the grid or controller state.
 func evaluate(grid: FieldGridState, diseases: DiseaseDatabase, completed_turn: int, active_filter: int = -1, allow_introduction: bool = true) -> Result:
 	var result: Result = Result.new()
 	result.next_state = get_state_snapshot()
