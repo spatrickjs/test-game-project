@@ -20,7 +20,7 @@ New runs reuse the existing score reset. The shop reads the current total on ope
 
 | Coverage | Planned evidence |
 | --- | --- |
-| `AC_1_1` | Extend [scoring tests](../../tests/logic/scoring_test.gd) to verify that the existing harvest path adds the awarded value once, including fractional rewards. |
+| `AC_1_1` | Use the queued harvest path in the [shop panel test](../../tests/presentation/shop_panel_test.gd) to verify that the existing harvest path adds the awarded value once, including fractional rewards. |
 | `AC_1_2` | Open the shop through normal controls and compare its balance with the quota HUD. Check fertilizer and fence prices against the catalog. |
 | `AC_1_3` | Exercise above-price and exact-price purchases. Check ownership, debit, and HUD updates. Check that duplicate delivery and a failed grant cannot partially commit. |
 | `AC_1_4` | Attempt an unaffordable purchase. Verify the message and unchanged balance, quota progress, and item count. |
