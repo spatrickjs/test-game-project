@@ -13,6 +13,8 @@ const DEFAULT_FIELDS := [
 	preload("res://src/data/benchmark/presets/18_distributed.tres"),
 	preload("res://src/data/benchmark/presets/36_center.tres"),
 	preload("res://src/data/benchmark/presets/36_distributed.tres"),
+	preload("res://src/data/benchmark/presets/100_center.tres"),
+	preload("res://src/data/benchmark/presets/100_distributed.tres"),
 ]
 const DEFAULT_RUNS := [
 	preload("res://src/data/benchmark/presets/spatial_sir.tres"),
