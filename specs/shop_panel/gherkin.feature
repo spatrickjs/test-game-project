@@ -10,21 +10,21 @@ Feature: Shop for crop treatments and prevention items
     Then the shop panel opens and shows a current balance of 20 harvest points
     And it lists selectable items named Fungicide, Bactericide, Protectant Fungicide, Crop Enhancer, Insecticide, Fertilizer, and Fence
     And I can see each item's name, purpose, and unit price in harvest points
-    And Fertilizer and Fence each cost 2 harvest points
-    And Fungicide, Bactericide, and Insecticide each cost 4 harvest points
-    And Protectant Fungicide and Crop Enhancer each cost 6 harvest points
+    And Fertilizer costs 15 and Fence costs 10 harvest points
+    And Fungicide, Bactericide, and Insecticide each cost 50 harvest points
+    And Protectant Fungicide costs 60 and Crop Enhancer costs 65 harvest points
     And the quantity control is beside the Purchase button at the bottom right
 
   @AC_1_2
   Scenario: Update the total when the quantity changes
-    Given I have selected a shop item priced at 4 harvest points per unit
+    Given I have selected a shop item priced at 50 harvest points per unit
     When I change the quantity to 3
-    Then the displayed purchase total is 12 harvest points
+    Then the displayed purchase total is 150 harvest points
     And my spendable balance and Tools Bag contents remain unchanged
 
   @AC_1_3
   Scenario Outline: Buy an item and find it in the Tools Bag
-    Given I have 20 spendable harvest points and no units of <item> in my Tools Bag
+    Given I have 120 spendable harvest points and no units of <item> in my Tools Bag
     And I select <item> priced at <price> harvest points per unit with a quantity of 2
     When I activate Purchase once
     Then the displayed balance updates to <balance> harvest points
@@ -33,16 +33,16 @@ Feature: Shop for crop treatments and prevention items
 
     Examples:
       | item      | price | balance |
-      | Fungicide | 4     | 12      |
-      | Fence     | 2     | 16      |
+      | Fungicide | 50    | 20      |
+      | Fence     | 10    | 100     |
 
   @AC_1_4
   Scenario: Reject a purchase that exceeds the balance
-    Given I have 7 spendable harvest points and 1 unit of the selected item in my Tools Bag
-    And I select 2 units with a displayed total of 8 harvest points
+    Given I have 99 spendable harvest points and 1 unit of the selected item in my Tools Bag
+    And I select 2 units with a displayed total of 100 harvest points
     When I activate Purchase
     Then the shop explains that I have insufficient funds
-    And the displayed balance remains 7 harvest points
+    And the displayed balance remains 99 harvest points
     And my Tools Bag still contains 1 unit of the item
 
   @AC_1_5
@@ -96,6 +96,6 @@ Feature: Shop for crop treatments and prevention items
   @AC_1_9
   Scenario: Buy as many units as the balance allows
     Given I have 40 spendable harvest points and no Fence in my Tools Bag
-    When I buy 20 units of Fence at 2 harvest points per unit
+    When I buy 4 units of Fence at 10 harvest points per unit
     Then the displayed balance updates to 0 harvest points
-    And my Tools Bag contains 20 units of Fence
+    And my Tools Bag contains 4 units of Fence

@@ -270,18 +270,25 @@ func _setup_bag_items() -> void:
 
 
 func _bag_treatment_button(tray: Node, existing: Button, item_id: StringName) -> Button:
-	if existing != null:
-		return existing
-	var button := Button.new()
-	button.name = "%sButton" % String(item_id).capitalize()
-	button.custom_minimum_size = Vector2(86, 72)
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD
-	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	button.add_theme_font_size_override("font_size", 13)
-	button.mouse_force_pass_scroll_events = false
+	var button: Button = existing
+	if button == null:
+		button = Button.new()
+		button.name = "%sButton" % String(item_id).capitalize()
+		button.mouse_force_pass_scroll_events = false
+		tray.add_child(button)
+		var feedback := preload("res://src/presentation/ui/button_feedback.gd").new()
+		feedback.button = button
+		button.add_child(feedback)
 	var item: ShopItemData = shop_catalog.get_item(item_id)
-	button.text = item.display_name if item != null else String(item_id).capitalize()
-	tray.add_child(button)
+	var display_name: String = item.display_name if item != null else String(item_id).capitalize()
+	button.custom_minimum_size = fertilize_button.custom_minimum_size
+	button.tooltip_text = display_name
+	button.accessibility_name = display_name
+	button.text = ""
+	button.icon = ShopPanel.ITEM_ICONS.get(item_id)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.expand_icon = true
+	button.flat = true
 	return button
 
 
@@ -558,7 +565,7 @@ func _position_inspector() -> void:
 		var half_size: Vector2 = Vector2(terrain.tile_set.tile_size) * 0.5
 		tile_half_width = absf(tile_transform.x.x) * half_size.x + absf(tile_transform.y.x) * half_size.y
 	var obstacles: Array[Rect2] = []
-	for control: Control in [hud_panel, pause_button, next_turn_button, undo_button, sugarcane_button, rice_button, corn_button, remove_button, transfer_button, harvest_button, water_button, fertilize_button, fence_button, hoe_button, water_bucket_button]:
+	for control: Control in [hud_panel, action_bar_view, pause_button, next_turn_button, undo_button, sugarcane_button, rice_button, corn_button, remove_button, transfer_button, harvest_button, water_button, fertilize_button, fence_button, hoe_button, water_bucket_button]:
 		if control != null and control.is_visible_in_tree():
 			obstacles.append(canvas_inverse * (control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)))
 	tile_inspector.place_near_tile(target, obstacles, tile_half_width)
@@ -1356,13 +1363,13 @@ func _create_start_overlay() -> void:
 	start_title.add_theme_font_override("font", heading_font)
 	start_vbox.add_child(start_title)
 	start_vbox.add_child(_make_start_label(
-		"Plant crops, manage soil, and harvest before the turn limit.",
+		"Plant crops, manage soil, and harvest to earn points.",
 		19, Color("#55422b")
 	))
-	var goal := _make_start_label(
-		"Reach %d points in %d turns." % [game_state_manager.score_goal, game_state_manager.turn_limit],
-		24, Color("#432a16")
-	)
+	var goal_text: String = "Reach %d points." % game_state_manager.score_goal
+	if game_state_manager.turn_limit > 0:
+		goal_text = "Reach %d points in %d turns." % [game_state_manager.score_goal, game_state_manager.turn_limit]
+	var goal := _make_start_label(goal_text, 24, Color("#432a16"))
 	goal.add_theme_font_override("font", heading_font)
 	start_vbox.add_child(goal)
 

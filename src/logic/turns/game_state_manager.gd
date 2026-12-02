@@ -10,10 +10,10 @@ signal harvest_totals_edited
 
 enum State { MENU, PLAYING, GAME_OVER, VICTORY }
 
-## Maximum turns before the game is lost.
-@export var turn_limit: int = 24
+## Maximum turns before the game is lost. Zero means unlimited turns.
+@export var turn_limit: int = 0
 ## Total harvest score required to win.
-@export var score_goal: int = 1000
+@export var score_goal: int = 5000
 
 var current_state: State = State.MENU
 var total_score: float = 0.0
@@ -108,9 +108,13 @@ func restore_harvest_totals(snapshot: Dictionary) -> void:
 		crop_tally[key] = tally
 
 
+func has_reached_turn_limit(turn_index: int) -> bool:
+	return turn_limit > 0 and turn_index >= turn_limit
+
+
 func check_turn_limit(turn_index: int) -> void:
 	turns_reached = turn_index
-	if is_playing() and turn_index >= turn_limit:
+	if is_playing() and has_reached_turn_limit(turn_index):
 		transition_to(State.GAME_OVER)
 		game_ended.emit(false)
 

@@ -86,8 +86,9 @@
 [ext_resource type="Texture2D" uid="uid://cw4r7qmy0y7hq" path="res://assets/art/cleaning_station/cleaning_station.png" id="74_u8qcu"]
 [ext_resource type="Texture2D" uid="uid://cgjbbgnupgghf" path="res://assets/art/buttons/hoe_button.png" id="76_qbkfi"]
 [ext_resource type="Texture2D" uid="uid://clbi1ly43oh4a" path="res://assets/art/buttons/pause_button.png" id="76_xq5lu"]
-[ext_resource type="Script" uid="uid://ccaldces4n8wn" path="res://src/presentation/ui/action_bar_view.gd" id="77_4giee"]
+[ext_resource type="Script" uid="uid://ccaldces4n8wn" path="res://src/presentation/ui/action_bar_view.gd" id="77_2j8nr"]
 [ext_resource type="Texture2D" uid="uid://bn54ri1ay1ahj" path="res://assets/art/buttons/shovel_button.png" id="77_mrgme"]
+[ext_resource type="Texture2D" uid="uid://ba2h34dusbmud" path="res://assets/art/background/action_panel.png" id="78_dna36"]
 [ext_resource type="Texture2D" uid="uid://biw4k5jdrvui" path="res://assets/art/buttons/water.png" id="78_k5dj2"]
 [ext_resource type="Texture2D" uid="uid://b8nmwer3gnhq" path="res://assets/art/buttons/water_bucket.png" id="79_6pmr1"]
 [ext_resource type="Texture2D" uid="uid://coldxjmf0g0ci" path="res://assets/art/buttons/sugar_cane.png" id="80_6pmr1"]
@@ -104,6 +105,7 @@
 [ext_resource type="Texture2D" uid="uid://b6wkgv54gmbwk" path="res://assets/art/background/panel_green_long.png" id="94_field_tool_panel"]
 [ext_resource type="Texture2D" uid="uid://bp4eydod1e0yw" path="res://assets/art/background/calendar.png" id="95_turn_calendar"]
 [ext_resource type="Texture2D" uid="uid://byeurwepd37g8" path="res://assets/art/buttons/move_button.png" id="95_u8qcu"]
+[ext_resource type="Texture2D" uid="uid://cqkuebbsw365s" path="res://assets/art/buttons/undo_button.png" id="98_4xsk4"]
 [ext_resource type="Script" uid="uid://d0kp5hlv4jq6q" path="res://src/presentation/ui/seed_drawer.gd" id="101_seed_drawer"]
 [ext_resource type="Texture2D" uid="uid://cs6yklfygtbd8" path="res://assets/art/buttons/seeds_button.png" id="102_seeds_button"]
 [ext_resource type="Texture2D" uid="uid://8owggcw5b1dt" path="res://assets/art/buttons/bag_button.png" id="103_bag_button"]
@@ -1260,66 +1262,6 @@ texture = ExtResource("102_seeds_button")
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bag_button"]
 texture = ExtResource("103_bag_button")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n4nfo"]
-bg_color = Color(0.95686275, 0.8901961, 0.73333335, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.45490196, 0.3372549, 0.21568628, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0.18, 0.12, 0.07, 0.45)
-shadow_size = 2
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8ruwo"]
-bg_color = Color(0.8627451, 0.74509805, 0.5529412, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.45490196, 0.3372549, 0.21568628, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0.18, 0.12, 0.07, 0.45)
-shadow_size = 2
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_u8qcu"]
-bg_color = Color(1, 0.9411765, 0.8039216, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.45490196, 0.3372549, 0.21568628, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0.18, 0.12, 0.07, 0.45)
-shadow_size = 2
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hu8b8"]
-bg_color = Color(0.84313726, 0.78431374, 0.6431373, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.5294118, 0.46666667, 0.34901962, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0.18, 0.12, 0.07, 0.45)
-shadow_size = 2
-shadow_offset = Vector2(0, 2)
-
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pause_panel"]
 texture = ExtResource("91_pause_panel")
 
@@ -1374,7 +1316,7 @@ hud_panel = NodePath("HUD/Panel")
 turn_label = NodePath("HUD/TurnCalendar/TurnLabel")
 selected_crop_label = NodePath("HUD/Panel/Margin/Controls/SelectedCropLabel")
 status_label = NodePath("HUD/Panel/Margin/Controls/StatusLabel")
-action_bar_view = NodePath("HUD/Panel/Margin/Controls/ActionBar")
+action_bar_view = NodePath("HUD/ActionPanel")
 sugarcane_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/SugarcaneButton")
 rice_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/RiceButton")
 corn_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/CornButton")
@@ -1603,18 +1545,6 @@ text = "Score: 0 / 1000"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ActionBar" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=2015521814 node_paths=PackedStringArray("action_bar_label")]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
-theme_override_fonts/font = SubResource("FontVariation_turn_calendar")
-theme_override_font_sizes/font_size = 16
-text = "Actions: 5 / 5"
-horizontal_alignment = 1
-vertical_alignment = 1
-script = ExtResource("77_4giee")
-action_bar_label = NodePath(".")
-
 [node name="SelectedCropLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1290996043]
 visible = false
 layout_mode = 2
@@ -1642,6 +1572,42 @@ popup/item_2/text = "Spatial SEIR"
 popup/item_2/id = 2
 popup/item_3/text = "Stochastic CA-SIR"
 popup/item_3/id = 3
+
+[node name="ActionPanel" type="Control" parent="HUD" unique_id=136449585 node_paths=PackedStringArray("action_bar_label")]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 23.0
+offset_top = 99.0
+offset_right = 197.0
+offset_bottom = 168.0
+mouse_filter = 2
+script = ExtResource("77_2j8nr")
+action_bar_label = NodePath("ActionsLeft")
+
+[node name="Artwork" type="TextureRect" parent="HUD/ActionPanel" unique_id=245480863]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("78_dna36")
+expand_mode = 1
+
+[node name="ActionsLeft" type="Label" parent="HUD/ActionPanel" unique_id=780858427]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.29
+anchor_top = 0.1
+anchor_right = 0.91
+anchor_bottom = 0.75
+theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
+theme_override_fonts/font = SubResource("FontVariation_turn_calendar")
+theme_override_font_sizes/font_size = 12
+text = "Actions left: 0 / 0"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="TileInspectorPanel" type="PanelContainer" parent="HUD" unique_id=716647788 node_paths=PackedStringArray("close_button", "seed_infection_button", "scroll_container", "title_label", "terrain_label", "soil_ph_label", "macronutrients_label", "crop_name_label", "growth_label", "disease_label", "state_label", "removed_outcome_label", "susceptible_label", "exposed_label", "infected_label", "immune_label", "dead_label", "growth_bar", "susceptible_bar", "exposed_bar", "infected_bar", "immune_bar", "dead_bar")]
 anchors_preset = 1
@@ -1934,10 +1900,10 @@ button = NodePath("..")
 
 [node name="HarvestButton" type="Button" parent="HUD/FieldToolArc" unique_id=1397664447]
 layout_mode = 1
-offset_left = -95.0
-offset_top = -257.0
-offset_right = -15.0
-offset_bottom = -177.0
+offset_left = -259.0
+offset_top = -105.0
+offset_right = -179.0
+offset_bottom = -25.0
 size_flags_horizontal = 8
 mouse_force_pass_scroll_events = false
 toggle_mode = true
@@ -2068,10 +2034,12 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 364.0
-offset_top = -101.0
-offset_right = 436.0
-offset_bottom = -33.0
+offset_left = 547.0
+offset_top = -611.0
+offset_right = 644.0
+offset_bottom = -520.0
+grow_horizontal = 2
+grow_vertical = 0
 tooltip_text = "Encyclopedia"
 mouse_force_pass_scroll_events = false
 accessibility_name = "Book"
@@ -2092,10 +2060,12 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -387.0
-offset_top = -101.0
-offset_right = -315.0
-offset_bottom = -33.0
+offset_left = -629.0
+offset_top = -551.0
+offset_right = -508.0
+offset_bottom = -448.0
+grow_horizontal = 2
+grow_vertical = 0
 tooltip_text = "Shop"
 mouse_force_pass_scroll_events = false
 accessibility_name = "Shop"
@@ -2339,23 +2309,19 @@ button = NodePath("..")
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -56.0
-offset_top = 89.0
-offset_right = 56.0
-offset_bottom = 133.0
+offset_left = -664.0
+offset_top = 276.0
+offset_right = -474.0
+offset_bottom = 377.0
+grow_horizontal = 2
+tooltip_text = "Undo"
 mouse_force_pass_scroll_events = false
-theme_override_colors/font_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
-theme_override_colors/font_focus_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
-theme_override_colors/font_pressed_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
-theme_override_colors/font_hover_color = Color(0.25882354, 0.16862746, 0.09019608, 1)
-theme_override_colors/font_disabled_color = Color(0.43529412, 0.38431373, 0.3019608, 1)
-theme_override_font_sizes/font_size = 22
-theme_override_styles/normal = SubResource("StyleBoxFlat_n4nfo")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_8ruwo")
-theme_override_styles/hover = SubResource("StyleBoxFlat_u8qcu")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_hu8b8")
+accessibility_name = "Undo"
 disabled = true
-text = "Undo"
+icon = ExtResource("98_4xsk4")
+flat = true
+icon_alignment = 1
+expand_icon = true
 
 [node name="WeatherManager" type="Node" parent="." unique_id=673066105]
 editor_description = "Temporary warm-season gameplay preset: 27-33 C, 65% humidity, eight-turn wet/dry cycle. Rainfall and evaporation are normalized soil-moisture fractions per turn, not measured weather data. Tuned for net drying and recurring watering."
