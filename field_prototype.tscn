@@ -2456,7 +2456,6 @@ policy = ExtResource("38_7a55d")
 script = ExtResource("39_0n7ni")
 
 [node name="EncyclopediaLayer" parent="." unique_id=756450379 instance=ExtResource("107_8ruwo")]
-visible = false
 
 [node name="ShopLayer" type="CanvasLayer" parent="." unique_id=1677111829]
 layer = 8
