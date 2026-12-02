@@ -337,7 +337,8 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 				if old_cell != null and old_cell.has_crop and old_cell.crop_type == cell.crop_type and get_growth_stage(old_cell.growth_elapsed_ticks, crop.growth_ticks) < stage:
 					play_crop_burst(cell.coordinates, bursts)
 					bursts += 1
-			if cell.has_active_disease:
+			var recovered: bool = cell.removed_outcome == SimulationEnums.RemovedOutcome.RECOVERED_IMMUNE or cell.recovered_immune_fraction == 1.0
+			if cell.has_active_disease and not recovered:
 				var disease_visual: Variant = crop.get_disease_visual(cell.active_disease_id, stage)
 				if disease_visual != null:
 					crop_layer.set_cell(cell.coordinates, disease_visual[0], disease_visual[1])

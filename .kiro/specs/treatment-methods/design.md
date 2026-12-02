@@ -121,9 +121,9 @@ interface FieldTreatmentState {
 
 | Class | Target | Applies to | Disease | Duration | Key effect |
 |---|---|---|---|---|---|
-| fungicide | 3x3 | infected | fungal | 3 | transmission x0.5, recovery x0.7 |
-| bactericide | 3x3 | infected | bacterial | 3 | transmission x0.5, recovery x0.7 |
-| insecticide | 3x3 | any | vector-borne | 2 | kill vectors, block inflow, beneficial index down |
+| fungicide | single crop | infected | fungal | 3 | transmission x0.5, recovery x0.7 |
+| bactericide | single crop | infected | bacterial | 3 | transmission x0.5, recovery x0.7 |
+| insecticide | single crop | infected | vector-borne | 2 | reduce vector spread |
 | protectant | 3x3 | healthy | fungal | 4 | susceptibility x0.6 |
 | enhancer | cell or 3x3 | any | all | 5 | resilience up, vitality loss x0.7 |
 

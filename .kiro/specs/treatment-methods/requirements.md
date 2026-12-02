@@ -175,7 +175,7 @@ func commit_treatment(data: TreatmentData, target: Vector2i, grid: FieldGridStat
 ```
 
 1. Re-validate cooldown and cost; on failure return `DISCARDED` with no state change.
-2. Compute cells: `[target]` for single-cell Enhancer, else the square of `area_radius`, clipped to the grid. Skip emptied cells.
+2. Use the selected cell for Fungicide, Bactericide, Insecticide, and single-cell Enhancer. For area applications, clip the square of `area_radius` to the grid. Skip empty cells.
 3. Classify each cell as MATCH, MISMATCH, or NOOP:
    - Disease lookup: `FieldCellState.active_disease_id` → `DiseaseData`.
    - Curative (`INFECTED`): healthy cell → NOOP, no mistake; infected and category not allowed → MISMATCH.

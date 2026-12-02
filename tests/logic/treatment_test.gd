@@ -20,7 +20,7 @@ func _initialize() -> void:
 	_test_enum_preservation()
 	_test_controller_happy_path()
 	_test_controller_mismatch()
-	_test_controller_mixed_area()
+	_test_controller_single_target()
 	_test_controller_healthy_noop()
 	_test_controller_discard()
 	_test_no_apply_outside_commit()
@@ -407,25 +407,19 @@ func _test_controller_mismatch() -> void:
 		fail("Mismatch: cooldown should still start")
 
 
-func _test_controller_mixed_area() -> void:
+func _test_controller_single_target() -> void:
 	var tc: TreatmentController = _make_controller()
 	var grid: FieldGridState = _make_grid()
 	_infect_cell(grid, Vector2i(1, 1), SimulationEnums.DiseaseId.RICE_BLAST)
-	_infect_cell(grid, Vector2i(1, 2), SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT)
+	_infect_cell(grid, Vector2i(1, 2), SimulationEnums.DiseaseId.RICE_BLAST)
 	var action: FieldAction = FieldAction.new()
 	action.kind = SimulationEnums.FieldActionKind.APPLY_FUNGICIDE
 	action.target = Vector2i(1, 1)
 	tc.commit_treatment(action, grid, 0)
-	# Fungal cell gets effect
 	if tc.treatment_state.get_effect(Vector2i(1, 1), &"fungicide") == null:
-		fail("Mixed area: fungal cell should have effect")
-	# Bacterial cell does NOT get effect (may be outside area_radius=1 from (1,1))
-	# (1,2) is within 3x3 of (1,1), so it should be checked
+		fail("Single target: selected fungal cell should have effect")
 	if tc.treatment_state.get_effect(Vector2i(1, 2), &"fungicide") != null:
-		fail("Mixed area: bacterial cell should NOT have effect")
-	# At least one mistake logged for the bacterial cell
-	if tc.treatment_state.mistakes.size() < 1:
-		fail("Mixed area: at least one mistake should be logged")
+		fail("Single target: neighboring fungal cell should not have an effect")
 
 
 func _test_controller_healthy_noop() -> void:

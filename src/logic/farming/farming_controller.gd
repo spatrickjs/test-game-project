@@ -764,7 +764,7 @@ func action_error(action: FieldAction, check_reservations: bool = true) -> Strin
 		SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, SimulationEnums.FieldActionKind.APPLY_PROTECTANT, SimulationEnums.FieldActionKind.APPLY_ENHANCER, SimulationEnums.FieldActionKind.APPLY_INSECTICIDE:
 			if treatment_controller == null:
 				return "Treatments are not configured."
-			return treatment_controller.action_error(action)
+			return treatment_controller.action_error(action, _grid)
 		SimulationEnums.FieldActionKind.FENCE:
 			if cell.has_crop:
 				return "Remove or harvest the crop before placing a fence."

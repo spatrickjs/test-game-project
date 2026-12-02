@@ -99,18 +99,18 @@ func classify_cell(data: TreatmentData, cell: FieldCellState) -> int:
 		return Classification.NOOP
 	# Insecticide: requires vector-borne disease
 	if data.requires_vector_borne:
-		if not cell.has_active_disease:
+		if not cell.has_active_disease or cell.infected_fraction <= 0.0:
 			return Classification.NOOP
 		var disease: DiseaseData = _lookup_disease(cell)
-		if disease != null and disease.is_vector_borne:
+		if _matches_disease(data, disease):
 			return Classification.MATCH
 		return Classification.MISMATCH
 	match data.applies_to:
 		TreatmentData.AppliesTo.INFECTED:
-			if not cell.has_active_disease:
+			if not cell.has_active_disease or cell.infected_fraction <= 0.0:
 				return Classification.NOOP
 			var disease: DiseaseData = _lookup_disease(cell)
-			if disease == null or not _category_matches(data, disease):
+			if not _matches_disease(data, disease):
 				return Classification.MISMATCH
 			return Classification.MATCH
 		TreatmentData.AppliesTo.HEALTHY_OR_PRE_INFECTION:
@@ -123,6 +123,50 @@ func classify_cell(data: TreatmentData, cell: FieldCellState) -> int:
 		TreatmentData.AppliesTo.ANY:
 			return Classification.MATCH
 	return Classification.MISMATCH
+
+
+## Checks whether a crop can ever match, independent of current field conditions.
+func can_treat_crop(treatment_id: StringName, crop_type: SimulationEnums.CropType) -> bool:
+	if treatment_config == null:
+		return false
+	var data: TreatmentData = treatment_config.get_data(treatment_id)
+	if data == null:
+		return false
+	var cell := FieldCellState.new()
+	cell.has_crop = true
+	cell.crop_type = crop_type
+	if classify_cell(data, cell) == Classification.MATCH:
+		return true
+	if disease_database == null:
+		return false
+	cell.has_active_disease = true
+	cell.infected_fraction = 1.0
+	for disease: DiseaseData in disease_database.get_diseases_for_crop(crop_type):
+		cell.active_disease_id = disease.disease_id
+		if classify_cell(data, cell) == Classification.MATCH:
+			return true
+	return false
+
+
+## Diseases this treatment targets, helps prevent, or mitigates.
+func get_applicable_diseases(treatment_id: StringName) -> Array[DiseaseData]:
+	var matches: Array[DiseaseData] = []
+	if treatment_config == null or disease_database == null:
+		return matches
+	var data: TreatmentData = treatment_config.get_data(treatment_id)
+	if data != null:
+		for disease: DiseaseData in disease_database.diseases:
+			if _matches_disease(data, disease):
+				matches.append(disease)
+	return matches
+
+
+func _matches_disease(data: TreatmentData, disease: DiseaseData) -> bool:
+	if disease == null:
+		return false
+	if data.requires_vector_borne:
+		return disease.is_vector_borne
+	return data.applies_to == TreatmentData.AppliesTo.ANY or _category_matches(data, disease)
 
 
 ## Previews the classification of each affected cell.
@@ -142,15 +186,17 @@ func preview(treatment_id: StringName, target: Vector2i, grid: FieldGridState) -
 
 
 ## Shared validation for the FarmingController.action_error path.
-func action_error(action: FieldAction) -> String:
+func action_error(action: FieldAction, grid: FieldGridState) -> String:
 	if treatment_config == null:
 		return "Treatments are not configured."
 	var treatment_id: StringName = kind_to_treatment_id(action.kind)
 	var data: TreatmentData = treatment_config.get_data(treatment_id)
 	if data == null:
 		return "Unknown treatment for action kind %d." % action.kind
-	# Bounds check is already done by FarmingController; validate target is in grid.
-	return ""
+	for coordinates: Vector2i in _affected_cells(data, action.target, grid):
+		if classify_cell(data, grid.get_cell(coordinates)) == Classification.MATCH:
+			return ""
+	return "No eligible crop for %s in this area." % data.display_name
 
 
 ## Commits a treatment action when the farmer arrives. Re-validates, classifies,
@@ -259,8 +305,9 @@ func get_cooldown(treatment_id: StringName) -> int:
 ## Returns the affected cells for a treatment (area or single cell).
 func _affected_cells(data: TreatmentData, target: Vector2i, grid: FieldGridState) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	if data.target_mode == TreatmentData.TargetMode.CELL_OR_AREA:
-		# CELL_OR_AREA: single cell (player chooses; area is an option in UI)
+	# Reactive treatments apply only to the selected infected crop.
+	var targets_infection: bool = data.applies_to == TreatmentData.AppliesTo.INFECTED or data.requires_vector_borne
+	if targets_infection or data.target_mode == TreatmentData.TargetMode.CELL_OR_AREA:
 		if grid.is_in_bounds(target):
 			result.append(target)
 		return result

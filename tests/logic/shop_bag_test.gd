@@ -85,6 +85,7 @@ func _run() -> void:
 	_check(shop.owned_quantity(&"fence") == 1 and not field.fence_button.disabled, "Undo restores the unit and re-enables the button")
 	fence.target = Vector2i(-1, 0)
 	_check(not farming.enqueue_action(fence) and shop.owned_quantity(&"fence") == 1, "Invalid placement preserves stock")
+	_check_purchased_treatments(field)
 	field.queue_free()
 	await process_frame
 	if _failures.is_empty():
@@ -94,6 +95,107 @@ func _run() -> void:
 	for failure: String in _failures:
 		print("FAIL: %s" % failure)
 	quit(1)
+
+
+func _check_purchased_treatments(field: FieldPrototypePresenter) -> void:
+	const Disease = SimulationEnums.DiseaseId
+	const Mode = FieldPrototypePresenter.ToolMode
+	var farming: FarmingController = field.farming_controller
+	var shop: ShopController = farming.shop_controller
+	var controller: TreatmentController = farming.treatment_controller
+	_check(controller != null, "Playable field has a treatment controller")
+	if controller == null:
+		return
+	var cases: Array[Dictionary] = [
+		{"id": &"fungicide", "mode": Mode.TOOL_FUNGICIDE, "disease": Disease.RICE_BLAST},
+		{"id": &"bactericide", "mode": Mode.TOOL_BACTERICIDE, "disease": Disease.BACTERIAL_LEAF_BLIGHT},
+		{"id": &"insecticide", "mode": Mode.TOOL_INSECTICIDE, "disease": Disease.RICE_TUNGRO},
+		{"id": &"enhancer", "mode": Mode.TOOL_ENHANCER, "disease": Disease.RICE_BLAST},
+		{"id": &"protectant", "mode": Mode.TOOL_PROTECTANT, "disease": -1},
+	]
+	for scenario: Dictionary in cases:
+		field._on_play_again_pressed()
+		_check(controller.treatment_state.effects.is_empty() and controller.treatment_state.cooldowns.is_empty(),
+			"Retry clears treatment effects and cooldowns")
+		var item_id: StringName = scenario.id
+		var target: Vector2i = _find_paddy(farming.get_grid_snapshot())
+		if not farming.try_plant(target, SimulationEnums.CropType.RICE):
+			_check(false, "Plant rice for %s" % item_id)
+			continue
+		var disease_id: int = scenario.disease
+		_check(shop.purchase(item_id, 1, shop.purchase_total(item_id, 1)), "Purchase %s" % item_id)
+		var button: Button = field._bag_buttons[scenario.mode]
+		_check(not button.disabled, "Purchased %s is available from the bag" % item_id)
+		var single_infected_crop: bool = item_id in [&"fungicide", &"bactericide", &"insecticide"]
+		if single_infected_crop:
+			button.pressed.emit()
+			_check(not field.world_view._eligible.has(target), "Healthy rice is not highlighted for %s" % item_id)
+			field._on_cell_clicked(target)
+			_check(not farming.has_pending_actions() and shop.owned_quantity(item_id) == 1,
+				"Incompatible %s application preserves the purchased unit" % item_id)
+			field._enter_inspect_mode()
+		if disease_id >= 0 and not farming.seed_infection(target, disease_id, field.turn_controller.disease_database, field.turn_controller.simulation_controller):
+			_check(false, "Seed the matching disease for %s" % item_id)
+			continue
+		var neighbor: Vector2i = target + Vector2i.DOWN
+		if single_infected_crop:
+			_check(farming.try_plant(neighbor, SimulationEnums.CropType.RICE)
+				and farming.seed_infection(neighbor, disease_id, field.turn_controller.disease_database, field.turn_controller.simulation_controller),
+				"Seed a second matching crop next to the selected crop")
+		button.pressed.emit()
+		_check(field.world_view._eligible.has(target), "Eligible crop is highlighted for %s" % item_id)
+		if single_infected_crop:
+			_check(field.world_view._eligible.has(neighbor) and not field.world_view._eligible.has(target + Vector2i.RIGHT),
+				"%s highlights infected crops and excludes adjacent empty plots" % item_id)
+		field._on_cell_clicked(target)
+		var pending: FieldAction = farming.get_current_action()
+		_check(pending != null and controller.treatment_state.get_effect(target, item_id) == null,
+			"%s queues without applying before arrival" % item_id)
+		if pending == null:
+			continue
+		_check(farming.arrive_at_action(pending.id, target), "Apply %s on arrival" % item_id)
+		_check(controller.treatment_state.get_effect(target, item_id) != null and shop.owned_quantity(item_id) == 0,
+			"%s activates and consumes one item" % item_id)
+		if single_infected_crop:
+			_check(controller.treatment_state.get_effect(neighbor, item_id) == null,
+				"%s affects only the selected crop" % item_id)
+		if item_id == &"insecticide":
+			_check(TreatmentResolver.vector_spread_scale(target, controller.treatment_state, controller.treatment_config) < 1.0,
+				"Insecticide reduces vector spread")
+		else:
+			var modifiers := TreatmentResolver.resolve(target, controller.treatment_state, controller.treatment_config)
+			_check(modifiers.hazard_mult < 1.0, "%s changes the crop's treatment modifiers" % item_id)
+		if item_id == &"fungicide":
+			_check_recovery_visual(field, target)
+
+
+func _check_recovery_visual(field: FieldPrototypePresenter, target: Vector2i) -> void:
+	var farming: FarmingController = field.farming_controller
+	var cell: FieldCellState = farming._grid.get_cell(target)
+	var crop: CropData = farming.crop_database.get_crop(cell.crop_type)
+	var stage: int = FieldWorldView.get_growth_stage(cell.growth_elapsed_ticks, crop.growth_ticks)
+	var crop_layer: TileMapLayer = field.world_view.crop_layer
+	var disease_visual: Variant = crop.get_disease_visual(cell.active_disease_id, stage)
+	_check(disease_visual != null and crop_layer.get_cell_source_id(target) == disease_visual[0],
+		"Treatment application preserves the disease sprite while the crop is infected")
+	CompartmentMath.set_one_hot(cell, 3)
+	field.turn_controller.turn_completed.emit(field.turn_controller.turn_index)
+	_check(cell.has_active_disease and crop_layer.get_cell_source_id(target) == crop.growth_stage_source_ids[stage]
+		and crop_layer.get_cell_atlas_coords(target) == crop.growth_stage_atlas_coords[stage],
+		"Turn refresh shows the healthy growth-stage sprite for a recovered crop")
+	CompartmentMath.set_one_hot(cell, 4)
+	field.turn_controller.turn_completed.emit(field.turn_controller.turn_index)
+	_check(disease_visual != null and crop_layer.get_cell_source_id(target) == disease_visual[0],
+		"Dead crop retains its disease sprite")
+
+
+func _find_paddy(grid: FieldGridState) -> Vector2i:
+	for y: int in range(grid.height):
+		for x: int in range(grid.width):
+			var coordinates := Vector2i(x, y)
+			if grid.get_cell(coordinates).terrain_type == SimulationEnums.TerrainType.PADDY_MUD:
+				return coordinates
+	return Vector2i(-1, -1)
 
 
 func _check(condition: bool, message: String) -> void:
