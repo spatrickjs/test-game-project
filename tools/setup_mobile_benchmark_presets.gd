@@ -14,7 +14,7 @@ func _initialize() -> void:
 		return
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 731
-	for size: int in [9, 18, 36]:
+	for size: int in [9, 18, 36, 100]:
 		for layout: String in ["center", "distributed"]:
 			var field := FieldPreset.new()
 			field.dimensions = Vector2i(size, size)
