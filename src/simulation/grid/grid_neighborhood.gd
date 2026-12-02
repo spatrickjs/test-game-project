@@ -1,6 +1,6 @@
 class_name GridNeighborhood
 extends RefCounted
-## Pure geometry. No terrain, crop, disease, scene, or Game Logic dependencies.
+## Field geometry and fence queries. No scene or Game Logic dependencies.
 
 
 ## Deterministic row order; clips to edges and excludes the center.
@@ -46,3 +46,31 @@ static func get_distance_in_tiles(
 	var dx: float = float(to_coordinates.x) - float(from_coordinates.x)
 	var dy: float = float(to_coordinates.y) - float(from_coordinates.y)
 	return sqrt(dx * dx + dy * dy)
+
+
+## Walk the tile boundaries along the segment between the two tile centers.
+## At a corner, both side tiles touch the segment and can block it.
+static func has_intervening_fence(grid: FieldGridState, start: Vector2i, target: Vector2i) -> bool:
+	var delta: Vector2i = target - start
+	var step: Vector2i = delta.sign()
+	var distance: Vector2i = delta.abs()
+	var crossed: Vector2i = Vector2i.ZERO
+	var current: Vector2i = start
+	while current != target:
+		# Compare boundary crossing times with integers to detect exact corner ties.
+		var x_time: int = (2 * crossed.x + 1) * distance.y
+		var y_time: int = (2 * crossed.y + 1) * distance.x
+		if x_time == y_time:
+			if grid.get_cell(current + Vector2i(step.x, 0)).has_fence:
+				return true
+			if grid.get_cell(current + Vector2i(0, step.y)).has_fence:
+				return true
+		if x_time <= y_time:
+			current.x += step.x
+			crossed.x += 1
+		if y_time <= x_time:
+			current.y += step.y
+			crossed.y += 1
+		if current != target and grid.get_cell(current).has_fence:
+			return true
+	return false

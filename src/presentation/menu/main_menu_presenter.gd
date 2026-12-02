@@ -23,10 +23,13 @@ extends Node
 @export var exit_dialog: ConfirmationDialog
 
 @export_group("Game")
-## PackedScene loaded when the player starts or continues a game. When null the
-## transition is aborted with a push_error and a status message so the player
-## stays on the menu instead of silently failing.
-@export var game_scene: PackedScene
+@export_file("*.tscn") var game_scene_path: String
+@export var menu_frame: Control
+@export var background_video: VideoStreamPlayer
+@export var loading_screen: Control
+@export var loading_progress: ProgressBar
+@export var loading_tip: Label
+@export var loading_tips: PackedStringArray
 
 @export_group("Status")
 ## Optional label for the save confirmation and error messages. Null-safe: the
@@ -34,6 +37,11 @@ extends Node
 @export var status_label: Label
 
 const SAVE_CONFIRMATION_TEXT := "Settings saved."
+const LOADING_TIP_INTERVAL_MSEC := 4000
+
+var _loading_game: bool = false
+var _loading_tip_index: int = -1
+var _loading_tip_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -67,10 +75,11 @@ func _connect_signals() -> void:
 	_connect_once(settings_view.exit_pressed, _on_settings_exit_pressed)
 	_connect_once(settings_view.setting_changed, _on_setting_changed)
 	# About Us panel.
-	_connect_once(about_us_view.back_pressed, _on_about_us_back_pressed)
+	_connect_once(about_us_view.back_pressed, _on_back_to_main_menu_pressed)
 	# Play menu buttons.
 	_connect_once(play_menu_view.new_game_pressed, _on_new_game_pressed)
 	_connect_once(play_menu_view.continue_pressed, _on_continue_pressed)
+	_connect_once(play_menu_view.back_pressed, _on_back_to_main_menu_pressed)
 	# Controller state signals.
 	_connect_once(navigation_controller.screen_changed, _on_screen_changed)
 	_connect_once(navigation_controller.unsaved_exit_requested, _on_unsaved_exit_requested)
@@ -118,6 +127,10 @@ func _validate_references() -> PackedStringArray:
 		errors.append("Presenter: assign discard_dialog.")
 	if exit_dialog == null:
 		errors.append("Presenter: assign exit_dialog.")
+	if menu_frame == null or background_video == null:
+		errors.append("Presenter: assign menu_frame and background_video.")
+	if loading_screen == null or loading_progress == null or loading_tip == null:
+		errors.append("Presenter: assign loading_screen, loading_progress, and loading_tip.")
 	return errors
 
 
@@ -184,7 +197,7 @@ func _on_setting_changed(tab: NavigationEnums.SettingsTab, key: String, value: V
 
 # --- About Us handler --------------------------------------------------------
 
-func _on_about_us_back_pressed() -> void:
+func _on_back_to_main_menu_pressed() -> void:
 	navigation_controller.request_transition(NavigationEnums.Screen.MAIN_MENU)
 
 
@@ -198,18 +211,67 @@ func _on_continue_pressed() -> void:
 	_start_game()
 
 
-## Transitions from the Play Menu into the game scene. Aborts with an error when
-## game_scene is unassigned so the player remains on the menu. The state machine
-## transition to GAME_SCENE is recorded before the scene swap.
 func _start_game() -> void:
-	if game_scene == null:
-		push_error("MainMenuPresenter: game_scene is not assigned.")
+	if _loading_game:
+		return
+	if game_scene_path.is_empty():
 		_show_status("Game scene not configured. Cannot start game.")
 		return
-	navigation_controller.request_transition(NavigationEnums.Screen.GAME_SCENE)
-	# Returning to the Main Menu from the game is a future concern outside this
-	# feature's scope; the current requirements only define forward navigation.
-	get_tree().change_scene_to_file(game_scene.resource_path)
+	var request_error: Error = ResourceLoader.load_threaded_request(game_scene_path, "PackedScene")
+	if request_error != OK:
+		_show_status("Could not start loading the game. Please try again.")
+		return
+
+	_loading_game = true
+	_show_status("")
+	loading_progress.value = 0.0
+	_show_random_loading_tip()
+	loading_screen.show()
+	menu_frame.hide()
+	background_video.stop()
+
+	var tree: SceneTree = get_tree()
+	var next_tip_at: int = Time.get_ticks_msec() + LOADING_TIP_INTERVAL_MSEC
+	var progress: Array = []
+	# Give the overlay a chance to draw even if the scene is already cached.
+	await tree.process_frame
+	while ResourceLoader.load_threaded_get_status(game_scene_path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if not progress.is_empty():
+			loading_progress.value = clampf(float(progress[0]) * 100.0, 0.0, 100.0)
+		var now: int = Time.get_ticks_msec()
+		if now >= next_tip_at:
+			_show_random_loading_tip()
+			next_tip_at = now + LOADING_TIP_INTERVAL_MSEC
+		await tree.process_frame
+
+	if ResourceLoader.load_threaded_get_status(game_scene_path) == ResourceLoader.THREAD_LOAD_LOADED:
+		var scene: PackedScene = ResourceLoader.load_threaded_get(game_scene_path) as PackedScene
+		if scene != null:
+			loading_progress.value = 100.0
+			await tree.process_frame
+			if tree.change_scene_to_packed(scene) == OK:
+				navigation_controller.request_transition(NavigationEnums.Screen.GAME_SCENE)
+				return
+
+	_loading_game = false
+	loading_screen.hide()
+	menu_frame.show()
+	background_video.play()
+	_show_status("Could not load the game. Please try again.")
+
+
+func _show_random_loading_tip() -> void:
+	var tip_count: int = loading_tips.size()
+	if tip_count == 0:
+		loading_tip.text = ""
+		return
+	var next_index: int
+	if tip_count > 1 and _loading_tip_index >= 0:
+		next_index = (_loading_tip_index + _loading_tip_rng.randi_range(1, tip_count - 1)) % tip_count
+	else:
+		next_index = _loading_tip_rng.randi_range(0, tip_count - 1)
+	_loading_tip_index = next_index
+	loading_tip.text = loading_tips[next_index]
 
 
 # --- Controller signal handlers ---------------------------------------------

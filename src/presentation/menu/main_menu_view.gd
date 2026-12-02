@@ -20,6 +20,10 @@ signal exit_pressed
 
 
 func _ready() -> void:
+	for button: Button in [settings_button, about_us_button, play_button, exit_button]:
+		if button != null:
+			button.flat = true
+
 	if settings_button != null and not settings_button.pressed.is_connected(_on_settings_pressed):
 		settings_button.pressed.connect(_on_settings_pressed)
 	if about_us_button != null and not about_us_button.pressed.is_connected(_on_about_us_pressed):

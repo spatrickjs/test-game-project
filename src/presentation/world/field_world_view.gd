@@ -5,6 +5,7 @@ extends Node2D
 signal cell_clicked(coordinates: Vector2i)
 signal camera_view_changed
 signal cells_selected(coordinates: Array[Vector2i], action_kind: int)
+signal cleaning_station_tapped
 
 @export var terrain_layer: TileMapLayer
 ## Runtime-generated backdrop only. Never assign an authored scenery layer here.
@@ -18,9 +19,18 @@ signal cells_selected(coordinates: Array[Vector2i], action_kind: int)
 @export var crop_overlay: CropDebugOverlay
 @export var crop_layer: TileMapLayer
 @export var crop_shadows: CropShadowOverlay
+## Owns its own TileSet with a single fence atlas source. Optional; fences stay absent when null.
+@export var fence_layer: TileMapLayer
+## Single fence atlas tile reference shared by the map layer and HUD button icon.
+@export var fence_visual: FenceVisual
+## Path to the standalone fence TileSet resource; loaded at runtime if the scene's
+## inline tile set lacks a valid atlas source (Godot does not serialize TileSetAtlasSource
+## children inside inline scene sub-resources).
+const FENCE_TILESET_PATH: String = "res://src/presentation/world/fence_tile_set.tres"
 @export var camera: Camera2D
 @export var farmer_agent: FarmerAgent
 @export var selection_overlay: FieldSelectionOverlay
+@export var cleaning_station_tap_shape: CollisionShape2D
 @export var camera_margin_pixels: float = 32.0
 ## World-space camera adjustment. Positive Y moves the rendered field upward.
 @export var camera_center_offset: Vector2 = Vector2.ZERO
@@ -58,9 +68,16 @@ var _selection_kind: int = -1
 var _selecting: bool = false
 var _selection_last: Vector2 = Vector2.ZERO
 var _middle_pan: bool = false
+var _infection_alerts: Node2D
+var _overhead_clouds: Sprite2D
 
 
 func _ready() -> void:
+	_overhead_clouds = preload("res://src/presentation/world/overhead_clouds.gd").new()
+	add_child(_overhead_clouds)
+	_infection_alerts = preload("res://src/presentation/world/infection_alert_overlay.gd").new()
+	_infection_alerts.terrain_layer = terrain_layer
+	add_child(_infection_alerts)
 	set_process_unhandled_input(_input_enabled)
 
 func validate_configuration() -> PackedStringArray:
@@ -71,6 +88,8 @@ func validate_configuration() -> PackedStringArray:
 		errors.append("World: assign crop_overlay.")
 	elif crop_overlay.terrain_layer != terrain_layer:
 		errors.append("CropOverlay: assign the same terrain_layer as World.")
+	if cleaning_station_tap_shape != null and not cleaning_station_tap_shape.shape is RectangleShape2D:
+		errors.append("World: assign a rectangle shape for the cleaning station tap region.")
 	return errors
 
 
@@ -100,9 +119,8 @@ func render_field(snapshot: FieldGridState, crops: CropDatabase) -> bool:
 		return false
 	if not render_grid(snapshot):
 		return false
-	if not render_crops(_snapshot, crops):
+	if not _render_crop_presentation(_snapshot, crops):
 		return false
-	crop_overlay.show_snapshot(_snapshot, crops)
 	camera.enabled = true
 	camera.position_smoothing_enabled = false
 	frame_field()
@@ -148,6 +166,7 @@ func render_grid(grid_state: FieldGridState) -> bool:
 			terrain_layer.set_cell(cell.coordinates, visual.source_id, visual.atlas_coords, visual.alternative_tile)
 	_render_cosmetic_border(grid_state)
 	_render_grass_overlay(grid_state)
+	render_fences(grid_state)
 	_snapshot = grid_state.copy()
 	last_error = ""
 	set_interaction_enabled(true)
@@ -172,15 +191,40 @@ func _render_grass_overlay(grid_state: FieldGridState) -> void:
 			var cell: FieldCellState = grid_state.get_cell(Vector2i(x, y))
 			# Consume one value per coordinate so digging never relocates other tufts.
 			var spawn: bool = decoration_rng.randf() < tuft_spawn_chance
-			if cell.terrain_type == SimulationEnums.TerrainType.GRASS and spawn:
+			if cell.terrain_type == SimulationEnums.TerrainType.GRASS and not cell.has_fence and spawn:
 				grass_overlay_layer.set_cell(cell.coordinates, animated_grass_source_id, grass_tuft_atlas_coords)
 
 
-func refresh_crops(snapshot: FieldGridState, crops: CropDatabase) -> void:
+const MAX_GROWTH_BURSTS: int = 4
+var _growth_emitters: Array[CPUParticles2D] = []
+var _carried_crop_source := Vector2i(-1, -1)
+
+
+func set_carried_crop_source(coordinates: Vector2i, crops: CropDatabase) -> void:
+	if coordinates == _carried_crop_source:
+		return
+	var previous_source: Vector2i = _carried_crop_source
+	_carried_crop_source = coordinates
+	if _snapshot == null:
+		return
+	# A successful delivery already refreshed the field, including the empty source.
+	var previous_crop: FieldCellState = _snapshot.get_cell(previous_source)
+	if _snapshot.is_in_bounds(coordinates) or (previous_crop != null and previous_crop.has_crop):
+		_render_crop_presentation(_snapshot, crops)
+
+
+func refresh_crops(snapshot: FieldGridState, crops: CropDatabase, celebrate_growth: bool = false) -> void:
+	var previous: FieldGridState = _snapshot if celebrate_growth else null
 	_snapshot = snapshot
-	render_crops(snapshot, crops)
+	_render_crop_presentation(snapshot, crops, previous)
+	render_fences(snapshot)
+
+
+func _render_crop_presentation(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
+	var rendered: bool = render_crops(snapshot, crops, previous)
 	if crop_overlay != null:
-		crop_overlay.show_snapshot(snapshot, crops)
+		crop_overlay.show_snapshot(snapshot, crops, _carried_crop_source)
+	return rendered
 
 
 ## Visual stage only; logical growth/maturity remains owned by Logic/Data.
@@ -256,10 +300,12 @@ func validate_crop_visuals(crops: CropDatabase) -> PackedStringArray:
 
 
 ## Validate before drawing, erase vacant cells, then refresh occupied tiles.
-func render_crops(snapshot: FieldGridState, crops: CropDatabase) -> bool:
-	_align_crop_grid()
+func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
+	if _infection_alerts != null:
+		_infection_alerts.show_snapshot(snapshot, crops, _carried_crop_source)
+	_align_layer(crop_layer)
 	if crop_shadows != null:
-		crop_shadows.show_snapshot(snapshot)
+		crop_shadows.show_snapshot(snapshot, _carried_crop_source)
 	if crop_layer == null:
 		return true
 	var errors: PackedStringArray = validate_crop_visuals(crops)
@@ -276,15 +322,21 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase) -> bool:
 				return false
 	for coordinates: Vector2i in crop_layer.get_used_cells():
 		var existing: FieldCellState = snapshot.get_cell(coordinates)
-		if existing == null or not existing.has_crop:
+		if existing == null or not existing.has_crop or coordinates == _carried_crop_source:
 			crop_layer.erase_cell(coordinates)
+	var bursts: int = 0
 	for y: int in range(snapshot.height):
 		for x: int in range(snapshot.width):
 			var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
-			if cell == null or not cell.has_crop:
+			if cell == null or not cell.has_crop or cell.coordinates == _carried_crop_source:
 				continue
 			var crop: CropData = crops.get_crop(cell.crop_type)
 			var stage: int = get_growth_stage(cell.growth_elapsed_ticks, crop.growth_ticks)
+			if previous != null and bursts < MAX_GROWTH_BURSTS:
+				var old_cell: FieldCellState = previous.get_cell(cell.coordinates)
+				if old_cell != null and old_cell.has_crop and old_cell.crop_type == cell.crop_type and get_growth_stage(old_cell.growth_elapsed_ticks, crop.growth_ticks) < stage:
+					play_crop_burst(cell.coordinates, bursts)
+					bursts += 1
 			if cell.has_active_disease:
 				var disease_visual: Variant = crop.get_disease_visual(cell.active_disease_id, stage)
 				if disease_visual != null:
@@ -297,27 +349,144 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase) -> bool:
 	return true
 
 
-## Crop artwork keeps its own atlas and root origins, but uses terrain geometry.
-## Duplicate before changing geometry so shared authoring resources stay intact.
-func _align_crop_grid() -> void:
-	if crop_layer == null or crop_layer == terrain_layer or crop_layer.tile_set == null:
+func play_crop_burst(coordinates: Vector2i, index: int = 0) -> void:
+	if index == _growth_emitters.size():
+		var emitter: CPUParticles2D = CPUParticles2D.new()
+		emitter.emitting = false
+		emitter.one_shot = true
+		emitter.amount = 6
+		emitter.lifetime = 0.45
+		emitter.explosiveness = 1.0
+		emitter.direction = Vector2.UP
+		emitter.spread = 55.0
+		emitter.gravity = Vector2(0.0, 90.0)
+		emitter.initial_velocity_min = 55.0
+		emitter.initial_velocity_max = 115.0
+		emitter.scale_amount_min = 4.0
+		emitter.scale_amount_max = 8.0
+		emitter.color = Color(1.0, 0.83, 0.32)
+		emitter.z_index = 4
+		add_child(emitter)
+		_growth_emitters.append(emitter)
+	var burst: CPUParticles2D = _growth_emitters[index]
+	burst.global_position = crop_layer.to_global(crop_layer.map_to_local(coordinates)) + Vector2(0.0, -28.0)
+	burst.restart()
+
+
+## Aligns a TileMapLayer's geometry to the terrain layer so art keeps its own atlas
+## and root origins. Duplicate before changing geometry so shared authoring resources stay intact.
+func _align_layer(layer: TileMapLayer) -> void:
+	if layer == null or layer == terrain_layer or layer.tile_set == null:
 		return
 	if terrain_layer == null or terrain_layer.tile_set == null:
 		return
 	var ground: TileSet = terrain_layer.tile_set
-	var crops: TileSet = crop_layer.tile_set
-	if crops.tile_size != ground.tile_size or crops.tile_shape != ground.tile_shape or crops.tile_layout != ground.tile_layout or crops.tile_offset_axis != ground.tile_offset_axis:
-		crops = crops.duplicate() as TileSet
-		crops.tile_shape = ground.tile_shape
-		crops.tile_layout = ground.tile_layout
-		crops.tile_offset_axis = ground.tile_offset_axis
-		crops.tile_size = ground.tile_size
-		crop_layer.tile_set = crops
-	crop_layer.global_transform = terrain_layer.global_transform
+	var tiles: TileSet = layer.tile_set
+	if tiles.tile_size != ground.tile_size or tiles.tile_shape != ground.tile_shape or tiles.tile_layout != ground.tile_layout or tiles.tile_offset_axis != ground.tile_offset_axis:
+		tiles = tiles.duplicate() as TileSet
+		tiles.tile_shape = ground.tile_shape
+		tiles.tile_layout = ground.tile_layout
+		tiles.tile_offset_axis = ground.tile_offset_axis
+		tiles.tile_size = ground.tile_size
+		layer.tile_set = tiles
+	layer.global_transform = terrain_layer.global_transform
+
+
+## Optional fence overlay. Draws the connection-mapped tile on every fenced cell and erases the rest.
+## Uses FieldGridQueries.fence_connections to pick the correct atlas tile per mask.
+## Falls back to the legacy single tile when tile_mapping is empty.
+## Null-safe; never clears a layer that belongs to terrain, crops, grass or background.
+func render_fences(snapshot: FieldGridState) -> void:
+	if fence_layer == null or fence_visual == null or snapshot == null:
+		return
+	if fence_layer in [terrain_layer, crop_layer, grass_overlay_layer, background_fill_layer, background_terrain_layer, background_decorations]:
+		return
+	_ensure_fence_tile_set()
+	_align_layer(fence_layer)
+	for coords: Vector2i in fence_layer.get_used_cells():
+		var cell: FieldCellState = snapshot.get_cell(coords)
+		if cell == null or not cell.has_fence:
+			fence_layer.erase_cell(coords)
+	for y: int in range(snapshot.height):
+		for x: int in range(snapshot.width):
+			var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
+			if cell == null or not cell.has_fence:
+				continue
+			if fence_visual.tile_mapping.is_empty():
+				# Legacy fallback: single tile for all masks.
+				fence_layer.set_cell(cell.coordinates, fence_visual.source_id, fence_visual.atlas_coords, fence_visual.alternative_tile)
+			else:
+				var mask: int = FieldGridQueries.fence_connections(snapshot, cell.coordinates)
+				var entry: Array = fence_visual.get_tile_for_mask(mask)
+				if entry.size() >= 3:
+					fence_layer.set_cell(cell.coordinates, int(entry[0]), entry[1] as Vector2i, int(entry[2]))
+
+
+## Loads the fence TileSet from its standalone .tres when the scene's inline tile set
+## lacks a valid atlas source. Checks for the autotile source (id=2) when tile_mapping
+## is populated; falls back to the legacy source check otherwise.
+func _ensure_fence_tile_set() -> void:
+	if fence_layer == null or fence_visual == null:
+		return
+	# Determine which source and tile to verify.
+	var check_source_id: int = fence_visual.source_id
+	var check_coords: Vector2i = fence_visual.atlas_coords
+	if not fence_visual.tile_mapping.is_empty():
+		var post_entry: Array = fence_visual.get_tile_for_mask(0)
+		if post_entry.size() >= 3:
+			check_source_id = int(post_entry[0])
+			check_coords = post_entry[1] as Vector2i
+	var ts: TileSet = fence_layer.tile_set
+	if ts != null and ts.has_source(check_source_id):
+		var src: TileSetAtlasSource = ts.get_source(check_source_id) as TileSetAtlasSource
+		if src != null and src.has_tile(check_coords):
+			return
+	var loaded: TileSet = load(FENCE_TILESET_PATH) as TileSet
+	if loaded != null and loaded.has_source(check_source_id):
+		var src: TileSetAtlasSource = loaded.get_source(check_source_id) as TileSetAtlasSource
+		if src != null and src.has_tile(check_coords):
+			fence_layer.tile_set = loaded
+
+
+## Fences stay optional; validation errors are reported separately from the terrain config.
+func validate_fence_visual() -> PackedStringArray:
+	if fence_layer == null or fence_visual == null:
+		return PackedStringArray()
+	# Determine which source to verify for TileSet loading.
+	var check_source_id: int = fence_visual.source_id
+	if not fence_visual.tile_mapping.is_empty():
+		var post_entry: Array = fence_visual.get_tile_for_mask(0)
+		if post_entry.size() >= 3:
+			check_source_id = int(post_entry[0])
+	var ts: TileSet = fence_layer.tile_set
+	if ts == null or not ts.has_source(check_source_id):
+		ts = load(FENCE_TILESET_PATH) as TileSet
+	if ts == null:
+		return PackedStringArray(["FenceVisual: fence TileSet not available."])
+	return fence_visual.validate(ts)
+
+
+## The HUD button icon comes from the same resource as the map tile, or null when unconfigured.
+func get_fence_icon() -> Texture2D:
+	if fence_layer == null or fence_visual == null:
+		return null
+	var check_source_id: int = fence_visual.source_id
+	if not fence_visual.tile_mapping.is_empty():
+		var post_entry: Array = fence_visual.get_tile_for_mask(0)
+		if post_entry.size() >= 3:
+			check_source_id = int(post_entry[0])
+	var ts: TileSet = fence_layer.tile_set
+	if ts == null or not ts.has_source(check_source_id):
+		ts = load(FENCE_TILESET_PATH) as TileSet
+	if ts == null:
+		return null
+	return fence_visual.make_icon(ts)
 
 
 func set_interaction_enabled(enabled: bool) -> void:
 	_input_enabled = enabled and _snapshot != null
+	if _infection_alerts != null:
+		_infection_alerts.set_alerts_enabled(_input_enabled)
 	set_process_unhandled_input(_input_enabled)
 	if not _input_enabled:
 		_reset_touch_gesture()
@@ -375,6 +544,8 @@ func frame_field() -> void:
 	# The bottom HUD occupies screen space: move the camera DOWN to lift the field.
 	_default_camera_center = bounds.get_center() + Vector2(0.0, reserved * 0.5 / zoom_factor) + camera_center_offset
 	camera.global_position = _default_camera_center
+	if _overhead_clouds != null:
+		_overhead_clouds.cover_overview(_default_camera_center, viewport_size / zoom_factor)
 	min_zoom = zoom_factor
 	max_zoom = min_zoom * maxf(1.0, max_zoom_multiplier)
 	_render_cosmetic_border(_snapshot)
@@ -387,7 +558,7 @@ func frame_field() -> void:
 func _render_cosmetic_border(grid_state: FieldGridState) -> void:
 	if background_fill_layer == null:
 		return
-	if background_fill_layer in [terrain_layer, crop_layer, grass_overlay_layer, background_terrain_layer, background_decorations]:
+	if background_fill_layer in [terrain_layer, crop_layer, grass_overlay_layer, fence_layer, background_terrain_layer, background_decorations]:
 		return # A misassigned generated layer must never erase gameplay or artwork.
 	background_fill_layer.clear()
 	if not automatic_background_enabled:
@@ -519,8 +690,19 @@ func _is_over_ui(screen_pos: Vector2) -> bool:
 		if not is_instance_valid(control) or not control.is_visible_in_tree():
 			continue
 		var local: Vector2 = control.get_global_transform_with_canvas().affine_inverse() * screen_pos
-		if Rect2(Vector2.ZERO, control.size).has_point(local):
+		if Rect2(Vector2.ZERO, control.size).has_point(local) and not _is_clipped_at(control, screen_pos):
 			return true
+	return false
+
+
+func _is_clipped_at(control: Control, screen_pos: Vector2) -> bool:
+	var ancestor: Control = control.get_parent_control()
+	while ancestor != null:
+		if ancestor.clip_contents:
+			var local: Vector2 = ancestor.get_global_transform_with_canvas().affine_inverse() * screen_pos
+			if not Rect2(Vector2.ZERO, ancestor.size).has_point(local):
+				return true
+		ancestor = ancestor.get_parent_control()
 	return false
 
 
@@ -580,7 +762,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_tap_index = -1
 			if _touches.is_empty():
 				_gesture_blocked = false
-			if finish_selection:
+			if is_tap and _emit_cleaning_station_tap(_tap_origin, touch.position):
+				_cancel_selection()
+			elif finish_selection:
 				_extend_selection(touch.position)
 				_commit_selection()
 			elif _tool_active:
@@ -642,7 +826,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				var is_click: bool = _mouse_down and not _mouse_dragged and mouse.position.distance_to(_mouse_origin) <= tap_drag_threshold
 				_mouse_down = false
-				if _tool_active and _selecting:
+				if is_click and _emit_cleaning_station_tap(_mouse_origin, mouse.position):
+					_cancel_selection()
+				elif _tool_active and _selecting:
 					_extend_selection(mouse.position)
 					_commit_selection()
 				elif is_click and not _tool_active:
@@ -667,6 +853,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func set_cleaning_station_alert(show_alert: bool) -> void:
+	if _infection_alerts == null:
+		return
+	if not show_alert or cleaning_station_tap_shape == null:
+		_infection_alerts.set_cleaning_station_alert(false)
+		return
+	var station_top: Vector2 = cleaning_station_tap_shape.to_global(Vector2(0, -32))
+	_infection_alerts.set_cleaning_station_alert(true, station_top + Vector2(0, -16))
+
+
+func _emit_cleaning_station_tap(origin: Vector2, release: Vector2) -> bool:
+	if cleaning_station_tap_shape == null or not cleaning_station_tap_shape.is_visible_in_tree():
+		return false
+	var shape := cleaning_station_tap_shape.shape as RectangleShape2D
+	if shape == null:
+		return false
+	var region := Rect2(-shape.size * 0.5, shape.size)
+	var to_local_space: Transform2D = cleaning_station_tap_shape.get_global_transform_with_canvas().affine_inverse()
+	if not region.has_point(to_local_space * origin) or not region.has_point(to_local_space * release):
+		return false
+	cleaning_station_tapped.emit()
+	return true
+
+
 func _emit_cell_at(viewport_position: Vector2) -> void:
 	var coordinates: Vector2i = get_cell_at_viewport_position(viewport_position)
 	if _snapshot == null or not _snapshot.is_in_bounds(coordinates):
@@ -674,6 +884,31 @@ func _emit_cell_at(viewport_position: Vector2) -> void:
 	if debug_clicks:
 		print("FieldWorldView: cell_clicked (%d, %d)" % [coordinates.x, coordinates.y])
 	cell_clicked.emit(coordinates)
+
+
+func begin_toolbar_drag() -> void:
+	_reset_touch_gesture()
+
+
+func preview_toolbar_tool(position: Vector2) -> void:
+	var coordinates: Vector2i = get_cell_at_viewport_position(position)
+	if not _input_enabled or not _tool_active or _is_over_ui(position) or not _eligible.has(coordinates):
+		if not _selection.is_empty():
+			_cancel_selection()
+		return
+	if _selection.has(coordinates):
+		return
+	_cancel_selection()
+	_select_at(position)
+
+
+func drop_toolbar_tool(position: Vector2) -> void:
+	preview_toolbar_tool(position)
+	_commit_selection()
+
+
+func cancel_toolbar_drag() -> void:
+	_cancel_selection()
 
 
 ## Presenter supplies eligibility from Logic. Changing modes cancels the gesture;

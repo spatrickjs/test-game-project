@@ -12,6 +12,14 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 logs = root / ".godot"
 tests = [
+    "tests/presentation/tree_sway_test.gd",
+    "tests/presentation/vignette_test.gd",
+    "tests/presentation/tile_inspector_popup_test.gd",
+    "tests/presentation/button_feedback_test.gd",
+    "tests/presentation/infection_alert_test.gd",
+    "tests/presentation/encyclopedia_test.gd",
+    "tests/presentation/shop_panel_test.gd",
+    "tests/presentation/cleaning_station_test.gd",
     "tests/logic/field_prototype_smoke.gd",
     "tests/logic/disease_activation_test.gd",
     "tests/logic/disease_catalog_test.gd",
@@ -27,16 +35,34 @@ tests = [
     "tests/presentation/camera_zoom_test.gd",
     "tests/presentation/camera_ux_test.gd",
     "tests/simulation/crop_growth_test.gd",
+    "tests/simulation/scoring_model_test.gd",
     "tests/logic/weather_soil_tools_test.gd",
     "tests/presentation/terrain_preview_editor_test.gd",
     "tests/presentation/terrain_preview_runtime_test.gd",
     "tests/presentation/grass_overlay_test.gd",
     "tests/logic/queued_field_actions_test.gd",
+    "tests/logic/farmer_disease_carriage_test.gd",
+    "tests/logic/action_bar_test.gd",
+    "tests/presentation/hoe_and_shovel_test.gd",
+    "tests/logic/scoring_test.gd",
+    "tests/logic/shop_checkout_test.gd",
+    "tests/logic/shop_bag_test.gd",
     "tests/presentation/background_layers_test.gd",
+    "tests/logic/fence_treatment_test.gd",
+    "tests/logic/fence_treatment_property_test.gd",
+    "tests/simulation/fence_containment_test.gd",
+    "tests/simulation/fence_connections_test.gd",
+    "tests/presentation/fence_presentation_test.gd",
+    "tests/presentation/fence_autotiling_test.gd",
     "tests/menu/settings_state_unit_test.gd",
     "tests/menu/settings_state_property_test.gd",
     "tests/menu/navigation_controller_property_test.gd",
     "tests/menu/save_game_controller_property_test.gd",
+    "tests/logic/treatment_test.gd",
+    "tests/logic/treatment_gherkin_test.gd",
+    "tests/logic/treatment_property_test.gd",
+    "tests/logic/treatment_integration_test.gd",
+    "tests/presentation/treatment_panel_test.gd",
 ]
 if args.test:
     unknown = set(args.test) - set(tests)
@@ -49,6 +75,7 @@ for test in tests:
                "--script", "res://" + test, "--log-file", str(logs / (Path(test).stem + ".log"))]
     environment = os.environ.copy()
     environment.pop("GODOT_EDITOR_TEST", None)
+    environment.pop("GODOT_TREE_SWAY_SETUP", None)
     environment.pop("GODOT_PLAYTEST_SETUP", None)
     environment.pop("GODOT_CROP_VISUAL_SETUP", None)
     environment.pop("GODOT_FIELD_TOOLS_SETUP", None)
@@ -58,6 +85,8 @@ for test in tests:
     environment.pop("GODOT_DRAFT_DISEASE_PLAYTEST_SETUP", None)
     environment.pop("GODOT_SHADOW_SETUP", None)
     environment.pop("GODOT_LIGHTING_SETUP", None)
+    environment.pop("GODOT_FENCE_TOOL_SETUP", None)
+    environment.pop("GODOT_SHOP_PANEL_SETUP", None)
     if test.endswith("editor_test.gd"):
         command = [args.godot, "--headless", "--path", str(root), "--editor",
                    "--log-file", str(logs / (Path(test).stem + ".log"))]

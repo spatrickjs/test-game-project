@@ -67,9 +67,23 @@ func _initialize() -> void:
 	_check(snapshot.validate().is_empty(), "Runtime state remains valid")
 	var invalid_map: TerrainTileVisualMap = TerrainTileVisualMap.new()
 	_check(not invalid_map.validate(null).is_empty(), "Missing TileSet validation")
+	_check_action_budget(farming)
 	turns.free()
 	farming.free()
 	_finish()
+
+
+func _check_action_budget(farming: FarmingController) -> void:
+	for x: int in range(6):
+		var action: FieldAction = FieldAction.new()
+		action.kind = SimulationEnums.FieldActionKind.FENCE
+		action.target = Vector2i(x, 1)
+		_check(farming.enqueue_action(action) == (x < 5), "Queue accepts only the first five actions")
+	for x: int in range(5):
+		var queued: FieldAction = farming.get_current_action()
+		_check(queued != null and farming.arrive_at_action(queued.id, queued.target), "Reserved action commits")
+	_check(not farming.has_pending_actions(), "Farmer has no sixth stop")
+	_check(farming.get_actions_remaining() == 0, "Five successful actions spent the budget")
 
 
 func _check(condition: bool, label: String) -> void:

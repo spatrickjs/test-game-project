@@ -8,13 +8,13 @@ extends Node2D
 @export var shadow_color: Color = Color(0.04, 0.06, 0.04, 0.24)
 var _occupied: Array[Vector2i] = []
 
-func show_snapshot(snapshot: FieldGridState) -> void:
+func show_snapshot(snapshot: FieldGridState, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
 	_occupied.clear()
 	if snapshot != null:
 		for y: int in range(snapshot.height):
 			for x: int in range(snapshot.width):
 				var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
-				if cell != null and cell.has_crop:
+				if cell != null and cell.has_crop and cell.coordinates != carried_source:
 					_occupied.append(cell.coordinates)
 	queue_redraw()
 

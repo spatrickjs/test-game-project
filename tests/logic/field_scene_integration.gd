@@ -143,9 +143,88 @@ func _run() -> void:
 	_check(presenter.tile_inspector.anchor_right == 1.0 and presenter.tile_inspector.anchor_left == 1.0, "Viewport resize preserves authored anchors")
 	_check(is_equal_approx(presenter.tile_inspector.offset_right, -12.0) and is_equal_approx(presenter.tile_inspector.offset_left, -352.0), "Viewport resize preserves authored offsets")
 	_check(presenter.tile_inspector.scroll_container.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO, "Small viewport content is scrollable")
+	root.content_scale_size = Vector2i(1280, 720)
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	_test_undo_button(presenter)
 	presenter.queue_free()
 	await process_frame
 	_finish()
+
+
+func _test_undo_button(presenter: FieldPrototypePresenter) -> void:
+	var farming: FarmingController = presenter.farming_controller
+	var undo: Button = presenter.undo_button
+	_check(undo != null, "Saved scene wires Undo")
+	if undo == null:
+		return
+	var point: Vector2 = undo.get_global_rect().get_center()
+	var intents: int = _intent_count
+	var budget: int = farming.get_max_actions()
+	farming.initialize_field()
+	_check(undo.disabled and not presenter.next_turn_button.disabled, "Empty field starts with Undo disabled and Next Turn enabled")
+	var target: Vector2i = _find_empty(farming.get_grid_snapshot(), SimulationEnums.TerrainType.PADDY_MUD)
+	var action: FieldAction = FieldAction.new()
+	action.kind = SimulationEnums.FieldActionKind.PLANT
+	action.crop_type = SimulationEnums.CropType.RICE
+	action.target = target
+	_check(farming.enqueue_action(action) and not undo.disabled, "Pending cancellation available at cap")
+	_click(point)
+	_check(not farming.has_pending_actions() and undo.disabled and not presenter.next_turn_button.disabled, "Click cancels pending action and refreshes controls")
+	_check(presenter.world_view.selection_overlay.queued.is_empty(), "Undo clears pending markers")
+	_check(farming.enqueue_action(action) and QueueDriver.finish(presenter), "Commit one action for HUD Undo")
+	farming.reset_actions_remaining()
+	_check(undo.disabled, "Refund blocked at action cap")
+	_click(point)
+	_check(farming.get_grid_snapshot().get_cell(target).has_crop, "Disabled Undo click preserves completed action")
+	farming.try_set_max_actions(budget + 1)
+	_check(not undo.disabled, "Action cap increase re-enables Undo")
+	_click(point)
+	_check(undo.disabled and not farming.get_grid_snapshot().get_cell(target).has_crop, "One click reverses the only completed action")
+	_check(_intent_count == intents, "Undo clicks issue no field intent")
+
+	_test_harvest_undo(presenter, target)
+
+
+func _test_harvest_undo(presenter: FieldPrototypePresenter, target: Vector2i) -> void:
+	var farming: FarmingController = presenter.farming_controller
+	var game: GameStateManager = presenter.game_state_manager
+	var turns: TurnController = presenter.turn_controller
+	_check(farming.game_state_manager == game and turns.game_state_manager == game, "Harvest accounting uses the playable game manager")
+	_check(farming.try_plant(target, SimulationEnums.CropType.RICE), "Plant harvest fixture")
+	for step: int in range(4):
+		_check(turns.advance_turn(), "Grow harvest fixture")
+	var action := FieldAction.new()
+	action.kind = SimulationEnums.FieldActionKind.HARVEST
+	action.target = target
+	farming.cell_changed.connect(func(_plot: Vector2i) -> void:
+		_check(game.harvest_count == 1 and game.total_score > 0.0 and not farming.has_pending_actions(), "First harvest observer sees committed totals and queue")
+		_check(not farming.undo_action(), "Harvest observer cannot undo reentrantly")
+	, CONNECT_ONE_SHOT)
+	_check(farming.enqueue_action(action) and QueueDriver.finish(presenter), "Playable harvest commits")
+	var tally: GameStateManager.CropTally = game.crop_tally.get(SimulationEnums.CropType.RICE) as GameStateManager.CropTally
+	_check(game.harvest_count == 1 and tally != null and tally.count == 1 and tally.score == game.total_score, "Queued harvest is scored exactly once")
+	var turn: int = turns.turn_index
+	_click(presenter.undo_button.get_global_rect().get_center())
+	_check(game.harvest_count == 0 and game.total_score == 0.0 and game.crop_tally.is_empty(), "Undo restores exact harvest accounting")
+	_check(farming.get_grid_snapshot().get_cell(target).has_crop and turns.turn_index == turn, "Undo restores mature crop without rewinding the turn")
+	_check(farming.enqueue_action(action) and QueueDriver.finish(presenter), "Harvest can be repeated after Undo")
+	var receipt := HarvestResult.new()
+	receipt.success = true
+	receipt.crop_type = SimulationEnums.CropType.RICE
+	receipt.score = 1.0
+	game.record_harvest(receipt)
+	_check(presenter.undo_button.disabled and not farming.undo_action(), "External harvest accounting invalidates Undo")
+	_check(farming.try_plant(target, SimulationEnums.CropType.RICE), "Plant winning harvest fixture")
+	for step: int in range(4):
+		_check(turns.advance_turn(), "Grow winning harvest fixture")
+	game.score_goal = int(game.total_score) + 1
+	farming.cell_changed.connect(func(_plot: Vector2i) -> void:
+		_check(game.current_state == GameStateManager.State.VICTORY and game.harvest_count == 3, "First winning observer sees victory and scored harvest")
+		_check(not farming.undo_action(), "Winning commit cannot be undone during notification")
+	, CONNECT_ONE_SHOT)
+	_check(farming.enqueue_action(action) and QueueDriver.finish(presenter), "Winning harvest commits")
+	_check(presenter.undo_button.disabled and not farming.undo_action(), "Victory disables Undo")
 
 
 func _click(position: Vector2, device_id: int = 0) -> void:

@@ -1,0 +1,640 @@
+{
+  "schema_version": 1,
+  "pages": [
+    {
+      "id": "planting",
+      "kind": "tutorial",
+      "title": "Planting",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Prepare a plot",
+            "body": "Select Hoe and target an empty Grass tile to make Dry Soil. The farmer prepares it after reaching the plot."
+          },
+          {
+            "type": "text",
+            "heading": "Sugarcane and Corn",
+            "body": "Open Seeds, select Sugarcane or Corn, and target an empty Dry Soil tile."
+          }
+        ],
+        "right": [
+          {
+            "type": "text",
+            "heading": "Rice",
+            "body": "Select Water Bucket and target empty Dry Soil to make Paddy Mud. Open Seeds, select Rice, and target an empty Paddy Mud tile."
+          },
+          {
+            "type": "text",
+            "heading": "Grow your crops",
+            "body": "Wait for the farmer to finish queued actions, then use End Turn to advance growth. Tap a tile in Inspect mode to see its growth and yield quality."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tools",
+      "kind": "tutorial",
+      "title": "Field Tools",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Select a tool",
+            "body": "Tap a tool and then a highlighted plot. You can also drag supported tools from their buttons onto a plot. The farmer completes each queued action on arrival."
+          },
+          {
+            "type": "text",
+            "heading": "Hoe and Water Bucket",
+            "body": "Hoe turns Grass into Dry Soil. Water Bucket converts empty Dry Soil to Paddy Mud."
+          },
+          {
+            "type": "text",
+            "heading": "Water",
+            "body": "Target a plantable plot to add soil moisture."
+          },
+          {
+            "type": "text",
+            "heading": "Harvest",
+            "body": "Target a mature crop to harvest it and score points."
+          },
+          {
+            "type": "text",
+            "heading": "Remove",
+            "body": "Target a crop or fence to clear it from the plot."
+          }
+        ],
+        "right": [
+          {
+            "type": "text",
+            "heading": "Tools Bag",
+            "body": "Open the Tools Bag for Fertilize, Move, and Fence."
+          },
+          {
+            "type": "text",
+            "heading": "Fertilize",
+            "body": "Target plantable soil to add nitrogen and potassium."
+          },
+          {
+            "type": "text",
+            "heading": "Move",
+            "body": "Select an existing crop, then select an empty compatible destination. The farmer visits the source before delivering the crop."
+          },
+          {
+            "type": "text",
+            "heading": "Fence",
+            "body": "Target empty Grass to place a fence. Use Remove to clear it later."
+          },
+          {
+            "type": "text",
+            "heading": "Inspect and advance",
+            "body": "Deselect the active tool to inspect tiles. End Turn advances the field after queued actions finish. Use the zoom control to change the camera view."
+          }
+        ]
+      }
+    },
+    {
+      "id": "scoring",
+      "kind": "tutorial",
+      "title": "Scoring",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Harvest points",
+            "body": "Harvest a mature crop to earn its base points multiplied by its yield quality. The HUD rounds the displayed score."
+          },
+          {
+            "type": "text",
+            "heading": "Base points",
+            "body": "Sugarcane is worth 150 points, Rice 100, and Corn 120 at full yield quality."
+          }
+        ],
+        "right": [
+          {
+            "type": "text",
+            "heading": "Score goal",
+            "body": "Reach the goal shown by the game before the turn limit. The default goal is 1,000 points in 24 turns."
+          },
+          {
+            "type": "text",
+            "heading": "Check before harvesting",
+            "body": "Tap a crop in Inspect mode to check growth and yield quality. A low-quality harvest earns fewer points."
+          }
+        ]
+      }
+    },
+    {
+      "id": "disease-spread",
+      "kind": "tutorial",
+      "title": "Disease Spread",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Inspect neighboring crops",
+            "body": "With each End Turn, the simulation reads the field at the start of that turn. Disease can spread to nearby compatible crops under the selected model."
+          },
+          {
+            "type": "text",
+            "heading": "Check Active disease",
+            "body": "Use the tile inspector to see the Active disease, Categorical state, and the Susceptible, Exposed, Infected, Immune, and Dead fractions."
+          }
+        ],
+        "right": [
+          {
+            "type": "text",
+            "heading": "Manage the field",
+            "body": "Use Remove on an affected crop to clear that source from the field. Use Harvest on mature crops to collect their remaining yield value."
+          },
+          {
+            "type": "text",
+            "heading": "Fictional simulation",
+            "body": "Values were chosen for gameplay. In-game outcomes cannot predict real crop disease outbreaks."
+          }
+        ]
+      }
+    },
+    {
+      "id": "red-striped-soft-scale-insect",
+      "kind": "disease",
+      "title": "Red-Striped Soft Scale Insect",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Sugarcane"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for small yellow marks along the leaves and darker marks around the lower stalks. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/sugarcane/red_striped_soft_scale_insect/sugarcane_red_striped_soft_scale_insect_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 0
+    },
+    {
+      "id": "sugarcane-smut",
+      "kind": "disease",
+      "title": "Sugarcane Smut",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Sugarcane"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for thin, dark streaks and darkened tips in the leaves and stalks. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/sugarcane/sugarcane_smut/sugarcane_sugarcane_smut_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 1
+    },
+    {
+      "id": "leaf-scald",
+      "kind": "disease",
+      "title": "Leaf Scald",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Sugarcane"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for pale streaks and yellowed areas along the arching leaves. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/sugarcane/leaf_scald/sugarcane_leaf_scald_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 2
+    },
+    {
+      "id": "rice-tungro",
+      "kind": "disease",
+      "title": "Rice Tungro",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Rice"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Compare the yellow-orange leaves and darker stalk bases with healthy Rice. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/rice/rice_tungro/rice_rice_tungro_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 3
+    },
+    {
+      "id": "bacterial-leaf-blight",
+      "kind": "disease",
+      "title": "Bacterial Leaf Blight",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Rice"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for pale yellow streaks running along the narrow leaves. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/rice/bacterial_leaf_blight/rice_bacterial_leaf_blight_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 4
+    },
+    {
+      "id": "rice-blast",
+      "kind": "disease",
+      "title": "Rice Blast",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Rice"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for dark marks in the leaves and gray-brown drooping grain heads on the mature sprite. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/rice/rice_blast/rice_rice_blast_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 5
+    },
+    {
+      "id": "common-corn-rust",
+      "kind": "disease",
+      "title": "Common Corn Rust",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Corn"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for reddish-brown flecks on the green leaves. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/corn/common_corn_rust/corn_common_corn_rust_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 6
+    },
+    {
+      "id": "philippine-downy-mildew",
+      "kind": "disease",
+      "title": "Philippine Downy Mildew",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Corn"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for light streaks along the leaves and lighter patches on the mature plant. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/corn/philippine_downy_mildew/corn_philippine_downy_mildew_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 7
+    },
+    {
+      "id": "ear-rot",
+      "kind": "disease",
+      "title": "Ear Rot",
+      "panels": {
+        "left": [
+          {
+            "type": "text",
+            "heading": "Affected crop",
+            "body": "Corn"
+          },
+          {
+            "type": "text",
+            "heading": "Signs on the field",
+            "body": "Look for darkened foliage and discolored areas around the ears. Check Active disease in the tile inspector to confirm the in-game identity."
+          },
+          {
+            "type": "text",
+            "heading": "In-game management",
+            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+          },
+          {
+            "type": "text",
+            "heading": "Draft",
+            "body": "The game's representation of this disease is still being developed."
+          }
+        ],
+        "right": [
+          {
+            "type": "stage_carousel",
+            "heading": "Crop growth stages",
+            "slides": [
+              {
+                "label": "Stage 0 · Seedling",
+                "image": "res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_0.png"
+              },
+              {
+                "label": "Stage 1 · Early growth",
+                "image": "res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_1.png"
+              },
+              {
+                "label": "Stage 2 · Late growth",
+                "image": "res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_2.png"
+              },
+              {
+                "label": "Stage 3 · Mature",
+                "image": "res://assets/art/tilesets/crops/corn/ear_rot/corn_ear_rot_stage_3.png"
+              }
+            ]
+          }
+        ]
+      },
+      "disease_id": 8
+    }
+  ]
+}
