@@ -89,6 +89,7 @@ func _run() -> void:
 	fence.target = Vector2i(-1, 0)
 	_check(not farming.enqueue_action(fence) and shop.owned_quantity(&"fence") == 1, "Invalid placement preserves stock")
 	_check_purchased_treatments(field)
+	await Fixture.drain_field_audio(field)
 	field.queue_free()
 	await process_frame
 	if _failures.is_empty():

@@ -88,6 +88,7 @@ func _run() -> void:
 	view.frame_field()
 	_check(is_equal_approx(view.camera.zoom.x, view.min_zoom), "Reframing resets zoom baseline")
 	_check(view.camera.global_position == center, "Reframing preserves original center")
+	await GameplayFixture.drain_field_audio(presenter)
 	presenter.queue_free()
 	await process_frame
 	if _failures.is_empty():

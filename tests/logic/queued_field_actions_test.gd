@@ -45,6 +45,7 @@ func _run() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.godot/queued_actions.png")
+	await GameplayFixture.drain_field_audio(_scene)
 	_scene.free()
 	await process_frame
 	for failure: String in _failures:

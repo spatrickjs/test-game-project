@@ -33,3 +33,11 @@ static func _prepare_test_wallet(scene: FieldPrototypePresenter, stock_tools: bo
 
 static func start(scene: FieldPrototypePresenter) -> void:
 	scene._on_start_pressed()
+
+
+## Give Godot's audio thread time to mix queued playback and release stopped streams.
+static func drain_field_audio(scene: FieldPrototypePresenter) -> void:
+	var tree := scene.get_tree()
+	await tree.create_timer(0.1).timeout
+	scene._audio.stop()
+	await tree.create_timer(0.1).timeout

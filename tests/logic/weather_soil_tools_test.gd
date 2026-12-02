@@ -175,6 +175,7 @@ func _run() -> void:
 	scene.turn_controller.weather_manager.evaporation_per_turn = 0.05
 	_click(scene.next_turn_button.get_global_rect().get_center())
 	_check(scene.turn_controller.turn_index == 3 and is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.65), "Native Next Turn also invokes drying settings")
+	await GameplayFixture.drain_field_audio(scene)
 	scene.queue_free()
 	await process_frame
 	if _failures.is_empty():

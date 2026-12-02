@@ -88,6 +88,7 @@ func _run() -> void:
 	var detached: Array[SimulationEnums.DiseaseId] = farm.get_discovered_diseases()
 	detached.clear()
 	_check(farm.get_discovered_diseases().has(disease), "Discovery snapshots are detached.")
+	await Fixture.drain_field_audio(field)
 	field.queue_free()
 	await process_frame
 	for failure: String in _failures:

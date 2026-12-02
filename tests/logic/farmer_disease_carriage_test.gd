@@ -22,6 +22,7 @@ func _run() -> void:
 	_farming = _scene.farming_controller
 	_test_disease_carriage()
 	_test_cleaning_protection()
+	await GameplayFixture.drain_field_audio(_scene)
 	_scene.free()
 	await process_frame
 	for failure: String in _failures:

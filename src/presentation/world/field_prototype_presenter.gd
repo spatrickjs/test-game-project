@@ -3,6 +3,8 @@ extends Node
 ## Composition root: wires intents to Logic and displays detached state.
 ## Assign every reference below in the Inspector; no node paths are hardcoded.
 
+const FieldAudio = preload("res://src/presentation/audio/field_audio.gd")
+
 @export_group("Scene Components")
 @export var farming_controller: FarmingController
 @export var turn_controller: TurnController
@@ -119,6 +121,9 @@ var _bag_buttons: Dictionary[ToolMode, Button] = {}
 var _bag_counts: Dictionary[ToolMode, Label] = {}
 var _controls_enabled: bool = false
 
+var _audio: FieldAudio
+var _turn_recovery_rendered: bool = false
+
 
 func _ready() -> void:
 	_vignette = preload("res://src/presentation/world/vignette_overlay.gd").new()
@@ -128,6 +133,8 @@ func _ready() -> void:
 	if not errors.is_empty():
 		_show_failure("\n".join(errors))
 		return
+	_audio = FieldAudio.new()
+	add_child(_audio)
 	if game_state_manager == null:
 		game_state_manager = GameStateManager.new()
 		add_child(game_state_manager)
@@ -385,6 +392,7 @@ func _connect_signals() -> void:
 	_connect_once(farming_controller.max_actions_changed, _on_max_actions_changed)
 	_connect_once(farming_controller.treatment_reversed, _refresh_treatment_panel)
 	_connect_once(world_view.cell_clicked, _on_cell_clicked)
+	_connect_once(world_view.crop_recovery_rendered, _on_crop_recovery_rendered)
 	_connect_once(farming_controller.field_initialized, _on_field_initialized)
 	_connect_once(farming_controller.cell_changed, _on_cell_changed)
 	_connect_once(farming_controller.planting_rejected, _on_planting_rejected)
@@ -644,7 +652,9 @@ func _on_cell_clicked(coordinates: Vector2i) -> void:
 		_handle_transfer_click(coordinates)
 		return
 	if _tool_mode != ToolMode.INSPECT:
-		if _queue_at(coordinates):
+		var queued: bool = _queue_at(coordinates)
+		_audio.play_cue(FieldAudio.QUEUE if queued else FieldAudio.REJECT)
+		if queued:
 			_enter_inspect_mode()
 			status_label.text = "Action queued. The farmer is on the way."
 	else:
@@ -665,18 +675,23 @@ func _on_cell_changed(coordinates: Vector2i) -> void:
 
 func _on_planting_rejected(_coordinates: Vector2i, reason: String) -> void:
 	status_label.text = reason
+	_audio.play_cue(FieldAudio.REJECT)
 
 
 func _on_next_turn_pressed() -> void:
 	if _running and not _walking_to_station and game_state_manager.is_playing() and not turn_controller.advance_turn():
 		status_label.text = turn_controller.last_error
+		_audio.play_cue(FieldAudio.REJECT)
 
 
 func _on_turn_completed(turn_index: int) -> void:
 	_refresh_undo_button()
 	_transfer_source = Vector2i(-1, -1)
 	var snapshot := farming_controller.get_grid_snapshot()
+	_turn_recovery_rendered = false
 	world_view.refresh_crops(snapshot, farming_controller.crop_database, true)
+	if game_state_manager.is_playing():
+		_audio.play_turn(farming_controller.last_turn_introduction != null, _turn_recovery_rendered)
 	_refresh_tool_targets(false, snapshot)
 	_refresh_inspected_cell(snapshot)
 	_flip_calendar(turn_index)
@@ -687,6 +702,10 @@ func _on_turn_completed(turn_index: int) -> void:
 		status_label.text = "Month %d began. Choose a crop to move." % turn_index
 	elif _tool_mode == ToolMode.TOOL_REMOVE:
 		status_label.text = "Month %d began. Choose a crop to remove." % turn_index
+
+
+func _on_crop_recovery_rendered() -> void:
+	_turn_recovery_rendered = true
 
 
 func _flip_calendar(month: int) -> void:
@@ -802,6 +821,7 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 		var cell: FieldCellState = snapshot.get_cell(coordinates)
 		if cell == null or not cell.has_crop:
 			status_label.text = "Choose a crop to move first."
+			_audio.play_cue(FieldAudio.REJECT)
 			return
 		_transfer_source = coordinates
 		_refresh_tool_targets(true)
@@ -812,7 +832,9 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 		_refresh_tool_targets(true)
 		status_label.text = "Move cancelled. Choose another crop."
 		return
-	if _queue_at(coordinates):
+	var queued: bool = _queue_at(coordinates)
+	_audio.play_cue(FieldAudio.QUEUE if queued else FieldAudio.REJECT)
+	if queued:
 		_enter_inspect_mode()
 		status_label.text = "Move queued. The farmer will visit both plots."
 	else:
@@ -1160,6 +1182,8 @@ func _on_cells_selected(coordinates: Array[Vector2i], kind: int) -> void:
 	for coords: Vector2i in coordinates:
 		if _queue_at(coords, kind):
 			queued_any = true
+	if not coordinates.is_empty():
+		_audio.play_cue(FieldAudio.QUEUE if queued_any else FieldAudio.REJECT)
 	if queued_any:
 		_enter_inspect_mode()
 		status_label.text = "Actions queued. The farmer is on the way."
@@ -1201,8 +1225,10 @@ func _on_max_actions_changed(_maximum: int) -> void:
 func _on_undo_pressed() -> void:
 	if _running and not _walking_to_station and game_state_manager.is_playing():
 		if farming_controller.undo_action():
+			_audio.play_cue(FieldAudio.UNDO)
 			_refresh_farmer_carriage()
 		else:
+			_audio.play_cue(FieldAudio.REJECT)
 			status_label.text = farming_controller.last_error
 		_refresh_undo_button()
 
@@ -1243,6 +1269,8 @@ func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
 		return
 	var action: FieldAction = farming_controller.get_current_action()
 	if farming_controller.arrive_at_action(action_id, coordinates, turn_controller.disease_database) and action != null:
+		if action.kind != SimulationEnums.FieldActionKind.MOVE_CROP or action.source_visited:
+			_audio.play_action(action.kind)
 		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
 			_play_soil_burst(coordinates, false)
 		elif action.kind == SimulationEnums.FieldActionKind.FERTILIZE:
@@ -1291,11 +1319,12 @@ func _play_soil_burst(coordinates: Vector2i, fertilizing: bool) -> void:
 
 
 func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
-	if not success and reason.is_empty():
-		status_label.text = "Action failed."
-	elif not success:
+	if not success:
+		_audio.play_cue(FieldAudio.REJECT)
 		# Check for treatment-specific cues (cooldown, mismatch)
-		if reason.contains("cooldown"):
+		if reason.is_empty():
+			status_label.text = "Action failed."
+		elif reason.contains("cooldown"):
 			status_label.text = "Treatment discarded: %s" % reason
 		else:
 			status_label.text = reason
@@ -1470,6 +1499,7 @@ func _on_start_pressed() -> void:
 func _on_game_state_changed(_old_state: GameStateManager.State, new_state: GameStateManager.State) -> void:
 	match new_state:
 		GameStateManager.State.PLAYING:
+			_audio.set_background_playing(true)
 			_start_overlay.visible = false
 			_end_overlay.visible = false
 			if _running:
@@ -1477,6 +1507,7 @@ func _on_game_state_changed(_old_state: GameStateManager.State, new_state: GameS
 		GameStateManager.State.GAME_OVER, GameStateManager.State.VICTORY:
 			_set_controls_enabled(false)
 		GameStateManager.State.MENU:
+			_audio.set_background_playing(false)
 			_set_controls_enabled(false)
 			_end_overlay.visible = false
 			_start_overlay.visible = true
@@ -1495,6 +1526,7 @@ func _update_score_display() -> void:
 
 
 func _on_game_ended(victory: bool) -> void:
+	_audio.play_result(victory)
 	_set_controls_enabled(false)
 	_end_overlay_score.text = "Final Score: %d / %d" % [floori(game_state_manager.total_score), game_state_manager.score_goal]
 	_end_overlay_breakdown.text = _build_score_breakdown()

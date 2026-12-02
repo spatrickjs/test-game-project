@@ -6,6 +6,7 @@ signal cell_clicked(coordinates: Vector2i)
 signal camera_view_changed
 signal cells_selected(coordinates: Array[Vector2i], action_kind: int)
 signal cleaning_station_tapped
+signal crop_recovery_rendered
 
 @export var terrain_layer: TileMapLayer
 ## Runtime-generated backdrop only. Never assign an authored scenery layer here.
@@ -325,6 +326,7 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 		if existing == null or not existing.has_crop or coordinates == _carried_crop_source:
 			crop_layer.erase_cell(coordinates)
 	var bursts: int = 0
+	var new_recovery: bool = false
 	for y: int in range(snapshot.height):
 		for x: int in range(snapshot.width):
 			var cell: FieldCellState = snapshot.get_cell(Vector2i(x, y))
@@ -332,12 +334,15 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 				continue
 			var crop: CropData = crops.get_crop(cell.crop_type)
 			var stage: int = get_growth_stage(cell.growth_elapsed_ticks, crop.growth_ticks)
-			if previous != null and bursts < MAX_GROWTH_BURSTS:
+			var recovered: bool = _is_recovered(cell)
+			if previous != null and (bursts < MAX_GROWTH_BURSTS or (recovered and not new_recovery)):
 				var old_cell: FieldCellState = previous.get_cell(cell.coordinates)
-				if old_cell != null and old_cell.has_crop and old_cell.crop_type == cell.crop_type and get_growth_stage(old_cell.growth_elapsed_ticks, crop.growth_ticks) < stage:
-					play_crop_burst(cell.coordinates, bursts)
-					bursts += 1
-			var recovered: bool = cell.removed_outcome == SimulationEnums.RemovedOutcome.RECOVERED_IMMUNE or cell.recovered_immune_fraction == 1.0
+				if old_cell != null and old_cell.has_crop and old_cell.crop_type == cell.crop_type:
+					if bursts < MAX_GROWTH_BURSTS and get_growth_stage(old_cell.growth_elapsed_ticks, crop.growth_ticks) < stage:
+						play_crop_burst(cell.coordinates, bursts)
+						bursts += 1
+					if recovered and old_cell.has_active_disease and not _is_recovered(old_cell):
+						new_recovery = true
 			if cell.has_active_disease and not recovered:
 				var disease_visual: Variant = crop.get_disease_visual(cell.active_disease_id, stage)
 				if disease_visual != null:
@@ -347,7 +352,13 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 			else:
 				crop_layer.set_cell(cell.coordinates, crop.growth_stage_source_ids[stage], crop.growth_stage_atlas_coords[stage])
 	last_error = ""
+	if new_recovery:
+		crop_recovery_rendered.emit()
 	return true
+
+
+static func _is_recovered(cell: FieldCellState) -> bool:
+	return cell.removed_outcome == SimulationEnums.RemovedOutcome.RECOVERED_IMMUNE or cell.recovered_immune_fraction == 1.0
 
 
 func play_crop_burst(coordinates: Vector2i, index: int = 0) -> void:

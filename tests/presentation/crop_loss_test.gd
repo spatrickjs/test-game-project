@@ -1,5 +1,7 @@
 extends SceneTree
 
+const GameplayFixture = preload("res://tests/logic/gameplay_test_fixture.gd")
+
 var failures: PackedStringArray = PackedStringArray()
 
 
@@ -44,6 +46,7 @@ func _run() -> void:
 	await process_frame
 	_click(scene._end_overlay_button)
 	check(scene.game_state_manager.is_playing() and not scene.game_state_manager.lost_all_crops and scene.turn_controller.turn_index == 0 and not scene._end_overlay.visible, "Play Again clears crop loss")
+	await GameplayFixture.drain_field_audio(scene)
 	scene.queue_free()
 	await process_frame
 	if failures.is_empty():

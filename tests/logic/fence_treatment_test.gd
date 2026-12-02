@@ -295,6 +295,7 @@ func _run() -> void:
 	shovel_action.kind = Kind.REMOVE_FENCE if known != null and known.has_fence else Kind.DIG_GRASS
 	_check(shovel_action.kind == Kind.REMOVE_FENCE, "TOOL_REMOVE on fenced tile produces REMOVE_FENCE kind")
 
+	await GameplayFixture.drain_field_audio(_scene)
 	_scene.free()
 	await process_frame
 	for failure: String in _failures:
