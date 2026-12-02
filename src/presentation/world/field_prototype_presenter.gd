@@ -128,6 +128,17 @@ func _ready() -> void:
 	if not errors.is_empty():
 		_show_failure("\n".join(errors))
 		return
+	if game_state_manager == null:
+		game_state_manager = GameStateManager.new()
+		add_child(game_state_manager)
+	if farming_controller.shop_controller == null:
+		var shop := ShopController.new(
+			shop_catalog,
+			game_state_manager.spendable_harvest_points,
+			game_state_manager.try_debit_harvest_points
+		)
+		farming_controller.shop_controller = shop
+		_connect_once(shop.purchase_completed, game_state_manager.publish_harvest_points_spent.unbind(2))
 	_setup_bag_items()
 	_setup_shop()
 	_set_controls_enabled(false)
@@ -160,9 +171,6 @@ func _ready() -> void:
 		_show_failure("\n".join(errors))
 		return
 	# Game loop setup.
-	if game_state_manager == null:
-		game_state_manager = GameStateManager.new()
-		add_child(game_state_manager)
 	turn_controller.game_state_manager = game_state_manager
 	farming_controller.game_state_manager = game_state_manager
 	if treatment_controller != null:
@@ -192,8 +200,6 @@ func _setup_shop() -> void:
 		_shop_button.tooltip_text = "Shop unavailable"
 		push_error("\n".join(errors))
 		return
-	if farming_controller.shop_controller == null:
-		farming_controller.shop_controller = ShopController.new(shop_catalog)
 	shop_panel.configure(shop_catalog, farming_controller.shop_controller)
 	world_view.register_ui_input_root(shop_panel)
 	_connect_once(_shop_button.pressed, _open_shop)
@@ -224,8 +230,6 @@ func _close_shop() -> void:
 func _setup_bag_items() -> void:
 	if _bag_drawer == null or fertilize_button == null or fence_button == null:
 		return
-	if farming_controller.shop_controller == null:
-		farming_controller.shop_controller = ShopController.new(shop_catalog)
 	var tray: HBoxContainer = fertilize_button.get_parent() as HBoxContainer
 	fungicide_button = _bag_treatment_button(tray, fungicide_button, &"fungicide")
 	bactericide_button = _bag_treatment_button(tray, bactericide_button, &"bactericide")
@@ -1457,16 +1461,19 @@ func _on_game_state_changed(_old_state: GameStateManager.State, new_state: GameS
 
 func _on_score_changed(_total_score: float, _goal: int) -> void:
 	_update_score_display()
+	if shop_panel != null and shop_panel.visible:
+		shop_panel.refresh_balance()
+	_refresh_undo_button()
 
 
 func _update_score_display() -> void:
 	if _score_label != null and game_state_manager != null:
-		_score_label.text = "Score: %d / %d" % [roundi(game_state_manager.total_score), game_state_manager.score_goal]
+		_score_label.text = "Score: %d / %d" % [floori(game_state_manager.total_score), game_state_manager.score_goal]
 
 
 func _on_game_ended(victory: bool) -> void:
 	_set_controls_enabled(false)
-	_end_overlay_score.text = "Final Score: %d / %d" % [roundi(game_state_manager.total_score), game_state_manager.score_goal]
+	_end_overlay_score.text = "Final Score: %d / %d" % [floori(game_state_manager.total_score), game_state_manager.score_goal]
 	_end_overlay_breakdown.text = _build_score_breakdown()
 	if victory:
 		_end_overlay_title.text = "Victory!"
@@ -1475,7 +1482,7 @@ func _on_game_ended(victory: bool) -> void:
 	else:
 		_end_overlay_title.text = "Game Over"
 		_end_overlay_title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
-		_end_overlay_details.text = "Out of turns (%d). %d harvests scored %d of %d points." % [game_state_manager.turn_limit, game_state_manager.harvest_count, roundi(game_state_manager.total_score), game_state_manager.score_goal]
+		_end_overlay_details.text = "Out of turns (%d). %d harvests. Finished with %d of %d points." % [game_state_manager.turn_limit, game_state_manager.harvest_count, floori(game_state_manager.total_score), game_state_manager.score_goal]
 	_end_overlay_button.text = "Play Again"
 	_end_overlay.visible = true
 

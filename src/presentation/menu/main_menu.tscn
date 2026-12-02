@@ -54,10 +54,10 @@ script = ExtResource("1_presenter")
 navigation_controller = NodePath("NavigationController")
 settings_controller = NodePath("SettingsController")
 save_game_controller = NodePath("SaveGameController")
-main_menu_view = NodePath("MenuFrame/MainMenuView")
+main_menu_view = NodePath("MenuFrame/MenuContent/MainMenuView")
 settings_view = NodePath("SettingsView")
 about_us_view = NodePath("AboutUsView")
-play_menu_view = NodePath("MenuFrame/PlayMenuView")
+play_menu_view = NodePath("MenuFrame/MenuContent/PlayMenuView")
 discard_dialog = NodePath("DiscardDialog")
 exit_dialog = NodePath("ExitDialog")
 game_scene_path = "res://field_prototype.tscn"
@@ -78,7 +78,41 @@ script = ExtResource("3_settings")
 [node name="SaveGameController" type="Node" parent="." unique_id=1329483391]
 script = ExtResource("4_save")
 
-[node name="MenuFrame" type="AspectRatioContainer" parent="." unique_id=1487890393]
+[node name="MenuFrame" type="Control" parent="." unique_id=1487890393]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MenuBackdrop" type="AspectRatioContainer" parent="MenuFrame" unique_id=42610124]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+ratio = 1.7777778
+stretch_mode = 3
+
+[node name="BackgroundVideo" type="VideoStreamPlayer" parent="MenuFrame/MenuBackdrop" unique_id=1038692930]
+layout_mode = 2
+mouse_filter = 2
+stream = ExtResource("17_background_video")
+autoplay = true
+expand = true
+loop = true
+
+[node name="Vignette" type="TextureRect" parent="MenuFrame/MenuBackdrop" unique_id=293108977]
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_menu_vignette")
+expand_mode = 1
+
+[node name="MenuContent" type="AspectRatioContainer" parent="MenuFrame"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -87,35 +121,7 @@ grow_vertical = 2
 mouse_filter = 2
 ratio = 1.7777778
 
-[node name="MenuBackdrop" type="Control" parent="MenuFrame" unique_id=42610124]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="BackgroundVideo" type="VideoStreamPlayer" parent="MenuFrame/MenuBackdrop" unique_id=1038692930]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-stream = ExtResource("17_background_video")
-autoplay = true
-expand = true
-loop = true
-
-[node name="Vignette" type="TextureRect" parent="MenuFrame/MenuBackdrop" unique_id=293108977]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = SubResource("GradientTexture2D_menu_vignette")
-expand_mode = 1
-
-[node name="MainMenuView" type="Control" parent="MenuFrame" unique_id=60534350 node_paths=PackedStringArray("settings_button", "about_us_button", "play_button", "exit_button")]
+[node name="MainMenuView" type="Control" parent="MenuFrame/MenuContent" unique_id=60534350 node_paths=PackedStringArray("settings_button", "about_us_button", "play_button", "exit_button")]
 layout_mode = 2
 theme = SubResource("Theme_main_menu_buttons")
 script = ExtResource("5_mm_view")
@@ -124,7 +130,7 @@ about_us_button = NodePath("AboutUsButton")
 play_button = NodePath("PlayButton")
 exit_button = NodePath("ExitButton")
 
-[node name="GameTitle" type="TextureRect" parent="MenuFrame/MainMenuView" unique_id=2024752866]
+[node name="GameTitle" type="TextureRect" parent="MenuFrame/MenuContent/MainMenuView" unique_id=2024752866]
 material = SubResource("ShaderMaterial_game_title")
 layout_mode = 1
 anchors_preset = 4
@@ -140,7 +146,7 @@ texture = ExtResource("7_cypet")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SettingsButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1753916978]
+[node name="SettingsButton" type="Button" parent="MenuFrame/MenuContent/MainMenuView" unique_id=1753916978]
 layout_mode = 0
 offset_left = 773.0
 offset_top = 261.0
@@ -148,13 +154,13 @@ offset_right = 1098.0
 offset_bottom = 363.0
 icon = ExtResource("7_c1jir")
 
-[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/SettingsButton" unique_id=253785156 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="MenuFrame/MenuContent/MainMenuView/SettingsButton" unique_id=253785156 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("10_button_feedback")
 button = NodePath("..")
 
-[node name="AboutUsButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1351192586]
+[node name="AboutUsButton" type="Button" parent="MenuFrame/MenuContent/MainMenuView" unique_id=1351192586]
 layout_mode = 0
 offset_left = 770.0
 offset_top = 352.0
@@ -162,13 +168,13 @@ offset_right = 1095.0
 offset_bottom = 454.0
 icon = ExtResource("9_cypet")
 
-[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/AboutUsButton" unique_id=573699978 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="MenuFrame/MenuContent/MainMenuView/AboutUsButton" unique_id=573699978 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("10_button_feedback")
 button = NodePath("..")
 
-[node name="PlayButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1120329362]
+[node name="PlayButton" type="Button" parent="MenuFrame/MenuContent/MainMenuView" unique_id=1120329362]
 layout_mode = 0
 offset_left = 727.0
 offset_top = 137.99998
@@ -177,14 +183,14 @@ offset_bottom = 247.99998
 scale = Vector2(1.2589169, 1.2589169)
 icon = ExtResource("7_n2g81")
 
-[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/PlayButton" unique_id=175397025 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="MenuFrame/MenuContent/MainMenuView/PlayButton" unique_id=175397025 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("10_button_feedback")
 button = NodePath("..")
 idle_pulse_scale = 0.025
 
-[node name="ExitButton" type="Button" parent="MenuFrame/MainMenuView" unique_id=1320994473]
+[node name="ExitButton" type="Button" parent="MenuFrame/MenuContent/MainMenuView" unique_id=1320994473]
 layout_mode = 0
 offset_left = 773.0
 offset_top = 444.0
@@ -192,13 +198,13 @@ offset_right = 1098.0
 offset_bottom = 546.0
 icon = ExtResource("11_ijkoi")
 
-[node name="Feedback" type="Control" parent="MenuFrame/MainMenuView/ExitButton" unique_id=201020769 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="MenuFrame/MenuContent/MainMenuView/ExitButton" unique_id=201020769 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("10_button_feedback")
 button = NodePath("..")
 
-[node name="PlayMenuView" type="Control" parent="MenuFrame" unique_id=1198236430 node_paths=PackedStringArray("new_game_button", "continue_button", "back_button")]
+[node name="PlayMenuView" type="Control" parent="MenuFrame/MenuContent" unique_id=1198236430 node_paths=PackedStringArray("new_game_button", "continue_button", "back_button")]
 visible = false
 layout_mode = 2
 theme = SubResource("Theme_main_menu_buttons")
@@ -207,7 +213,7 @@ new_game_button = NodePath("Buttons/NewGameButton")
 continue_button = NodePath("Buttons/ContinueButton")
 back_button = NodePath("Buttons/BackButton")
 
-[node name="Buttons" type="VBoxContainer" parent="MenuFrame/PlayMenuView" unique_id=1409496747]
+[node name="Buttons" type="VBoxContainer" parent="MenuFrame/MenuContent/PlayMenuView" unique_id=1409496747]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -222,7 +228,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 12
 
-[node name="NewGameButton" type="Button" parent="MenuFrame/PlayMenuView/Buttons" unique_id=222092510]
+[node name="NewGameButton" type="Button" parent="MenuFrame/MenuContent/PlayMenuView/Buttons" unique_id=222092510]
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 icon = ExtResource("16_ijkoi")
@@ -230,13 +236,13 @@ flat = true
 icon_alignment = 1
 expand_icon = true
 
-[node name="Feedback" type="Control" parent="MenuFrame/PlayMenuView/Buttons/NewGameButton" unique_id=1769754045 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="MenuFrame/MenuContent/PlayMenuView/Buttons/NewGameButton" unique_id=1769754045 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("10_button_feedback")
 button = NodePath("..")
 
-[node name="ContinueButton" type="Button" parent="MenuFrame/PlayMenuView/Buttons" unique_id=640239972]
+[node name="ContinueButton" type="Button" parent="MenuFrame/MenuContent/PlayMenuView/Buttons" unique_id=640239972]
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 icon = ExtResource("19_n4ou2")
@@ -244,13 +250,13 @@ flat = true
 icon_alignment = 1
 expand_icon = true
 
-[node name="Feedback" type="Control" parent="MenuFrame/PlayMenuView/Buttons/ContinueButton" unique_id=675515154 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="MenuFrame/MenuContent/PlayMenuView/Buttons/ContinueButton" unique_id=675515154 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("10_button_feedback")
 button = NodePath("..")
 
-[node name="BackButton" type="Button" parent="MenuFrame/PlayMenuView/Buttons" unique_id=1045906396]
+[node name="BackButton" type="Button" parent="MenuFrame/MenuContent/PlayMenuView/Buttons" unique_id=1045906396]
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 icon = ExtResource("20_k3jaf")
@@ -258,7 +264,7 @@ flat = true
 icon_alignment = 1
 expand_icon = true
 
-[node name="Feedback" type="Control" parent="MenuFrame/PlayMenuView/Buttons/BackButton" unique_id=1812493095 node_paths=PackedStringArray("button")]
+[node name="Feedback" type="Control" parent="MenuFrame/MenuContent/PlayMenuView/Buttons/BackButton" unique_id=1812493095 node_paths=PackedStringArray("button")]
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("10_button_feedback")

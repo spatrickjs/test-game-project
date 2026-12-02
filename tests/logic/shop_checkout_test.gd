@@ -16,7 +16,7 @@ func _run() -> void:
 	var shop := ShopController.new(catalog, _read_balance, _try_debit)
 	var expected_prices: Dictionary[StringName, int] = {
 		&"fungicide": 4, &"bactericide": 4, &"protectant": 6, &"enhancer": 6,
-		&"insecticide": 4, &"fertilizer": 2, &"fence": 2,
+		&"insecticide": 4, &"fertilizer": 15, &"fence": 10,
 	}
 	_check(catalog.items.size() == expected_prices.size(), "The catalog contains seven entries")
 	for item_id: StringName in expected_prices:
@@ -25,6 +25,9 @@ func _run() -> void:
 		_check(shop.owned_quantity(item_id) == 0, "New session starts with zero %s" % item_id)
 	_check(shop.purchase_total(&"fungicide", 3) == 12, "Quotes multiply unit price by quantity")
 	_check(_points == 20 and _debit_calls == 0, "Quoting leaves funds untouched")
+	shop.purchase_completed.connect(func(item_id: StringName, quantity: int) -> void:
+		_check(not shop.purchase(item_id, quantity, 8), "AC_1_3: reject a reentrant confirmation"),
+		Object.CONNECT_ONE_SHOT)
 	_check(shop.purchase(&"fungicide", 2, 8), "Can buy two fungicide units")
 	_check(_points == 12 and shop.owned_quantity(&"fungicide") == 2, "Purchase debits and adds stock")
 	_check(_debit_calls == 1, "One successful confirmation debits once")
@@ -39,14 +42,14 @@ func _run() -> void:
 		"Rejected requests preserve balance and stock without a debit")
 
 	_decline_debit = true
-	_check(not shop.purchase(&"fence", 1, 2), "Reject a debit declined by the provider")
+	_check(not shop.purchase(&"fence", 1, 10), "Reject a debit declined by the provider")
 	_check(_points == 12 and shop.owned_quantity(&"fence") == 0, "Declined debit preserves stock and funds")
 	_decline_debit = false
 	_points = 40
-	_check(shop.purchase(&"fence", 20, 40), "Can spend the full balance on 20 fences")
-	_check(_points == 0 and shop.owned_quantity(&"fence") == 20, "Exact-balance purchase commits")
+	_check(shop.purchase(&"fence", 4, 40), "Can spend the full balance on four fences")
+	_check(_points == 0 and shop.owned_quantity(&"fence") == 4, "Exact-balance purchase commits")
 	var disconnected := ShopController.new(catalog)
-	_check(not disconnected.purchase(&"fence", 1, 2), "A missing provider disables checkout")
+	_check(not disconnected.purchase(&"fence", 1, 10), "A missing provider disables checkout")
 
 	if _failures.is_empty():
 		print("SHOP_CHECKOUT_PASS")

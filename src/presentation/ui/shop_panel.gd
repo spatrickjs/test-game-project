@@ -88,9 +88,15 @@ func _on_quantity_changed(_value: String) -> void:
 	_refresh()
 
 
-func _refresh() -> void:
+func refresh_balance() -> void:
+	if _shop == null:
+		return
 	var available: int = _shop.balance()
 	balance_label.text = "Harvest points: %d" % available if available >= 0 else "Harvest points unavailable"
+
+
+func _refresh() -> void:
+	refresh_balance()
 	var quantity: int = _quantity()
 	_displayed_total = _shop.purchase_total(_selection.item_id, quantity) if _selection != null else -1
 	total_label.text = "Total: %d HP" % _displayed_total if _displayed_total >= 0 else "Total: —"

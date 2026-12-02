@@ -69,7 +69,7 @@ func _run() -> void:
 	var fence := FieldAction.new()
 	fence.kind = SimulationEnums.FieldActionKind.FENCE
 	_check(not farming.enqueue_action(fence), "Cannot queue an unowned item")
-	_check(shop.purchase(&"fence", 1, 2) and not field.fence_button.disabled, "Purchase enables original Fence button")
+	_check(shop.purchase(&"fence", 1, 10) and not field.fence_button.disabled, "Purchase enables original Fence button")
 	_check(farming.enqueue_action(fence), "Queue the owned fence")
 	_check(shop.owned_quantity(&"fence") == 1, "Queuing preserves the owned count")
 	var second_fence: FieldAction = fence.copy()

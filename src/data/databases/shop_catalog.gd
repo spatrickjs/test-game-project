@@ -10,8 +10,8 @@ const ActionKind = SimulationEnums.FieldActionKind
 	ShopItemData.new(&"protectant", "Protectant Fungicide", "Protect crops against fungal infection.", 6, ActionKind.APPLY_PROTECTANT),
 	ShopItemData.new(&"enhancer", "Crop Enhancer", "Help crops resist disease.", 6, ActionKind.APPLY_ENHANCER),
 	ShopItemData.new(&"insecticide", "Insecticide", "Treat vector-borne disease.", 4, ActionKind.APPLY_INSECTICIDE),
-	ShopItemData.new(&"fertilizer", "Fertilizer", "Add nutrients to the soil.", 2, ActionKind.FERTILIZE),
-	ShopItemData.new(&"fence", "Fence", "Place a barrier on the farm.", 2, ActionKind.FENCE),
+	ShopItemData.new(&"fertilizer", "Fertilizer", "Add nutrients to the soil.", 15, ActionKind.FERTILIZE),
+	ShopItemData.new(&"fence", "Fence", "Place a barrier on the farm.", 10, ActionKind.FENCE),
 ]
 
 
