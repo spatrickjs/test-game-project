@@ -22,7 +22,7 @@ The field scene has a `HUD/ShopButton` with press feedback and a “Shop coming 
 | R-2 Checkout | AC-1.3 | One successful confirmation deducts the displayed total once, updates the displayed balance, and adds the selected quantity to the appropriate Tools Bag item. |
 | R-2 Checkout | AC-1.4 | Insufficient funds produce an explanation and preserve the balance and bag contents. |
 | R-1 Browse | AC-1.5 | Players can open, browse, select quantity, and buy using Android touch and a PC mouse. |
-| R-3 Tools Bag | AC-1.6 | All seven item buttons are visible when the bag is open. Each shows its owned count and is disabled at zero. Fertilizer and Fence use their existing buttons. |
+| R-3 Tools Bag | AC-1.6 | All seven item buttons are reachable in a three-slot bag by swiping horizontally or using a mouse wheel. The scrollbar stays hidden and the outer slots are dimmer than the centered slot. Each item shows its owned count and is disabled at zero. Fertilizer and Fence use their existing buttons. |
 | R-3 Tools Bag | AC-1.7 | Successful treatment, fertilization, or fence placement consumes one unit at completion. The button disables when its count reaches zero. |
 | R-3 Tools Bag | AC-1.8 | Selection, queuing, cancellation, and invalid actions preserve the owned count. |
 | R-2 Checkout | AC-1.9 | The player can spend the full balance on any positive whole quantity they can afford. |

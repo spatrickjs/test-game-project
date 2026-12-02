@@ -61,8 +61,10 @@ Feature: Shop for crop treatments and prevention items
   Scenario: Show item buttons and their availability in the Tools Bag
     Given I own no shop items
     When I open the Tools Bag
-    Then all seven shop item buttons are visible, including the existing Fertilizer and Fence buttons
-    And each of those buttons shows a count of 0 and is disabled
+    Then I can swipe horizontally through all seven shop item buttons in the three-slot bag
+    And the centered slot is brighter than the outer slots and no scrollbar is visible
+    And each button shows a count of 0 and is disabled
+    And Fertilizer and Fence use their existing buttons
     When I buy 2 units of Fence and open the Tools Bag again
     Then the existing Fence button shows a count of 2 and is enabled
 

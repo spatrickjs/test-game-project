@@ -18,6 +18,7 @@ tests = [
     "tests/presentation/button_feedback_test.gd",
     "tests/presentation/infection_alert_test.gd",
     "tests/presentation/encyclopedia_test.gd",
+    "tests/presentation/shop_panel_test.gd",
     "tests/presentation/cleaning_station_test.gd",
     "tests/logic/field_prototype_smoke.gd",
     "tests/logic/disease_activation_test.gd",
@@ -85,6 +86,7 @@ for test in tests:
     environment.pop("GODOT_SHADOW_SETUP", None)
     environment.pop("GODOT_LIGHTING_SETUP", None)
     environment.pop("GODOT_FENCE_TOOL_SETUP", None)
+    environment.pop("GODOT_SHOP_PANEL_SETUP", None)
     if test.endswith("editor_test.gd"):
         command = [args.godot, "--headless", "--path", str(root), "--editor",
                    "--log-file", str(logs / (Path(test).stem + ".log"))]

@@ -11,6 +11,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	root.size = Vector2i(1280, 720)
 	var field: FieldPrototypePresenter = load("res://field_prototype.tscn").instantiate()
 	Fixture.prepare(field, true, false)
 	root.add_child(field)
@@ -21,6 +22,50 @@ func _run() -> void:
 	_check(field._bag_buttons.size() == 7, "Bag contains all seven item buttons")
 	for button: Button in field._bag_buttons.values():
 		_check(button.disabled, "Empty items are disabled")
+	var tray: PanelContainer = field._bag_drawer._tray
+	var reveal: Control = tray.get_parent() as Control
+	var scroll: ScrollContainer = tray.get_child(0) as ScrollContainer
+	field._bag_drawer._toggle.pressed.emit()
+	await field._bag_drawer._slide.finished
+	await process_frame
+	var row: HBoxContainer = scroll.get_child(0) as HBoxContainer
+	var tool_width: float = field.fence_button.size.x
+	var gap: int = row.get_theme_constant("separation")
+	_check(is_equal_approx(reveal.size.x, tool_width * 3 + gap * 2) and row.size.x > scroll.size.x, "Tray fits three tools")
+	_check(not scroll.get_h_scroll_bar().visible, "No scrollbar is shown")
+	var move: Button = field.transfer_button
+	_check(move.modulate.a > field.fence_button.modulate.a, "Center tool is brighter than the outer tool")
+	var offset: int = scroll.scroll_horizontal
+	var start: Vector2 = scroll.get_global_transform_with_canvas() * Vector2(205, 40)
+	var touch := InputEventScreenTouch.new()
+	touch.index = 1
+	touch.position = start
+	touch.pressed = true
+	root.push_input(touch, true)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = start - Vector2(100, 0)
+	drag.relative = Vector2(-100, 0)
+	root.push_input(drag, true)
+	touch.position = drag.position
+	touch.pressed = false
+	root.push_input(touch, true)
+	_check(scroll.scroll_horizontal == offset + field._bag_drawer._tool_pitch, "Thumb swipe advances a centered tool")
+	_check(not move.button_pressed, "Swiping does not select a tool")
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = start
+	root.push_input(wheel, true)
+	_check(scroll.scroll_horizontal == offset, "Mouse wheel scrolls the compact bag")
+	var move_center: Vector2 = move.get_global_transform_with_canvas() * (move.size * 0.5)
+	touch.position = move_center
+	touch.pressed = true
+	root.push_input(touch, true)
+	touch.pressed = false
+	root.push_input(touch, true)
+	_check(move.button_pressed, "A stationary thumb tap still selects the centered tool")
+	_check(not farming.has_pending_actions(), "Scrolling does not queue a field action")
 	var fence := FieldAction.new()
 	fence.kind = SimulationEnums.FieldActionKind.FENCE
 	_check(not farming.enqueue_action(fence), "Cannot queue an unowned item")

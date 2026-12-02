@@ -17,6 +17,6 @@
 
 - Use tunable prototype unit prices in harvest points. Fertilizer and Fence cost 2 each. Fungicide, Bactericide, and Insecticide cost 4 each. Protectant Fungicide and Crop Enhancer cost 6 each. Revisit these values after issue #17 sets the harvest payout, with a target of roughly two routine purchases per typical harvest. Scenario balances are test fixtures.
 - Allow any positive whole-number purchase quantity the player can afford. Larger requests fail with the insufficient-funds message and leave the balance and bag unchanged.
-- Show all seven item buttons in the Tools Bag with their owned quantities. Reuse the existing Fertilizer and Fence buttons. An item button is disabled at zero, becomes selectable after a purchase, and is disabled again when the last unit is used.
+- Keep all seven item buttons in a compact, horizontally scrollable Tools Bag with their owned quantities. Reuse the existing Fertilizer and Fence buttons. An item button is disabled at zero, becomes selectable after a purchase, and is disabled again when the last unit is used.
 - Consume one unit when its treatment, fertilization, or placement successfully completes. Selecting or queuing an action, canceling it, or attempting an invalid action preserves the quantity.
 - Build and verify the shop against a test balance while issue #17 is pending. Live checkout uses the balance and debit supplied by issue #17 once connected.

@@ -108,6 +108,7 @@
 [ext_resource type="Texture2D" uid="uid://8owggcw5b1dt" path="res://assets/art/buttons/bag_button.png" id="103_bag_button"]
 [ext_resource type="Texture2D" uid="uid://cnf73kuji5pvp" path="res://assets/art/background/score_panel.png" id="104_score_panel"]
 [ext_resource type="PackedScene" uid="uid://bqo5ja1bs7dmw" path="res://src/presentation/ui/encyclopedia/encyclopedia.tscn" id="107_8ruwo"]
+[ext_resource type="Script" uid="uid://d4dcg15dd7agv" path="res://src/presentation/ui/shop_panel.gd" id="109_hu8b8"]
 
 [sub_resource type="Resource" id="Resource_34f8n"]
 script = ExtResource("7_p35bb")
@@ -1320,7 +1321,7 @@ texture = ExtResource("91_pause_panel")
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pause_button"]
 
-[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "undo_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia", "cleaning_station_standing_point")]
+[node name="FieldPrototype" type="Node" unique_id=1936008589 node_paths=PackedStringArray("farming_controller", "turn_controller", "world_view", "tile_inspector", "hud_panel", "turn_label", "selected_crop_label", "status_label", "sugarcane_button", "rice_button", "corn_button", "next_turn_button", "undo_button", "algorithm_selector", "remove_button", "transfer_button", "camera_zoom_button", "harvest_button", "water_button", "fertilize_button", "fence_button", "hoe_button", "pause_button", "pause_menu", "soil_tool_controller", "water_bucket_button", "game_state_manager", "_seed_drawer", "_bag_drawer", "_book_button", "encyclopedia", "cleaning_station_standing_point", "shop_panel")]
 script = ExtResource("1_44tld")
 farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
@@ -1355,6 +1356,7 @@ _bag_drawer = NodePath("HUD/BagDrawer")
 _book_button = NodePath("HUD/BookButton")
 encyclopedia = NodePath("EncyclopediaLayer/EncyclopediaBook")
 cleaning_station_standing_point = NodePath("World/CleaningStation/StandingPoint")
+shop_panel = NodePath("ShopLayer/ShopPanel")
 
 [node name="FarmingController" type="Node" parent="." unique_id=889834426 node_paths=PackedStringArray("game_state_manager")]
 script = ExtResource("2_jfjlv")
@@ -2038,7 +2040,7 @@ offset_left = -387.0
 offset_top = -101.0
 offset_right = -315.0
 offset_bottom = -33.0
-tooltip_text = "Shop coming soon"
+tooltip_text = "Shop"
 mouse_force_pass_scroll_events = false
 accessibility_name = "Shop"
 icon = ExtResource("87_8ruwo")
@@ -2432,3 +2434,121 @@ policy = ExtResource("38_7a55d")
 script = ExtResource("39_0n7ni")
 
 [node name="EncyclopediaLayer" parent="." unique_id=756450379 instance=ExtResource("107_8ruwo")]
+
+[node name="ShopLayer" type="CanvasLayer" parent="." unique_id=1677111829]
+layer = 8
+
+[node name="ShopPanel" type="ColorRect" parent="ShopLayer" unique_id=1550603309 node_paths=PackedStringArray("balance_label", "item_buttons", "item_name", "item_purpose", "feedback_label", "total_label", "quantity_field", "decrease_button", "increase_button", "purchase_button", "close_button")]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.06, 0.07, 0.05, 0.68)
+script = ExtResource("109_hu8b8")
+balance_label = NodePath("Center/Panel/Margin/Content/Balance")
+item_buttons = NodePath("Center/Panel/Margin/Content/Items/Catalog")
+item_name = NodePath("Center/Panel/Margin/Content/Items/Details/ItemName")
+item_purpose = NodePath("Center/Panel/Margin/Content/Items/Details/Purpose")
+feedback_label = NodePath("Center/Panel/Margin/Content/Feedback")
+total_label = NodePath("Center/Panel/Margin/Content/Footer/Total")
+quantity_field = NodePath("Center/Panel/Margin/Content/Footer/Quantity")
+decrease_button = NodePath("Center/Panel/Margin/Content/Footer/Decrease")
+increase_button = NodePath("Center/Panel/Margin/Content/Footer/Increase")
+purchase_button = NodePath("Center/Panel/Margin/Content/Footer/Purchase")
+close_button = NodePath("Center/Panel/Margin/Content/Header/Close")
+
+[node name="Center" type="CenterContainer" parent="ShopLayer/ShopPanel" unique_id=361510320]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="ShopLayer/ShopPanel/Center" unique_id=276199040]
+custom_minimum_size = Vector2(710, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="ShopLayer/ShopPanel/Center/Panel" unique_id=1215315713]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Content" type="VBoxContainer" parent="ShopLayer/ShopPanel/Center/Panel/Margin" unique_id=662089162]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content" unique_id=573008058]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Header" unique_id=1090301059]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 26
+text = "Farm Shop"
+
+[node name="Close" type="Button" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Header" unique_id=1644473764]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+text = "Close"
+
+[node name="Balance" type="Label" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content" unique_id=1734299129]
+layout_mode = 2
+
+[node name="Items" type="HBoxContainer" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content" unique_id=1564142416]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Catalog" type="VBoxContainer" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Items" unique_id=1613426903]
+custom_minimum_size = Vector2(278, 332)
+layout_mode = 2
+
+[node name="Details" type="VBoxContainer" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Items" unique_id=988426534]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ItemName" type="Label" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Items/Details" unique_id=1082833066]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Purpose" type="Label" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Items/Details" unique_id=766136682]
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Feedback" type="Label" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content" unique_id=2124020355]
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content" unique_id=2033561021]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Total" type="Label" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Footer" unique_id=1929749756]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="QuantityLabel" type="Label" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Footer" unique_id=1123863541]
+layout_mode = 2
+text = "Quantity"
+
+[node name="Decrease" type="Button" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Footer" unique_id=1558629169]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+text = "−"
+
+[node name="Quantity" type="LineEdit" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Footer" unique_id=1661179355]
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+text = "1"
+alignment = 1
+max_length = 19
+virtual_keyboard_type = 2
+
+[node name="Increase" type="Button" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Footer" unique_id=186663291]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+text = "+"
+
+[node name="Purchase" type="Button" parent="ShopLayer/ShopPanel/Center/Panel/Margin/Content/Footer" unique_id=1058982590]
+custom_minimum_size = Vector2(104, 44)
+layout_mode = 2
+text = "Purchase"

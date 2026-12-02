@@ -114,6 +114,7 @@ var _walking_to_station: bool = false
 var _station_stop: Vector2i
 var _station_panel: CleaningStationPanel
 @export var shop_catalog: ShopCatalog = ShopCatalog.new()
+@export var shop_panel: ShopPanel
 var _bag_buttons: Dictionary[ToolMode, Button] = {}
 var _bag_counts: Dictionary[ToolMode, Label] = {}
 var _controls_enabled: bool = false
@@ -128,6 +129,7 @@ func _ready() -> void:
 		_show_failure("\n".join(errors))
 		return
 	_setup_bag_items()
+	_setup_shop()
 	_set_controls_enabled(false)
 	var crop_buttons: Array[Button] = [sugarcane_button, rice_button, corn_button]
 	if _seed_drawer != null:
@@ -182,12 +184,49 @@ func _update_vignette() -> void:
 		_vignette.configure(vignette_strength, vignette_radius, vignette_softness, vignette_tint, vignette_center)
 
 
+func _setup_shop() -> void:
+	if _shop_button == null or shop_panel == null:
+		return
+	var errors: PackedStringArray = shop_panel.validate_configuration()
+	if not errors.is_empty():
+		_shop_button.tooltip_text = "Shop unavailable"
+		push_error("\n".join(errors))
+		return
+	if farming_controller.shop_controller == null:
+		farming_controller.shop_controller = ShopController.new(shop_catalog)
+	shop_panel.configure(shop_catalog, farming_controller.shop_controller)
+	world_view.register_ui_input_root(shop_panel)
+	_connect_once(_shop_button.pressed, _open_shop)
+	_connect_once(shop_panel.close_requested, _close_shop)
+
+
+func _open_shop() -> void:
+	if not _controls_enabled or get_tree().paused or shop_panel.visible:
+		return
+	_cancel_toolbar_drag()
+	if _seed_drawer != null:
+		_seed_drawer.close_immediately()
+	if _bag_drawer != null:
+		_bag_drawer.close_immediately()
+	world_view.set_interaction_enabled(false)
+	shop_panel.open()
+
+
+func _close_shop() -> void:
+	if shop_panel == null or not shop_panel.visible:
+		return
+	shop_panel.hide()
+	if _controls_enabled:
+		world_view.set_interaction_enabled(true)
+		_shop_button.grab_focus()
+
+
 func _setup_bag_items() -> void:
 	if _bag_drawer == null or fertilize_button == null or fence_button == null:
 		return
 	if farming_controller.shop_controller == null:
 		farming_controller.shop_controller = ShopController.new(shop_catalog)
-	var tray: Node = fertilize_button.get_parent()
+	var tray: HBoxContainer = fertilize_button.get_parent() as HBoxContainer
 	fungicide_button = _bag_treatment_button(tray, fungicide_button, &"fungicide")
 	bactericide_button = _bag_treatment_button(tray, bactericide_button, &"bactericide")
 	protectant_button = _bag_treatment_button(tray, protectant_button, &"protectant")
@@ -210,6 +249,7 @@ func _setup_bag_items() -> void:
 		count.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 		count.offset_right = -4
 		_bag_counts[mode] = count
+	_bag_drawer.add_horizontal_scroll(tray)
 	_connect_once(farming_controller.shop_controller.purchase_completed, _on_bag_purchase)
 
 
@@ -219,8 +259,9 @@ func _bag_treatment_button(tray: Node, existing: Button, item_id: StringName) ->
 	var button := Button.new()
 	button.name = "%sButton" % String(item_id).capitalize()
 	button.custom_minimum_size = Vector2(86, 72)
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.add_theme_font_size_override("font_size", 13)
 	button.mouse_force_pass_scroll_events = false
 	var item: ShopItemData = shop_catalog.get_item(item_id)
 	button.text = item.display_name if item != null else String(item_id).capitalize()
@@ -394,6 +435,8 @@ func _on_field_initialized() -> void:
 
 func _set_controls_enabled(enabled: bool) -> void:
 	_controls_enabled = enabled
+	if not enabled and shop_panel != null and shop_panel.visible:
+		_close_shop()
 	for button: Button in [_book_button, _shop_button]:
 		if button != null:
 			button.visible = enabled
@@ -755,6 +798,11 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not _running or not game_state_manager.is_playing():
+		return
+	if shop_panel != null and shop_panel.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			_close_shop()
+			get_viewport().set_input_as_handled()
 		return
 	# Undo is a native Button. Give it priority over the drawer and drag
 	# hit tests when its inspector-authored rectangle overlaps another tool.
