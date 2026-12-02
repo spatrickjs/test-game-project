@@ -21,6 +21,7 @@ Verified by static inspection of [spatrickjs/test-game-project](https://github.c
 | Turn orchestration | `src/logic/turns/turn_controller.gd`: `advance_turn`; field staging in `FarmingController.advance_simulated_turn`; clock advances after successful field commit. |
 | Session outcomes | `src/logic/turns/game_state_manager.gd`: MENU/PLAYING/GAME_OVER/VICTORY; defaults are five successful harvests and twenty turns. |
 | Simulation | `src/simulation/simulation_controller.gd`; `models/` contains SIR, SEIR, stochastic CA, growth, moisture, and transmission calculations; `grid/grid_neighborhood.gd` supplies geometry. |
+| Android benchmark | The `Android Benchmark` feature tag starts `src/presentation/benchmark/mobile_benchmark.tscn`. For Inspector setup and the host collector, see [Collect mobile benchmark results](specs/algorithm-mobile-benchmark/collection.md). |
 | Runtime data | `src/data/state/field_grid_state.gd`, `field_cell_state.gd`, `field_action.gd`; resource classes in `src/data/resources/`, catalogs in `src/data/databases/`. |
 | Disease introductions | `src/logic/environment/disease_activation_controller.gd`; `disease_activation_policy.gd` defaults: turn 3, chance 0.25, cooldown 3, limit 2, seed 2026. Saved policy allows all nine catalog IDs. |
 | World/UI wiring | `src/presentation/world/field_prototype_presenter.gd`; `field_world_view.gd`, `farmer_agent.gd`, and `src/presentation/ui/inspectors/tile_inspector_view.gd`. |
