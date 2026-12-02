@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BenchmarkFieldPreset" format=3 uid="uid://dnacgyll8xmwf"]
+
+[ext_resource type="Script" uid="uid://cpxj3rs2wetkb" path="res://src/data/benchmark/benchmark_field_preset.gd" id="1_s32ch"]
+
+[resource]
+script = ExtResource("1_s32ch")
+dimensions = Vector2i(18, 18)
+planted_plot_count = 324
+infection_coordinates = Array[Vector2i]([Vector2i(9, 9)])

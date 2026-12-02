@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="BenchmarkFieldPreset" format=3 uid="uid://bq7kb5lskuytr"]
+
+[ext_resource type="Script" uid="uid://cpxj3rs2wetkb" path="res://src/data/benchmark/benchmark_field_preset.gd" id="1_lpqof"]
+
+[resource]
+script = ExtResource("1_lpqof")
+infection_coordinates = Array[Vector2i]([Vector2i(3, 1), Vector2i(8, 1), Vector2i(2, 4), Vector2i(6, 4)])

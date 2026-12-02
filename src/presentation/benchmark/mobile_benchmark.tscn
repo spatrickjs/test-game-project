@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://5l57qxx76q4w"]
+
+[ext_resource type="Script" path="res://src/presentation/benchmark/mobile_benchmark.gd" id="1_tg8sw"]
+
+[node name="MobileBenchmark" type="Node" unique_id=713594470]
+script = ExtResource("1_tg8sw")
