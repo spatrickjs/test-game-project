@@ -44,6 +44,8 @@ tests = [
     "tests/logic/action_bar_test.gd",
     "tests/presentation/hoe_and_shovel_test.gd",
     "tests/logic/scoring_test.gd",
+    "tests/logic/shop_checkout_test.gd",
+    "tests/logic/shop_bag_test.gd",
     "tests/presentation/background_layers_test.gd",
     "tests/logic/fence_treatment_test.gd",
     "tests/logic/fence_treatment_property_test.gd",

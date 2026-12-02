@@ -61,7 +61,7 @@ func handle_pointer(event: InputEvent, keep_open: bool) -> bool:
 			_origin = point
 			_toggle.button_down.emit()
 			return true
-		if _open and not keep_open and not _contains(_tray.get_parent() as Control, point):
+		if _open and not keep_open and not _contains(_tray.get_parent() as Control, point) and not _contains(_tray, point):
 			_outside_pointer = index
 			_outside_origin = point
 		return false
