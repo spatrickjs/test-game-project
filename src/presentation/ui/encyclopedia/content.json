@@ -27,7 +27,7 @@
           {
             "type": "text",
             "heading": "Grow your crops",
-            "body": "Wait for the farmer to finish queued actions, then use End Turn to advance growth. Tap a tile in Inspect mode to see its growth and yield quality."
+            "body": "Once the farmer finishes queued work, select End Turn to advance crop growth and disease. Deselect your tool and tap a crop to check its growth and yield quality."
           }
         ]
       }
@@ -45,13 +45,18 @@
           },
           {
             "type": "text",
+            "heading": "Action points",
+            "body": "Each completed field action spends one point. End Turn refills the budget. By default, you start with five points and gain one extra point per turn up to twenty."
+          },
+          {
+            "type": "text",
             "heading": "Hoe and Water Bucket",
             "body": "Hoe turns Grass into Dry Soil. Water Bucket converts empty Dry Soil to Paddy Mud."
           },
           {
             "type": "text",
             "heading": "Water",
-            "body": "Target a plantable plot to add soil moisture."
+            "body": "Add moisture to Dry Soil or Paddy Mud, including planted plots."
           },
           {
             "type": "text",
@@ -68,7 +73,7 @@
           {
             "type": "text",
             "heading": "Tools Bag",
-            "body": "Open the Tools Bag for Fertilize, Move, and Fence."
+            "body": "Open the Tools Bag for Fertilize, Move, Fence, and treatments you bought from the Shop."
           },
           {
             "type": "text",
@@ -83,7 +88,12 @@
           {
             "type": "text",
             "heading": "Fence",
-            "body": "Target empty Grass to place a fence. Use Remove to clear it later."
+            "body": "Place a fence on an empty, unfenced tile. Fencing turns the tile into Grass and clears its soil. A fence between crops can block vector-borne spread. Use Remove to take it down."
+          },
+          {
+            "type": "text",
+            "heading": "Undo",
+            "body": "Cancel the most recently queued action. If the queue is empty, Undo can reverse the latest completed action this turn and refund its point."
           },
           {
             "type": "text",
@@ -102,7 +112,7 @@
           {
             "type": "text",
             "heading": "Harvest points",
-            "body": "Harvest a mature crop to earn its base points multiplied by its yield quality. The HUD rounds the displayed score."
+            "body": "Harvest a mature crop to earn its base points multiplied by its yield quality. The HUD displays whole points, rounded down."
           },
           {
             "type": "text",
@@ -114,7 +124,7 @@
           {
             "type": "text",
             "heading": "Score goal",
-            "body": "Reach the goal shown by the game before the turn limit. The default goal is 1,000 points in 24 turns."
+            "body": "Reach the score goal shown in the HUD to win. The default goal is 5,000 points, with no turn limit."
           },
           {
             "type": "text",
@@ -132,13 +142,23 @@
         "left": [
           {
             "type": "text",
-            "heading": "Inspect neighboring crops",
-            "body": "With each End Turn, the simulation reads the field at the start of that turn. Disease can spread to nearby compatible crops under the selected model."
+            "heading": "When disease spreads",
+            "body": "End Turn can introduce disease into a compatible crop. Existing infections can spread to nearby crops of the same type. The selected simulation model determines how infection progresses."
           },
           {
             "type": "text",
             "heading": "Check Active disease",
             "body": "Use the tile inspector to see the Active disease, Categorical state, and the Susceptible, Exposed, Infected, Immune, and Dead fractions."
+          },
+          {
+            "type": "text",
+            "heading": "Farmer and equipment",
+            "body": "The farmer can pick up disease while working with an infected crop and expose another crop of the same type. An exposure carried by the farmer takes effect on the next turn."
+          },
+          {
+            "type": "text",
+            "heading": "Cleaning Station",
+            "body": "When the station signals that the farmer is carrying disease, finish queued work and tap the station. Clean every item to clear carried disease and prevent new pickup for five turns."
           }
         ],
         "right": [
@@ -146,6 +166,16 @@
             "type": "text",
             "heading": "Manage the field",
             "body": "Use Remove on an affected crop to clear that source from the field. Use Harvest on mature crops to collect their remaining yield value."
+          },
+          {
+            "type": "text",
+            "heading": "Shop treatments",
+            "body": "Buy a treatment in the Shop, select it in the Tools Bag, then target a highlighted tile. A successful application uses one unit. Each treatment has a limited duration and a cooldown."
+          },
+          {
+            "type": "text",
+            "heading": "Crop Enhancer",
+            "body": "Apply Crop Enhancer to protect crops in an area from some vitality loss. Check each disease profile for treatments that target its spread."
           },
           {
             "type": "text",
@@ -173,8 +203,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Insecticide temporarily reduces vector pressure on the treated crop."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
@@ -227,8 +262,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Fungicide reduces infection risk on an affected plot and shortens the infectious period. Protectant Fungicide lowers susceptibility before infection."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
@@ -281,8 +321,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Bactericide reduces infection risk on an affected plot and shortens the infectious period."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
@@ -335,8 +380,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Insecticide temporarily reduces vector pressure on the treated crop."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
@@ -389,8 +439,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Bactericide reduces infection risk on an affected plot and shortens the infectious period."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
@@ -443,8 +498,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Fungicide reduces infection risk on an affected plot and shortens the infectious period. Protectant Fungicide lowers susceptibility before infection."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           }
         ],
         "right": [
@@ -492,8 +552,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Fungicide reduces infection risk on an affected plot and shortens the infectious period. Protectant Fungicide lowers susceptibility before infection."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
@@ -546,8 +611,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Fungicide reduces infection risk on an affected plot and shortens the infectious period. Protectant Fungicide lowers susceptibility before infection."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
@@ -600,8 +670,13 @@
           },
           {
             "type": "text",
-            "heading": "In-game management",
-            "body": "Use Remove to clear an affected crop. If it is mature, Harvest collects points based on its current yield quality."
+            "heading": "Matching treatments",
+            "body": "Fungicide reduces infection risk on an affected plot and shortens the infectious period. Protectant Fungicide lowers susceptibility before infection."
+          },
+          {
+            "type": "text",
+            "heading": "Remove or harvest",
+            "body": "Use Remove to clear an affected crop. Harvest a mature crop to score points based on its remaining yield quality."
           },
           {
             "type": "text",
