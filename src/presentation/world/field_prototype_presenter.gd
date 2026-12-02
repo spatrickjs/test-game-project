@@ -1453,7 +1453,11 @@ func _connect_game_signals() -> void:
 
 
 func _on_start_pressed() -> void:
+	if not _running or game_state_manager.current_state != GameStateManager.State.MENU:
+		return
+	var configuration_error: String = farming_controller.start_action_budget()
 	game_state_manager.start_game()
+	_show_action_configuration_error(configuration_error)
 
 
 func _on_game_state_changed(_old_state: GameStateManager.State, new_state: GameStateManager.State) -> void:
@@ -1524,10 +1528,18 @@ func _on_play_again_pressed() -> void:
 	if not farming_controller.initialize_field():
 		_show_failure(farming_controller.last_error)
 		return
+	var configuration_error: String = farming_controller.last_error
 	if farming_controller.shop_controller != null:
 		farming_controller.shop_controller.clear_bag()
 	treatment_controller.treatment_state = TreatmentState.new()
 	game_state_manager.start_game()
+	_show_action_configuration_error(configuration_error)
+
+
+func _show_action_configuration_error(message: String) -> void:
+	status_label.visible = not message.is_empty()
+	if status_label.visible:
+		status_label.text = message
 
 
 func _on_actions_remaining_changed(remaining: int, max: int) -> void:

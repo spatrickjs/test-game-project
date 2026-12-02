@@ -53,6 +53,7 @@ func run(tree: SceneTree) -> int:
 	instance.free()
 	# Exercise the missing-HUD path without changing the saved user scene.
 	var old_hud: Node = scene_root.get_node(^"HUD")
+	scene_root.set("action_bar_view", null)
 	scene_root.remove_child(old_hud)
 	scene_root.set("tile_inspector", null)
 	for property_name: StringName in [&"undo_button", &"_seed_drawer", &"_bag_drawer"]:

@@ -67,6 +67,8 @@ func _initialize() -> void:
 	_check(snapshot.validate().is_empty(), "Runtime state remains valid")
 	var invalid_map: TerrainTileVisualMap = TerrainTileVisualMap.new()
 	_check(not invalid_map.validate(null).is_empty(), "Missing TileSet validation")
+	_check(farming.get_actions_remaining() == 11, "Day 7 uses the grown action budget")
+	_check(farming.initialize_field(), "Start a new field before checking the Day 1 budget")
 	_check_action_budget(farming)
 	turns.free()
 	farming.free()
