@@ -18,3 +18,11 @@ repos:
     hooks:
       - id: gdlint
       - id: gdformat
+  - repo: local
+    hooks:
+      - id: GUT-unit-tests
+        name: GUT (Unit Tests)
+        entry: godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=tests/unit/ -gexit
+        language: system
+        pass_filenames: false
+        fail_fast: true
