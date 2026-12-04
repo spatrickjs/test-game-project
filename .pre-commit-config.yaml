@@ -1,0 +1,15 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+        args: [--assume-in-merge]
+      - id: check-yaml
+      - id: trailing-whitespace
+        files: '\.(gd|py|md)$'
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+        files: '\.(gd|py|md)$'
+      - id: check-added-large-files
+        args: [--maxkb=5120]
+      - id: check-case-conflict
