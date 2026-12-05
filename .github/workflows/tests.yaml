@@ -1,4 +1,4 @@
-name: Full Test Suite
+name: Godot Tests
 
 on:
   push:
