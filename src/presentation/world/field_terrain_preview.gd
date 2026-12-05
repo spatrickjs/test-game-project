@@ -18,10 +18,12 @@ var _last_signature: Array = []
 var _elapsed: float = 0.0
 var _watched_tileset: TileSet
 
+
 func _ready() -> void:
 	set_process(Engine.is_editor_hint())
 	if Engine.is_editor_hint():
 		refresh_preview.call_deferred()
+
 
 func _process(delta: float) -> void:
 	# Preview polling only; never runs crop, weather, or other simulation updates.
@@ -33,8 +35,15 @@ func _process(delta: float) -> void:
 	if signature != _last_signature:
 		refresh_preview()
 
+
 func _configuration_signature() -> Array:
-	var values: Array = [preview_enabled, background_preview_enabled, background_preview_padding, field_configuration, world_view]
+	var values: Array = [
+		preview_enabled,
+		background_preview_enabled,
+		background_preview_padding,
+		field_configuration,
+		world_view
+	]
 	if not is_instance_valid(field_configuration) or not is_instance_valid(world_view):
 		return values
 	var dimensions: Variant = field_configuration.get("field_size")
@@ -60,8 +69,16 @@ func _configuration_signature() -> Array:
 			if entry == null:
 				values.append(null)
 			else:
-				values.append([entry.terrain_type, entry.source_id, entry.atlas_coords, entry.alternative_tile])
+				values.append(
+					[
+						entry.terrain_type,
+						entry.source_id,
+						entry.atlas_coords,
+						entry.alternative_tile
+					]
+				)
 	return values
+
 
 func refresh_preview() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
@@ -98,7 +115,7 @@ func refresh_preview() -> void:
 			errors.append("Missing visual mapping for terrain %d." % band)
 	if not errors.is_empty():
 		last_error = "\n".join(errors)
-		return
+		return  # gdlint: ignore=max-returns
 	if _preview_layer == null:
 		_preview_layer = TileMapLayer.new()
 		_preview_layer.name = "GeneratedTerrainPreview"
@@ -118,11 +135,20 @@ func refresh_preview() -> void:
 		_watched_tileset.changed.connect(_on_tileset_changed)
 	for y: int in range(dimensions.y):
 		for x: int in range(dimensions.x):
-			var band_index: int = mini(floori(float(x) * float(bands.size()) / float(dimensions.x)), bands.size() - 1)
-			var visual: TerrainTileVisual = mapping.get_visual(bands[band_index] as SimulationEnums.TerrainType)
-			_preview_layer.set_cell(Vector2i(x, y), visual.source_id, visual.atlas_coords, visual.alternative_tile)
+			var band_index: int = mini(
+				floori(float(x) * float(bands.size()) / float(dimensions.x)), bands.size() - 1
+			)
+			var visual: TerrainTileVisual = mapping.get_visual(
+				bands[band_index] as SimulationEnums.TerrainType
+			)
+			_preview_layer.set_cell(
+				Vector2i(x, y), visual.source_id, visual.atlas_coords, visual.alternative_tile
+			)
 
-func _refresh_background_preview(dimensions: Vector2i, terrain: TileMapLayer, mapping: TerrainTileVisualMap) -> void:
+
+func _refresh_background_preview(
+	dimensions: Vector2i, terrain: TileMapLayer, mapping: TerrainTileVisualMap
+) -> void:
 	if not background_preview_enabled or not world_view.get("automatic_background_enabled"):
 		return
 	var grass: TerrainTileVisual = mapping.get_visual(SimulationEnums.TerrainType.GRASS)
@@ -134,7 +160,9 @@ func _refresh_background_preview(dimensions: Vector2i, terrain: TileMapLayer, ma
 		add_child(_background_preview_layer, false, Node.INTERNAL_MODE_BACK)
 		_background_preview_layer.owner = null
 	_background_preview_layer.tile_set = terrain.tile_set
-	_background_preview_layer.transform = global_transform.affine_inverse() * terrain.global_transform
+	_background_preview_layer.transform = (
+		global_transform.affine_inverse() * terrain.global_transform
+	)
 	_background_preview_layer.y_sort_enabled = true
 	_background_preview_layer.z_index = terrain.z_index - z_index
 	_background_preview_layer.collision_enabled = false
@@ -147,16 +175,23 @@ func _refresh_background_preview(dimensions: Vector2i, terrain: TileMapLayer, ma
 				continue
 			var coords: Vector2i = Vector2i(x, y)
 			if authored != null and authored.is_visible_in_tree():
-				var authored_coords: Vector2i = authored.local_to_map(authored.to_local(terrain.to_global(terrain.map_to_local(coords))))
+				var authored_coords: Vector2i = authored.local_to_map(
+					authored.to_local(terrain.to_global(terrain.map_to_local(coords)))
+				)
 				if authored.get_cell_source_id(authored_coords) >= 0:
 					continue
-			_background_preview_layer.set_cell(coords, grass.source_id, grass.atlas_coords, grass.alternative_tile)
+			_background_preview_layer.set_cell(
+				coords, grass.source_id, grass.atlas_coords, grass.alternative_tile
+			)
+
 
 func _on_tileset_changed() -> void:
 	refresh_preview.call_deferred()
 
+
 func get_preview_cell_count() -> int:
 	return _preview_layer.get_used_cells().size() if _preview_layer != null else 0
+
 
 func _exit_tree() -> void:
 	if _watched_tileset != null and _watched_tileset.changed.is_connected(_on_tileset_changed):

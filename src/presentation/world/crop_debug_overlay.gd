@@ -23,7 +23,9 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func show_snapshot(snapshot: FieldGridState, crops: CropDatabase, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
+func show_snapshot(
+	snapshot: FieldGridState, crops: CropDatabase, carried_source: Vector2i = Vector2i(-1, -1)
+) -> void:
 	_snapshot = snapshot
 	_crops = crops
 	_carried_source = carried_source
@@ -68,7 +70,9 @@ func _draw() -> void:
 	if font == null or font.get_height(font_size) <= 0.0:
 		font = ThemeDB.fallback_font
 	if font == null:
-		_report_once("CropDebugOverlay: no font is available; assign label_font. Markers still render.")
+		_report_once(
+			"CropDebugOverlay: no font is available; assign label_font. Markers still render."
+		)
 	for y: int in range(_snapshot.height):
 		for x: int in range(_snapshot.width):
 			var cell: FieldCellState = _snapshot.get_cell(Vector2i(x, y))
@@ -76,7 +80,9 @@ func _draw() -> void:
 				continue
 			var crop: CropData = _crops.get_crop(cell.crop_type)
 			if crop == null:
-				_report_once("CropDebugOverlay: crop_type %d is missing from the catalog." % cell.crop_type)
+				_report_once(
+					"CropDebugOverlay: crop_type %d is missing from the catalog." % cell.crop_type
+				)
 			var center: Vector2 = get_cell_draw_position(cell.coordinates)
 			var tint: Color = mature_color if cell.is_mature(crop) else growing_color
 			var radius: float = maxf(1.0, marker_radius)
@@ -86,20 +92,30 @@ func _draw() -> void:
 				var text_size: Vector2 = font.get_string_size(
 					abbreviation, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
 				)
-				var baseline: Vector2 = center + Vector2(
-					-text_size.x * 0.5,
-					(font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+				var baseline: Vector2 = (
+					center
+					+ Vector2(
+						-text_size.x * 0.5,
+						(font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+					)
 				)
 				draw_string(
-					font, baseline, abbreviation,
-					HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_color
+					font,
+					baseline,
+					abbreviation,
+					HORIZONTAL_ALIGNMENT_LEFT,
+					-1,
+					font_size,
+					text_color
 				)
 			var progress: float = 0.0
 			if crop != null:
 				progress = clampf(
 					float(cell.growth_elapsed_ticks) / float(maxi(1, crop.growth_ticks)), 0.0, 1.0
 				)
-			var bar: Rect2 = Rect2(center + Vector2(-radius, radius + 3.0), Vector2(radius * 2.0, 5.0))
+			var bar: Rect2 = Rect2(
+				center + Vector2(-radius, radius + 3.0), Vector2(radius * 2.0, 5.0)
+			)
 			draw_rect(bar, Color(0.1, 0.1, 0.1, 0.9))
 			bar.size.x *= progress
 			draw_rect(bar, tint)

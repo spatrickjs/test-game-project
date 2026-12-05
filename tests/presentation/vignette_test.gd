@@ -3,8 +3,10 @@ extends SceneTree
 var _failures: PackedStringArray = PackedStringArray()
 var _clicks: int = 0
 
+
 func _initialize() -> void:
 	_run.call_deferred()
+
 
 func _run() -> void:
 	var overlay: CanvasLayer = preload("res://src/presentation/world/vignette_overlay.gd").new()
@@ -39,14 +41,19 @@ func _run() -> void:
 	_check(effect != null and effect.shader != null, "Vignette has shader material")
 	if effect != null:
 		effect.set_shader_parameter("strength", 0.0)
-		_check(is_zero_approx(float(effect.get_shader_parameter("strength"))), "Strength can be disabled")
+		_check(
+			is_zero_approx(float(effect.get_shader_parameter("strength"))),
+			"Strength can be disabled"
+		)
 	viewport.free()
 	await process_frame
 	_finish()
 
+
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append(message)
+
 
 func _finish() -> void:
 	for failure: String in _failures:

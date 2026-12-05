@@ -20,7 +20,10 @@ func _ready() -> void:
 	visible = false
 	if continue_button != null and not continue_button.pressed.is_connected(_on_continue_pressed):
 		continue_button.pressed.connect(_on_continue_pressed)
-	if exit_to_menu_button != null and not exit_to_menu_button.pressed.is_connected(_on_exit_to_menu_pressed):
+	if (
+		exit_to_menu_button != null
+		and not exit_to_menu_button.pressed.is_connected(_on_exit_to_menu_pressed)
+	):
 		exit_to_menu_button.pressed.connect(_on_exit_to_menu_pressed)
 
 

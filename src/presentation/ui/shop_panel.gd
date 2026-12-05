@@ -36,15 +36,33 @@ var _crop_icons: Dictionary[SimulationEnums.CropType, TextureRect] = {}
 
 
 func validate_configuration() -> PackedStringArray:
-	for control: Control in [balance_label, item_buttons, item_name, item_purpose, details_scroll, crop_icons_row, feedback_label,
-			total_label, quantity_field, decrease_button, increase_button, purchase_button, close_button]:
+	for control: Control in [
+		balance_label,
+		item_buttons,
+		item_name,
+		item_purpose,
+		details_scroll,
+		crop_icons_row,
+		feedback_label,
+		total_label,
+		quantity_field,
+		decrease_button,
+		increase_button,
+		purchase_button,
+		close_button
+	]:
 		if control == null:
 			return PackedStringArray(["Assign all Shop Panel controls in the Inspector."])
 	return PackedStringArray()
 
 
-func configure(catalog: ShopCatalog, shop: ShopController, treatments: TreatmentController,
-		crops: CropDatabase, crop_art: Dictionary[SimulationEnums.CropType, Texture2D]) -> void:
+func configure(
+	catalog: ShopCatalog,
+	shop: ShopController,
+	treatments: TreatmentController,
+	crops: CropDatabase,
+	crop_art: Dictionary[SimulationEnums.CropType, Texture2D]
+) -> void:
 	_shop = shop
 	_treatments = treatments
 	for crop_type: SimulationEnums.CropType in crop_art:
@@ -100,7 +118,9 @@ func _select_item(item: ShopItemData) -> void:
 	var description: String = item.purpose
 	var disease_names: PackedStringArray = []
 	for disease: DiseaseData in _treatments.get_applicable_diseases(treatment_id):
-		disease_names.append(disease.display_name.trim_suffix(" (draft)").trim_suffix(" (playtest)"))
+		disease_names.append(
+			disease.display_name.trim_suffix(" (draft)").trim_suffix(" (playtest)")
+		)
 	if not disease_names.is_empty():
 		var caption := "Treats"
 		match item.action_kind:
@@ -150,13 +170,17 @@ func refresh_balance() -> void:
 	if _shop == null:
 		return
 	var available: int = _shop.balance()
-	balance_label.text = "Harvest Points: %d" % available if available >= 0 else "Harvest Points: unavailable"
+	balance_label.text = (
+		"Harvest Points: %d" % available if available >= 0 else "Harvest Points: unavailable"
+	)
 
 
 func _refresh() -> void:
 	refresh_balance()
 	var quantity: int = _quantity()
-	_displayed_total = _shop.purchase_total(_selection.item_id, quantity) if _selection != null else -1
+	_displayed_total = (
+		_shop.purchase_total(_selection.item_id, quantity) if _selection != null else -1
+	)
 	total_label.text = "Total: %d HP" % _displayed_total if _displayed_total >= 0 else "Total: —"
 	decrease_button.disabled = _selection == null or quantity <= 1
 	increase_button.disabled = _selection == null or quantity == ShopController.MAX_AMOUNT
@@ -168,7 +192,9 @@ func _purchase() -> void:
 		return
 	var quantity: int = _quantity()
 	if _shop.purchase(_selection.item_id, quantity, _displayed_total):
-		feedback_label.text = "Added %d × %s to the Tools Bag." % [quantity, _selection.display_name]
+		feedback_label.text = (
+			"Added %d × %s to the Tools Bag." % [quantity, _selection.display_name]
+		)
 	else:
 		feedback_label.text = _shop.last_error
 	_refresh()

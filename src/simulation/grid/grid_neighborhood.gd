@@ -39,10 +39,7 @@ static func get_neighbor_coordinates(
 	return neighbors
 
 
-static func get_distance_in_tiles(
-	from_coordinates: Vector2i,
-	to_coordinates: Vector2i
-) -> float:
+static func get_distance_in_tiles(from_coordinates: Vector2i, to_coordinates: Vector2i) -> float:
 	var dx: float = float(to_coordinates.x) - float(from_coordinates.x)
 	var dy: float = float(to_coordinates.y) - float(from_coordinates.y)
 	return sqrt(dx * dx + dy * dy)

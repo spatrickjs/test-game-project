@@ -6,7 +6,10 @@ const SCENE_PATH: String = "res://field_prototype.tscn"
 
 
 func _initialize() -> void:
-	var scene: PackedScene = ResourceLoader.load(SCENE_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var scene: PackedScene = (
+		ResourceLoader.load(SCENE_PATH, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE)
+		as PackedScene
+	)
 	if scene == null:
 		quit(1)
 		return
@@ -16,8 +19,14 @@ func _initialize() -> void:
 	# Godot rejects impossible serialized tiles at load. Remove any additional
 	# valid-but-unused entries from these explicitly single-tile terrain sources.
 	for entry: TerrainTileVisual in view.visual_map.entries:
-		var atlas: TileSetAtlasSource = layer.tile_set.get_source(entry.source_id) as TileSetAtlasSource
-		if atlas == null or entry.atlas_coords != Vector2i.ZERO or not atlas.has_tile(Vector2i.ZERO):
+		var atlas: TileSetAtlasSource = (
+			layer.tile_set.get_source(entry.source_id) as TileSetAtlasSource
+		)
+		if (
+			atlas == null
+			or entry.atlas_coords != Vector2i.ZERO
+			or not atlas.has_tile(Vector2i.ZERO)
+		):
 			push_error("Unexpected atlas configuration; scene not saved.")
 			instance.free()
 			quit(1)
@@ -29,7 +38,9 @@ func _initialize() -> void:
 		clean.texture = atlas.texture
 		clean.texture_region_size = atlas.texture_region_size
 		clean.create_tile(Vector2i.ZERO)
-		clean.get_tile_data(Vector2i.ZERO, 0).texture_origin = atlas.get_tile_data(Vector2i.ZERO, 0).texture_origin
+		clean.get_tile_data(Vector2i.ZERO, 0).texture_origin = (
+			atlas.get_tile_data(Vector2i.ZERO, 0).texture_origin
+		)
 		layer.tile_set.remove_source(entry.source_id)
 		layer.tile_set.add_source(clean, entry.source_id)
 	if not view.visual_map.validate(layer.tile_set).is_empty():

@@ -2,6 +2,11 @@ extends SceneTree
 ## Unit tests for FieldGridQueries.fence_connections and fence_shape.
 ## Covers R1, R2, R5, R6: all 15 outline rows, OOB neighbor, diagonal, non-fence.
 
+const N: int = FieldGridQueries.FENCE_BIT_N
+const E: int = FieldGridQueries.FENCE_BIT_E
+const S: int = FieldGridQueries.FENCE_BIT_S
+const W: int = FieldGridQueries.FENCE_BIT_W
+
 var _failures: PackedStringArray = PackedStringArray()
 
 
@@ -35,6 +40,7 @@ func _run() -> void:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 func _make_grid(w: int, h: int) -> FieldGridState:
 	var g: FieldGridState = FieldGridState.new()
 	g.initialize(w, h, AbioticState.new())
@@ -57,15 +63,10 @@ func _check(condition: bool, label: String) -> void:
 		_failures.append(label)
 
 
-const N: int = FieldGridQueries.FENCE_BIT_N
-const E: int = FieldGridQueries.FENCE_BIT_E
-const S: int = FieldGridQueries.FENCE_BIT_S
-const W: int = FieldGridQueries.FENCE_BIT_W
-
-
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
+
 
 ## Scenario: no fenced neighbors → mask 0, shape POST.
 func _test_no_neighbors() -> void:
@@ -90,7 +91,10 @@ func _test_single_cardinals() -> void:
 		_fence(g, Vector2i(5, 5))
 		_fence(g, neighbor)
 		var mask: int = FieldGridQueries.fence_connections(g, Vector2i(5, 5))
-		_check(mask == expected_mask, "single %s: expected mask %d got %d" % [label, expected_mask, mask])
+		_check(
+			mask == expected_mask,
+			"single %s: expected mask %d got %d" % [label, expected_mask, mask]
+		)
 
 
 ## Scenario: N,S → straight (mask 5).
@@ -116,10 +120,10 @@ func _test_straight_ew() -> void:
 ## Scenarios: two adjacent neighbors → corners.
 func _test_corners() -> void:
 	for entry: Array in [
-		[[Vector2i(5,4), Vector2i(6,5)], N|E, "N+E corner"],
-		[[Vector2i(6,5), Vector2i(5,6)], E|S, "E+S corner"],
-		[[Vector2i(5,6), Vector2i(4,5)], S|W, "S+W corner"],
-		[[Vector2i(4,5), Vector2i(5,4)], W|N, "W+N corner"],
+		[[Vector2i(5, 4), Vector2i(6, 5)], N | E, "N+E corner"],
+		[[Vector2i(6, 5), Vector2i(5, 6)], E | S, "E+S corner"],
+		[[Vector2i(5, 6), Vector2i(4, 5)], S | W, "S+W corner"],
+		[[Vector2i(4, 5), Vector2i(5, 4)], W | N, "W+N corner"],
 	]:
 		var neighbors: Array = entry[0] as Array
 		var expected_mask: int = entry[1] as int
@@ -135,10 +139,10 @@ func _test_corners() -> void:
 ## Scenarios: three cardinal neighbors → T shapes.
 func _test_t_shapes() -> void:
 	for entry: Array in [
-		[[Vector2i(5,4), Vector2i(6,5), Vector2i(5,6)], N|E|S, "N+E+S T"],
-		[[Vector2i(6,5), Vector2i(5,6), Vector2i(4,5)], E|S|W, "E+S+W T"],
-		[[Vector2i(5,6), Vector2i(4,5), Vector2i(5,4)], S|W|N, "S+W+N T"],
-		[[Vector2i(4,5), Vector2i(5,4), Vector2i(6,5)], W|N|E, "W+N+E T"],
+		[[Vector2i(5, 4), Vector2i(6, 5), Vector2i(5, 6)], N | E | S, "N+E+S T"],
+		[[Vector2i(6, 5), Vector2i(5, 6), Vector2i(4, 5)], E | S | W, "E+S+W T"],
+		[[Vector2i(5, 6), Vector2i(4, 5), Vector2i(5, 4)], S | W | N, "S+W+N T"],
+		[[Vector2i(4, 5), Vector2i(5, 4), Vector2i(6, 5)], W | N | E, "W+N+E T"],
 	]:
 		var neighbors: Array = entry[0] as Array
 		var expected_mask: int = entry[1] as int
@@ -160,7 +164,7 @@ func _test_cross() -> void:
 	_fence(g, Vector2i(5, 6))
 	_fence(g, Vector2i(4, 5))
 	var mask: int = FieldGridQueries.fence_connections(g, Vector2i(5, 5))
-	_check(mask == N|E|S|W, "cross: expected 15 got %d" % mask)
+	_check(mask == N | E | S | W, "cross: expected 15 got %d" % mask)
 
 
 ## Scenario: neighbor outside grid → no bit (R5).
@@ -207,7 +211,7 @@ func _test_no_fence_cell() -> void:
 
 ## fence_shape returns expected shapes for all relevant masks (R2).
 func _test_fence_shape() -> void:
-	var FenceShape: Dictionary = {
+	var shapes_by_name: Dictionary = {
 		"POST": FieldGridQueries.FenceShape.POST,
 		"END": FieldGridQueries.FenceShape.END,
 		"STRAIGHT": FieldGridQueries.FenceShape.STRAIGHT,
@@ -217,24 +221,27 @@ func _test_fence_shape() -> void:
 	}
 	# (mask, expected_shape_name)
 	for entry: Array in [
-		[0,       "POST"],
-		[N,       "END"],
-		[E,       "END"],
-		[S,       "END"],
-		[W,       "END"],
-		[N|S,     "STRAIGHT"],
-		[E|W,     "STRAIGHT"],
-		[N|E,     "CORNER"],
-		[E|S,     "CORNER"],
-		[S|W,     "CORNER"],
-		[W|N,     "CORNER"],
-		[N|E|S,   "T"],
-		[E|S|W,   "T"],
-		[S|W|N,   "T"],
-		[W|N|E,   "T"],
-		[N|E|S|W, "CROSS"],
+		[0, "POST"],
+		[N, "END"],
+		[E, "END"],
+		[S, "END"],
+		[W, "END"],
+		[N | S, "STRAIGHT"],
+		[E | W, "STRAIGHT"],
+		[N | E, "CORNER"],
+		[E | S, "CORNER"],
+		[S | W, "CORNER"],
+		[W | N, "CORNER"],
+		[N | E | S, "T"],
+		[E | S | W, "T"],
+		[S | W | N, "T"],
+		[W | N | E, "T"],
+		[N | E | S | W, "CROSS"],
 	]:
 		var mask: int = entry[0] as int
 		var shape_name: String = entry[1] as String
 		var shape: FieldGridQueries.FenceShape = FieldGridQueries.fence_shape(mask)
-		_check(shape == FenceShape[shape_name], "fence_shape(%d) expected %s got %d" % [mask, shape_name, shape])
+		_check(
+			shape == shapes_by_name[shape_name],
+			"fence_shape(%d) expected %s got %d" % [mask, shape_name, shape]
+		)

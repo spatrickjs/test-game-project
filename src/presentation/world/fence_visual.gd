@@ -12,7 +12,8 @@ extends Resource
 @export var atlas_coords: Vector2i = Vector2i.ZERO
 @export var alternative_tile: int = 0
 
-## 16-entry mask→tile mapping. Key: int mask 0–15. Value: Array [source_id, atlas_coords, alternative].
+## 16-entry mask→tile mapping. Key: int mask 0–15. Value: Array [source_id, atlas_coords,
+## alternative].
 ## Populated by setup_fence_tool.gd; empty means autotiling is not yet configured.
 @export var tile_mapping: Dictionary = {}
 
@@ -48,7 +49,9 @@ func validate(tile_set: TileSet) -> PackedStringArray:
 			continue
 		var entry: Array = tile_mapping[raw_key] as Array
 		if entry == null or entry.size() < 3:
-			errors.append("FenceVisual: mapping[%d] must be [source_id, atlas_coords, alternative]." % key)
+			errors.append(
+				"FenceVisual: mapping[%d] must be [source_id, atlas_coords, alternative]." % key
+			)
 			continue
 		var sid: int = int(entry[0])
 		var coords: Vector2i = entry[1] as Vector2i
@@ -61,12 +64,24 @@ func validate(tile_set: TileSet) -> PackedStringArray:
 			errors.append("FenceVisual: mapping[%d]: source %d is not an atlas." % [key, sid])
 			continue
 		if not source.has_tile(coords):
-			errors.append("FenceVisual: mapping[%d]: atlas tile %s is missing." % [key, str(coords)])
+			errors.append(
+				"FenceVisual: mapping[%d]: atlas tile %s is missing." % [key, str(coords)]
+			)
 			continue
 		if source.get_alternative_tiles_count(coords) <= alt:
-			errors.append("FenceVisual: mapping[%d]: alternative %d missing for tile %s." % [key, alt, str(coords)])
+			errors.append(
+				(
+					"FenceVisual: mapping[%d]: alternative %d missing for tile %s."
+					% [key, alt, str(coords)]
+				)
+			)
 	if tile_mapping.size() < 16:
-		errors.append("FenceVisual: tile_mapping has %d entries; 16 required (masks 0–15)." % tile_mapping.size())
+		errors.append(
+			(
+				"FenceVisual: tile_mapping has %d entries; 16 required (masks 0–15)."
+				% tile_mapping.size()
+			)
+		)
 	return errors
 
 
@@ -106,7 +121,12 @@ func _validate_single(tile_set: TileSet) -> PackedStringArray:
 		errors.append("FenceVisual: atlas tile %s is missing." % str(atlas_coords))
 		return errors
 	if source.get_alternative_tiles_count(atlas_coords) <= alternative_tile:
-		errors.append("FenceVisual: alternative %d is missing for tile %s." % [alternative_tile, str(atlas_coords)])
+		errors.append(
+			(
+				"FenceVisual: alternative %d is missing for tile %s."
+				% [alternative_tile, str(atlas_coords)]
+			)
+		)
 	return errors
 
 

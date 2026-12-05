@@ -1,0 +1,76 @@
+name: Build APK on staging
+
+on:
+  push:
+    branches:
+      - staging
+
+permissions:
+  contents: read
+
+jobs:
+  pre-commit:
+    uses: ./.github/workflows/pre-commit.yaml
+
+  godot-tests:
+    uses: ./.github/workflows/tests.yaml
+
+  export-android:
+    needs: [pre-commit, godot-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Godot and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: '4.7.2'
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot for Android export
+        env:
+          STAGING_DEBUG_KEYSTORE_BASE64: ${{ secrets.STAGING_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          keystore_path="$RUNNER_TEMP/staging-debug.keystore"
+          if [[ -n "$STAGING_DEBUG_KEYSTORE_BASE64" ]]; then
+            printf '%s' "$STAGING_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          else
+            keytool -genkeypair -keyalg RSA -keysize 2048 -validity 10000 \
+              -keystore "$keystore_path" -storepass android -keypass android \
+              -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+          mkdir -p "$settings_dir"
+          cat > "$settings_dir/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/debug_keystore = "$keystore_path"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Export and verify staging APK
+        run: |
+          apk_path="$RUNNER_TEMP/staging-${{ github.sha }}.apk"
+          godot --headless --import
+          godot --headless --export-debug "Android" "$apk_path"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$apk_path"
+
+      - name: Upload staging APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-apk-${{ github.sha }}
+          path: ${{ runner.temp }}/staging.apk
+          if-no-files-found: error

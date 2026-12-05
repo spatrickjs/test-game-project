@@ -53,7 +53,6 @@ func set_macro_nutrient(nutrient: SimulationEnums.MacroNutrient, value: float) -
 			push_error("Unknown macro nutrient identifier: %d" % nutrient)
 
 
-
 ## Invalid enum identifiers report an error and return NAN.
 func get_micro_nutrient(nutrient: SimulationEnums.MicroNutrient) -> float:
 	match nutrient:
@@ -74,7 +73,7 @@ func get_micro_nutrient(nutrient: SimulationEnums.MicroNutrient) -> float:
 		SimulationEnums.MicroNutrient.ZINC:
 			return zinc
 	push_error("Unknown micro nutrient identifier: %d" % nutrient)
-	return NAN
+	return NAN  # gdlint: ignore=max-returns
 
 
 ## Assigns the supplied value unchanged. Call validate() before using the state.
@@ -126,7 +125,7 @@ func get_nutrient(nutrient: SimulationEnums.NutrientType) -> float:
 		SimulationEnums.NutrientType.ZINC:
 			return get_micro_nutrient(SimulationEnums.MicroNutrient.ZINC)
 	push_error("Unknown nutrient identifier: %d" % nutrient)
-	return NAN
+	return NAN  # gdlint: ignore=max-returns
 
 
 ## Assigns unchanged through the existing typed nutrient accessors.
@@ -197,15 +196,11 @@ func copy() -> SoilState:
 
 
 func _validate_range(
-	property_name: String,
-	value: float,
-	minimum: float,
-	maximum: float,
-	errors: PackedStringArray
+	property_name: String, value: float, minimum: float, maximum: float, errors: PackedStringArray
 ) -> void:
 	if is_nan(value) or is_inf(value):
 		errors.append("%s must be finite." % property_name)
 	elif value < minimum or value > maximum:
-		errors.append("%s must be in [%s, %s]; received %s." % [
-			property_name, minimum, maximum, value
-		])
+		errors.append(
+			"%s must be in [%s, %s]; received %s." % [property_name, minimum, maximum, value]
+		)

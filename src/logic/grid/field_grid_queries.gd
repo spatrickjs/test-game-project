@@ -3,6 +3,9 @@ extends RefCounted
 ## Read-only gameplay queries. Terrain permissions come only from configuration.
 ## Geometric queries live independently in Simulation's GridNeighborhood.
 
+## Fence shape identifiers. Used only by rendering; never persisted.
+enum FenceShape { POST = 0, END = 1, STRAIGHT = 2, CORNER = 3, T = 4, CROSS = 5 }
+
 ## Connection mask bit constants. N=(0,-1), E=(1,0), S=(0,1), W=(-1,0).
 const FENCE_BIT_N: int = 1
 const FENCE_BIT_E: int = 2
@@ -12,10 +15,11 @@ const FENCE_BIT_W: int = 8
 ## Cardinal offsets in (direction, bit) order.
 const _FENCE_CARDINALS: Array = [
 	[Vector2i(0, -1), 1],  # N
-	[Vector2i(1,  0), 2],  # E
-	[Vector2i(0,  1), 4],  # S
+	[Vector2i(1, 0), 2],  # E
+	[Vector2i(0, 1), 4],  # S
 	[Vector2i(-1, 0), 8],  # W
 ]
+
 
 ## Returns a 4-bit connection mask for the fenced cell at coords.
 ## Bit N=1, E=2, S=4, W=8. OOB or non-fence neighbors contribute 0.
@@ -36,9 +40,6 @@ static func fence_connections(grid: FieldGridState, coords: Vector2i) -> int:
 	return mask
 
 
-## Fence shape identifiers. Used only by rendering; never persisted.
-enum FenceShape { POST = 0, END = 1, STRAIGHT = 2, CORNER = 3, T = 4, CROSS = 5 }
-
 ## Classifies a connection mask into a FenceShape.
 static func fence_shape(mask: int) -> FenceShape:
 	var count: int = 0
@@ -47,10 +48,14 @@ static func fence_shape(mask: int) -> FenceShape:
 		if m & bit:
 			count += 1
 	match count:
-		0: return FenceShape.POST
-		1: return FenceShape.END
-		3: return FenceShape.T
-		4: return FenceShape.CROSS
+		0:
+			return FenceShape.POST
+		1:
+			return FenceShape.END
+		3:
+			return FenceShape.T
+		4:
+			return FenceShape.CROSS
 		2:
 			# Two opposite bits → straight; two adjacent → corner.
 			var opposites: Array = [[1, 4], [2, 8]]  # [N,S], [E,W]
@@ -90,9 +95,7 @@ static func can_plant(
 ## This expresses the initial grass/dry-soil/paddy behavior without terrain-ID
 ## branches and keeps future terrain permissions data-driven.
 static func validate_terrain_assignments(
-	grid: FieldGridState,
-	crops: CropDatabase,
-	terrains: TerrainDatabase
+	grid: FieldGridState, crops: CropDatabase, terrains: TerrainDatabase
 ) -> PackedStringArray:
 	var errors: PackedStringArray = PackedStringArray()
 	if grid == null:

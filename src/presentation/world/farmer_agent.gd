@@ -3,6 +3,19 @@ extends Node2D
 ## Visual locomotion only. Arrival is an intent; Logic owns the task and mutation.
 
 signal arrived(action_id: int, coordinates: Vector2i)
+const KIND = SimulationEnums.FieldActionKind
+const FUNGICIDE = SimulationEnums.FieldActionKind.APPLY_FUNGICIDE
+const BACTERICIDE = SimulationEnums.FieldActionKind.APPLY_BACTERICIDE
+const PROTECTANT = SimulationEnums.FieldActionKind.APPLY_PROTECTANT
+const ENHANCER = SimulationEnums.FieldActionKind.APPLY_ENHANCER
+const INSECTICIDE = SimulationEnums.FieldActionKind.APPLY_INSECTICIDE
+
+# Both sheets face down, down-left, left, up-left, then up.
+const ROWS := ["down", "down_left", "left", "up_left", "up"]
+const WORK_ANIMATION_REPEATS: int = 2
+const PROGRESS_WIDTH: float = 64.0
+const PROGRESS_OFFSET := Vector2(-32.0, -72.0)
+
 @export_range(1.0, 2000.0) var walk_speed: float = 360.0
 var _action_id: int = -1
 var _stop: Vector2i = Vector2i(-1, -1)
@@ -16,22 +29,32 @@ var _progress_track: ColorRect
 var _progress_fill: ColorRect
 var _disease_particles: CPUParticles2D
 
-# Both sheets face down, down-left, left, up-left, then up.
-const ROWS := ["down", "down_left", "left", "up_left", "up"]
-const WORK_ANIMATION_REPEATS: int = 2
-const PROGRESS_WIDTH: float = 64.0
-const PROGRESS_OFFSET := Vector2(-32.0, -72.0)
 var _sprite: AnimatedSprite2D
 var _facing_row: int = 0
+
 
 func _ready() -> void:
 	_sprite = AnimatedSprite2D.new()
 	var frames := SpriteFrames.new()
 	_add_sheet(frames, preload("res://assets/art/character/Character0_Idle.png"), "idle", 8, 6.0)
 	_add_sheet(frames, preload("res://assets/art/character/Character0_Run.png"), "run", 4, 10.0)
-	_add_sheet(frames, preload("res://assets/art/character/Character0_Dig_Showel.png"), "dig", 6, 10.0)
-	_add_sheet(frames, preload("res://assets/art/character/Character0_InteractHoldingTool.png"), "interact", 3, 6.0)
-	_add_sheet(frames, preload("res://assets/art/character/Character0_InteractHoldingTool_WaterCan.png"), "water", 3, 6.0)
+	_add_sheet(
+		frames, preload("res://assets/art/character/Character0_Dig_Showel.png"), "dig", 6, 10.0
+	)
+	_add_sheet(
+		frames,
+		preload("res://assets/art/character/Character0_InteractHoldingTool.png"),
+		"interact",
+		3,
+		6.0
+	)
+	_add_sheet(
+		frames,
+		preload("res://assets/art/character/Character0_InteractHoldingTool_WaterCan.png"),
+		"water",
+		3,
+		6.0
+	)
 	_sprite.sprite_frames = frames
 	_sprite.position.y = -48.0
 	add_child(_sprite)
@@ -49,6 +72,7 @@ func _ready() -> void:
 	_progress_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_progress_track.add_child(_progress_fill)
 	_play_motion()
+
 
 func set_carrying_disease(carrying: bool) -> void:
 	if _disease_particles == null:
@@ -77,7 +101,9 @@ func set_carrying_disease(carrying: bool) -> void:
 	_disease_particles.visible = carrying
 
 
-func _add_sheet(frames: SpriteFrames, sheet: Texture2D, motion: String, columns: int, fps: float) -> void:
+func _add_sheet(
+	frames: SpriteFrames, sheet: Texture2D, motion: String, columns: int, fps: float
+) -> void:
 	var size: Vector2 = sheet.get_size() / Vector2(columns, ROWS.size())
 	for row: int in range(ROWS.size()):
 		var clip := StringName(motion + "_" + str(ROWS[row]))
@@ -91,6 +117,7 @@ func _add_sheet(frames: SpriteFrames, sheet: Texture2D, motion: String, columns:
 			frame.filter_clip = true
 			frames.add_frame(clip, frame)
 
+
 func _play_motion() -> void:
 	if _sprite == null or _work_remaining > 0.0:
 		return
@@ -103,12 +130,20 @@ func _play_motion() -> void:
 			motion = "run"
 	_sprite.play(StringName(motion + "_" + str(ROWS[_facing_row])))
 
+
 func _face(direction: Vector2) -> void:
 	if not direction.is_zero_approx():
 		_facing_row = roundi(absf(Vector2.DOWN.angle_to(direction)) / (PI / 4.0))
 		_sprite.flip_h = direction.x > 0.0 and _facing_row in [1, 2, 3]
 
-func walk_to(action_id: int, coordinates: Vector2i, destination: Vector2, action_kind: int = -1, target_center: Vector2 = Vector2.ZERO) -> void:
+
+func walk_to(
+	action_id: int,
+	coordinates: Vector2i,
+	destination: Vector2,
+	action_kind: int = -1,
+	target_center: Vector2 = Vector2.ZERO
+) -> void:
 	if (_walking or _work_remaining > 0.0) and action_id == _action_id and coordinates == _stop:
 		return
 	_action_id = action_id
@@ -116,18 +151,19 @@ func walk_to(action_id: int, coordinates: Vector2i, destination: Vector2, action
 	_destination = destination
 	_tool_target = target_center
 	match action_kind:
-		SimulationEnums.FieldActionKind.DIG_GRASS, SimulationEnums.FieldActionKind.REMOVE_CROP, SimulationEnums.FieldActionKind.REMOVE_FENCE:
+		KIND.DIG_GRASS, KIND.REMOVE_CROP, KIND.REMOVE_FENCE:
 			_tool_motion = "dig"
-		SimulationEnums.FieldActionKind.PLANT, SimulationEnums.FieldActionKind.HARVEST, SimulationEnums.FieldActionKind.MOVE_CROP, SimulationEnums.FieldActionKind.FERTILIZE, SimulationEnums.FieldActionKind.FENCE:
+		KIND.PLANT, KIND.HARVEST, KIND.MOVE_CROP, KIND.FERTILIZE, KIND.FENCE:
 			_tool_motion = "interact"
 		SimulationEnums.FieldActionKind.WATER_SOIL, SimulationEnums.FieldActionKind.MAKE_PADDY:
 			_tool_motion = "water"
-		SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, SimulationEnums.FieldActionKind.APPLY_PROTECTANT, SimulationEnums.FieldActionKind.APPLY_ENHANCER, SimulationEnums.FieldActionKind.APPLY_INSECTICIDE:
+		FUNGICIDE, BACTERICIDE, PROTECTANT, ENHANCER, INSECTICIDE:
 			_tool_motion = "interact"
 		_:
 			_tool_motion = ""
 	_walking = true
 	_play_motion()
+
 
 func stop() -> void:
 	_walking = false
@@ -136,6 +172,7 @@ func stop() -> void:
 	if _progress_track != null:
 		_progress_track.hide()
 	_play_motion()
+
 
 func _process(delta: float) -> void:
 	if _work_remaining > 0.0:
@@ -159,12 +196,16 @@ func _process(delta: float) -> void:
 			_face(_tool_target - global_position)
 			var clip := StringName(_tool_motion + "_" + str(ROWS[_facing_row]))
 			_sprite.play(clip)
-			var clip_duration: float = _sprite.sprite_frames.get_frame_count(clip) / _sprite.sprite_frames.get_animation_speed(clip)
+			var clip_duration: float = (
+				_sprite.sprite_frames.get_frame_count(clip)
+				/ _sprite.sprite_frames.get_animation_speed(clip)
+			)
 			_work_duration = clip_duration * WORK_ANIMATION_REPEATS
 			_work_remaining = _work_duration
 			_progress_track.global_position = _tool_target + PROGRESS_OFFSET
 			_progress_fill.size.x = 0.0
 			_progress_track.show()
+
 
 func _emit_arrival() -> void:
 	# A listener can start the next leg before the other listeners receive this arrival.

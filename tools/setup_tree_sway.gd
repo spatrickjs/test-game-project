@@ -1,8 +1,11 @@
 @tool
 extends EditorScript
+
+
 ## Attach the comparison script only; retain authored atlas animations and cells.
 func _run() -> void:
 	await run_setup()
+
 
 func run_setup() -> int:
 	var tree: SceneTree = EditorInterface.get_base_control().get_tree()

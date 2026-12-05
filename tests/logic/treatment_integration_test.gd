@@ -3,6 +3,10 @@ extends SceneTree
 ## Tests: mixed-disease full-turn scenarios, queue-to-commit-to-advance-to-save flow,
 ## protectant-then-outbreak, and bot simulations (none, spam, targeted).
 
+const CROP_DATABASE_PATH := "res://src/data/databases/crop_database.tres"
+const DISEASE_DATABASE_PATH := "res://src/data/databases/default_disease_database.tres"
+const TREATMENT_CONFIG_PATH := "res://src/data/treatments/treatment_config.tres"
+
 var failures: int = 0
 
 
@@ -41,15 +45,15 @@ func _infect(grid: FieldGridState, coords: Vector2i, disease_id: int) -> void:
 
 func _make_tc() -> TreatmentController:
 	var tc: TreatmentController = TreatmentController.new()
-	tc.treatment_config = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	tc.disease_database = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	tc.treatment_config = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
+	tc.disease_database = (load(DISEASE_DATABASE_PATH) as DiseaseDatabase)
 	tc.treatment_state = TreatmentState.new()
 	return tc
 
 
 func _make_sim(tc: TreatmentController) -> SimulationController:
 	var sim: SimulationController = SimulationController.new()
-	sim.crop_database = load("res://src/data/databases/crop_database.tres") as CropDatabase
+	sim.crop_database = load(CROP_DATABASE_PATH) as CropDatabase
 	sim.treatment_state = tc.treatment_state
 	sim.treatment_config = tc.treatment_config
 	return sim
@@ -59,7 +63,7 @@ func _make_sim(tc: TreatmentController) -> SimulationController:
 func _int_mixed_disease_full_turn() -> void:
 	var grid: FieldGridState = _make_grid()
 	var tc: TreatmentController = _make_tc()
-	var db: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	var db: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
 	var sim: SimulationController = _make_sim(tc)
 	sim.rng.seed = 42
 	_infect(grid, Vector2i(1, 1), SimulationEnums.DiseaseId.RICE_BLAST)
@@ -92,14 +96,13 @@ func _int_mixed_disease_full_turn() -> void:
 		# With hazard 0.5, infection should be reduced but not necessarily below 0.5
 		# depending on pressure from neighbors. This is a sanity check.
 		pass  # No hard assertion; treatment reduces transmission
-	pass
 
 
 # 21.2 Queue to commit to turn advance to save/load flow
 func _int_queue_commit_advance_save() -> void:
 	var grid: FieldGridState = _make_grid()
 	var tc: TreatmentController = _make_tc()
-	var db: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	var db: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
 	var sim: SimulationController = _make_sim(tc)
 	sim.rng.seed = 100
 	_infect(grid, Vector2i(3, 3), SimulationEnums.DiseaseId.RICE_BLAST)
@@ -134,14 +137,19 @@ func _int_queue_commit_advance_save() -> void:
 		fail("Queue flow: effect should have 2 remaining turns, got %d" % e.remaining_turns)
 	# Cooldown should be 1 (was 2, decremented by advance_turn)
 	if loaded.get_cooldown(&"fungicide") != 1:
-		fail("Queue flow: cooldown should be 1 after advance, got %d" % loaded.get_cooldown(&"fungicide"))
+		fail(
+			(
+				"Queue flow: cooldown should be 1 after advance, got %d"
+				% loaded.get_cooldown(&"fungicide")
+			)
+		)
 
 
 # 21.3 Protectant-then-outbreak scenario
 func _int_protectant_then_outbreak() -> void:
 	var grid: FieldGridState = _make_grid()
 	var tc: TreatmentController = _make_tc()
-	var db: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	var db: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
 	var sim: SimulationController = _make_sim(tc)
 	sim.rng.seed = 200
 	# Apply protectant to a healthy cell area
@@ -170,7 +178,12 @@ func _int_protectant_then_outbreak() -> void:
 	# Both are 1 tile from source (2,3); protected should have less infection
 	if protected_cell.infected_fraction > unprotected_cell.infected_fraction + 0.01:
 		# This might not always hold due to randomness, but it's a good signal
-		fail("Protectant outbreak: protected cell has MORE infection (%f) than unprotected (%f)" % [protected_cell.infected_fraction, unprotected_cell.infected_fraction])
+		fail(
+			(
+				"Protectant outbreak: protected cell has MORE infection (%f) than unprotected (%f)"
+				% [protected_cell.infected_fraction, unprotected_cell.infected_fraction]
+			)
+		)
 	# Protectant should still be active (4 turns duration, 5 turns elapsed → expired)
 	# Actually after 5 advances, 4-turn protectant is expired
 	if tc.treatment_state.get_effect(Vector2i(3, 3), &"protectant") != null:
@@ -180,9 +193,9 @@ func _int_protectant_then_outbreak() -> void:
 
 # 21.4 Bot simulations: none, spam, targeted; confirm spam is not optimal
 func _int_bot_none_vs_spam_vs_targeted() -> void:
-	var db: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
-	var crops: CropDatabase = load("res://src/data/databases/crop_database.tres") as CropDatabase
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var db: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
+	var crops: CropDatabase = load(CROP_DATABASE_PATH) as CropDatabase
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	# Run 3 bots: no treatment, spam fungicide every turn, targeted fungicide on outbreak
 	var results: Dictionary = {}
 	for bot_name: String in ["none", "spam", "targeted"]:

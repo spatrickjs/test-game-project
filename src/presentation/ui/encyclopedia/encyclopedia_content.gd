@@ -2,7 +2,9 @@ class_name EncyclopediaContent
 extends RefCounted
 
 
-func validate(data: Variant, catalog: DiseaseDatabase, artwork: EncyclopediaArtwork) -> PackedStringArray:
+func validate(
+	data: Variant, catalog: DiseaseDatabase, artwork: EncyclopediaArtwork
+) -> PackedStringArray:
 	if catalog == null or artwork == null:
 		return PackedStringArray(["Assign the disease catalog and encyclopedia artwork."])
 	if not data is Dictionary or data.get("schema_version") != 1:
@@ -25,7 +27,11 @@ func validate(data: Variant, catalog: DiseaseDatabase, artwork: EncyclopediaArtw
 		var kind: Variant = page.get("kind")
 		if kind == "disease":
 			var disease_id: Variant = page.get("disease_id")
-			if not (disease_id is int or disease_id is float) or disease_id != int(disease_id) or not SimulationEnums.DiseaseId.values().has(int(disease_id)):
+			if (
+				not (disease_id is int or disease_id is float)
+				or disease_id != int(disease_id)
+				or not SimulationEnums.DiseaseId.values().has(int(disease_id))
+			):
 				errors.append(location + ".disease_id is invalid.")
 			elif catalog.get_disease(int(disease_id)) == null or diseases.has(int(disease_id)):
 				errors.append(location + ".disease_id is duplicated or absent from the catalog.")
@@ -62,7 +68,9 @@ func validate(data: Variant, catalog: DiseaseDatabase, artwork: EncyclopediaArtw
 	return errors
 
 
-func _validate_block(block: Variant, location: String, artwork: EncyclopediaArtwork, errors: PackedStringArray) -> void:
+func _validate_block(
+	block: Variant, location: String, artwork: EncyclopediaArtwork, errors: PackedStringArray
+) -> void:
 	if not block is Dictionary or not _has_text(block, "heading"):
 		errors.append(location + ".heading must be text.")
 		return
@@ -78,9 +86,16 @@ func _validate_block(block: Variant, location: String, artwork: EncyclopediaArtw
 			for index: int in range(slides.size()):
 				var slide: Variant = slides[index]
 				var slide_path: String = "%s.slides[%d]" % [location, index]
-				if not slide is Dictionary or not _has_text(slide, "label") or not _has_text(slide, "image"):
+				if (
+					not slide is Dictionary
+					or not _has_text(slide, "label")
+					or not _has_text(slide, "image")
+				):
 					errors.append(slide_path + " requires a text label and image path.")
-				elif not slide.image.begins_with("res://") or artwork.stage_textures.get(slide.image) == null:
+				elif (
+					not slide.image.begins_with("res://")
+					or artwork.stage_textures.get(slide.image) == null
+				):
 					errors.append(slide_path + ".image has no assigned texture: " + slide.image)
 		_:
 			errors.append(location + ".type is unsupported.")

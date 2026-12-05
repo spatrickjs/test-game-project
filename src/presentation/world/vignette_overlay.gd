@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Screen-space presentation only; intentionally below the HUD canvas.
 var _edges: ColorRect
 
+
 func _init() -> void:
 	name = "Vignette"
 	layer = 0
@@ -15,7 +16,10 @@ func _init() -> void:
 	add_child(_edges)
 	_edges.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-func configure(strength: float, radius: float, softness: float, tint: Color, center: Vector2) -> void:
+
+func configure(
+	strength: float, radius: float, softness: float, tint: Color, center: Vector2
+) -> void:
 	_edges.visible = strength > 0.0 and tint.a > 0.0
 	var effect: ShaderMaterial = _edges.material as ShaderMaterial
 	effect.set_shader_parameter("strength", strength)

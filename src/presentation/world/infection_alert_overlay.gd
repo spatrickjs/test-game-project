@@ -6,8 +6,16 @@ const COOLDOWN_DURATION: float = 5.0
 const FLASH_INTERVAL: float = 0.5
 const GLINT_PERIOD: float = 1.6
 const GLINT_DURATION: float = 0.45
-const GLINT_POINTS := [Vector2(0, -12), Vector2(3, -3), Vector2(9, 0), Vector2(3, 3),
-	Vector2(0, 12), Vector2(-3, 3), Vector2(-9, 0), Vector2(-3, -3)]
+const GLINT_POINTS := [
+	Vector2(0, -12),
+	Vector2(3, -3),
+	Vector2(9, 0),
+	Vector2(3, 3),
+	Vector2(0, 12),
+	Vector2(-3, 3),
+	Vector2(-9, 0),
+	Vector2(-3, -3)
+]
 const GLINT_OFFSETS := [Vector2(-29, -64), Vector2(16, -88), Vector2(32, -52), Vector2(-8, -37)]
 
 var terrain_layer: TileMapLayer
@@ -32,7 +40,11 @@ func _ready() -> void:
 	add_child(_crop_warnings)
 
 
-func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
+func show_snapshot(
+	snapshot: FieldGridState,
+	crops: CropDatabase = null,
+	carried_source: Vector2i = Vector2i(-1, -1)
+) -> void:
 	var infected: Array[Vector2i] = []
 	var dry_crops: Array[Vector2i] = []
 	var harvest_ready: Array[Vector2i] = []
@@ -49,10 +61,18 @@ func show_snapshot(snapshot: FieldGridState, crops: CropDatabase = null, carried
 				var crop: CropData = crops.get_crop(cell.crop_type)
 				if crop == null:
 					continue
-				var is_dry: bool = cell.soil != null and crop.growth_profile != null and cell.soil.moisture < crop.growth_profile.moisture_minimum
+				var is_dry: bool = (
+					cell.soil != null
+					and crop.growth_profile != null
+					and cell.soil.moisture < crop.growth_profile.moisture_minimum
+				)
 				if is_dry:
 					dry_crops.append(cell.coordinates)
-				elif not cell.has_active_disease and cell.infected_fraction <= 0.0 and cell.is_mature(crop):
+				elif (
+					not cell.has_active_disease
+					and cell.infected_fraction <= 0.0
+					and cell.is_mature(crop)
+				):
 					harvest_ready.append(cell.coordinates)
 	if harvest_ready != _harvest_ready:
 		_harvest_ready = harvest_ready
@@ -105,7 +125,11 @@ func _update_warning_opacity() -> void:
 
 
 func is_flash_visible() -> bool:
-	return _enabled and _visible_seconds > 0.0 and int((ALERT_DURATION - _visible_seconds) / FLASH_INTERVAL) % 2 == 0
+	return (
+		_enabled
+		and _visible_seconds > 0.0
+		and int((ALERT_DURATION - _visible_seconds) / FLASH_INTERVAL) % 2 == 0
+	)
 
 
 func set_cleaning_station_alert(show_alert: bool, world_position: Vector2 = Vector2.ZERO) -> void:
@@ -120,7 +144,15 @@ func set_cleaning_station_alert(show_alert: bool, world_position: Vector2 = Vect
 func _draw_disease_warning(canvas: CanvasItem, center: Vector2) -> void:
 	canvas.draw_circle(center, 16.0, Color(0.22, 0.08, 0.02, 0.95))
 	canvas.draw_circle(center, 13.0, Color(1.0, 0.75, 0.12))
-	canvas.draw_string(ThemeDB.fallback_font, center + Vector2(-5, 9), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.25, 0.06, 0.02))
+	canvas.draw_string(
+		ThemeDB.fallback_font,
+		center + Vector2(-5, 9),
+		"!",
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		26,
+		Color(0.25, 0.06, 0.02)
+	)
 
 
 func _draw() -> void:
@@ -130,7 +162,9 @@ func _draw() -> void:
 		return
 	if _enabled and _glint_phase < GLINT_DURATION:
 		for coordinates: Vector2i in _harvest_ready:
-			var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates)))
+			var center: Vector2 = to_local(
+				terrain_layer.to_global(terrain_layer.map_to_local(coordinates))
+			)
 			for index: int in range(GLINT_OFFSETS.size()):
 				var glint_scale: float = 1.0 if index == 1 else 0.62
 				draw_set_transform(center + GLINT_OFFSETS[index], 0.0, Vector2.ONE * glint_scale)
@@ -142,19 +176,31 @@ func _draw_crop_warnings() -> void:
 	if terrain_layer == null:
 		return
 	for coordinates: Vector2i in _infected:
-		var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates))) + Vector2(0, -72)
+		var center: Vector2 = (
+			to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates)))
+			+ Vector2(0, -72)
+		)
 		_draw_disease_warning(_crop_warnings, center)
 	for coordinates: Vector2i in _dry_crops:
-		var center: Vector2 = to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates))) + Vector2(0, -72)
+		var center: Vector2 = (
+			to_local(terrain_layer.to_global(terrain_layer.map_to_local(coordinates)))
+			+ Vector2(0, -72)
+		)
 		if _infected.has(coordinates):
 			center.x += 36.0
 		_crop_warnings.draw_circle(center, 16.0, Color(0.02, 0.12, 0.24, 0.95))
-		var drop: PackedVector2Array = PackedVector2Array([
-			center + Vector2(0, -12), center + Vector2(8, -1),
-			center + Vector2(10, 4), center + Vector2(8, 9),
-			center + Vector2(4, 12), center + Vector2(-4, 12),
-			center + Vector2(-8, 9), center + Vector2(-10, 4),
-			center + Vector2(-8, -1)
-		])
+		var drop: PackedVector2Array = PackedVector2Array(
+			[
+				center + Vector2(0, -12),
+				center + Vector2(8, -1),
+				center + Vector2(10, 4),
+				center + Vector2(8, 9),
+				center + Vector2(4, 12),
+				center + Vector2(-4, 12),
+				center + Vector2(-8, 9),
+				center + Vector2(-10, 4),
+				center + Vector2(-8, -1)
+			]
+		)
 		_crop_warnings.draw_colored_polygon(drop, Color(0.15, 0.7, 1.0))
 		_crop_warnings.draw_circle(center + Vector2(-3, 4), 2.5, Color(0.75, 0.95, 1.0))

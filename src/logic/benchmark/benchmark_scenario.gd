@@ -18,7 +18,9 @@ var timing_rows: Array[PackedStringArray] = []
 var durations: Array[int] = []
 
 
-static func validate_presets(preset: BenchmarkFieldPreset, settings: BenchmarkRunPreset) -> PackedStringArray:
+static func validate_presets(
+	preset: BenchmarkFieldPreset, settings: BenchmarkRunPreset
+) -> PackedStringArray:
 	var errors: PackedStringArray = settings.validate()
 	var size: Vector2i = preset.dimensions
 	var capacity: int = size.x * size.y
@@ -35,7 +37,9 @@ static func validate_presets(preset: BenchmarkFieldPreset, settings: BenchmarkRu
 	if disease == null:
 		errors.append("Unknown disease ID %s." % preset.disease_id)
 	elif disease.target_crop != crop_type:
-		errors.append("Disease %s is incompatible with crop %s." % [preset.disease_id, preset.crop_id])
+		errors.append(
+			"Disease %s is incompatible with crop %s." % [preset.disease_id, preset.crop_id]
+		)
 
 	var infections: Dictionary[Vector2i, bool] = {}
 	for coordinate: Vector2i in preset.infection_coordinates:
@@ -86,14 +90,29 @@ func configure(preset: BenchmarkFieldPreset, settings: BenchmarkRunPreset) -> Pa
 	model_name = SimulationEnums.SimulationAlgorithm.find_key(run.model)
 	var sorted_coordinates: Array[Vector2i] = preset.infection_coordinates.duplicate()
 	sorted_coordinates.sort()
-	id = JSON.stringify([model_name, size.x, size.y, planted_count, preset.crop_id,
-		preset.disease_id, sorted_coordinates]).sha256_text()
+	id = (
+		JSON
+		. stringify(
+			[
+				model_name,
+				size.x,
+				size.y,
+				planted_count,
+				preset.crop_id,
+				preset.disease_id,
+				sorted_coordinates
+			]
+		)
+		. sha256_text()
+	)
 	controller.algorithm_override = run.model
 	controller.debug_infections = false
 	controller.crop_database = CropDatabase.new()
 	controller.crop_database.crops = [crop]
 	diseases.diseases = [disease]
-	errors = FieldGridQueries.validate_terrain_assignments(field, controller.crop_database, TERRAINS)
+	errors = FieldGridQueries.validate_terrain_assignments(
+		field, controller.crop_database, TERRAINS
+	)
 	if not errors.is_empty():
 		return errors
 	return controller.validate_turn(field, diseases)
@@ -118,17 +137,33 @@ func collect_timings(run_id: String) -> bool:
 			last_error = controller.last_error
 			return false
 		durations.append(elapsed)
-		timing_rows.append(PackedStringArray([run_id, id, model_name, str(field.width),
-			str(field.height), str(planted_count), str(infected_count), seed_text,
-			str(repetition + 1), str(elapsed)]))
+		timing_rows.append(
+			PackedStringArray(
+				[
+					run_id,
+					id,
+					model_name,
+					str(field.width),
+					str(field.height),
+					str(planted_count),
+					str(infected_count),
+					seed_text,
+					str(repetition + 1),
+					str(elapsed)
+				]
+			)
+		)
 	return true
 
 
 func workload_turn(repetition: int) -> bool:
 	var copy: FieldGridState = field.copy()
 	if run.model == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR:
-		controller.rng.seed = run.timed_seeds[0] if run.warmup_seeds.is_empty() else (
-			run.warmup_seeds[repetition % run.warmup_seeds.size()])
+		controller.rng.seed = (
+			run.timed_seeds[0]
+			if run.warmup_seeds.is_empty()
+			else (run.warmup_seeds[repetition % run.warmup_seeds.size()])
+		)
 	var successful: bool = controller.process_turn(copy, diseases)
 	last_error = controller.last_error
 	return successful

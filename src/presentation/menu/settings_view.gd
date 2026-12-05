@@ -88,9 +88,15 @@ func validate_configuration() -> PackedStringArray:
 ## Synchronizes every control widget to the provided settings values without
 ## emitting setting_changed. Called by the presenter after
 ## SettingsController.load_settings() or revert() so the UI reflects persisted state.
-func apply_settings(master_volume: float, music_volume: float, sfx_volume: float,
-		graphics_quality: int, fullscreen: bool, vsync: bool,
-		difficulty: int) -> void:
+func apply_settings(
+	master_volume: float,
+	music_volume: float,
+	sfx_volume: float,
+	graphics_quality: int,
+	fullscreen: bool,
+	vsync: bool,
+	difficulty: int
+) -> void:
 	if master_volume_slider != null:
 		master_volume_slider.set_value_no_signal(master_volume)
 	if music_volume_slider != null:
@@ -145,19 +151,37 @@ func _connect_signals() -> void:
 		save_button.pressed.connect(_on_save_pressed)
 	if exit_button != null and not exit_button.pressed.is_connected(_on_exit_pressed):
 		exit_button.pressed.connect(_on_exit_pressed)
-	if master_volume_slider != null and not master_volume_slider.value_changed.is_connected(_on_master_volume_changed):
+	if (
+		master_volume_slider != null
+		and not master_volume_slider.value_changed.is_connected(_on_master_volume_changed)
+	):
 		master_volume_slider.value_changed.connect(_on_master_volume_changed)
-	if music_volume_slider != null and not music_volume_slider.value_changed.is_connected(_on_music_volume_changed):
+	if (
+		music_volume_slider != null
+		and not music_volume_slider.value_changed.is_connected(_on_music_volume_changed)
+	):
 		music_volume_slider.value_changed.connect(_on_music_volume_changed)
-	if sfx_volume_slider != null and not sfx_volume_slider.value_changed.is_connected(_on_sfx_volume_changed):
+	if (
+		sfx_volume_slider != null
+		and not sfx_volume_slider.value_changed.is_connected(_on_sfx_volume_changed)
+	):
 		sfx_volume_slider.value_changed.connect(_on_sfx_volume_changed)
-	if graphics_quality_option != null and not graphics_quality_option.item_selected.is_connected(_on_graphics_quality_changed):
+	if (
+		graphics_quality_option != null
+		and not graphics_quality_option.item_selected.is_connected(_on_graphics_quality_changed)
+	):
 		graphics_quality_option.item_selected.connect(_on_graphics_quality_changed)
-	if fullscreen_checkbox != null and not fullscreen_checkbox.toggled.is_connected(_on_fullscreen_toggled):
+	if (
+		fullscreen_checkbox != null
+		and not fullscreen_checkbox.toggled.is_connected(_on_fullscreen_toggled)
+	):
 		fullscreen_checkbox.toggled.connect(_on_fullscreen_toggled)
 	if vsync_checkbox != null and not vsync_checkbox.toggled.is_connected(_on_vsync_toggled):
 		vsync_checkbox.toggled.connect(_on_vsync_toggled)
-	if difficulty_option != null and not difficulty_option.item_selected.is_connected(_on_difficulty_changed):
+	if (
+		difficulty_option != null
+		and not difficulty_option.item_selected.is_connected(_on_difficulty_changed)
+	):
 		difficulty_option.item_selected.connect(_on_difficulty_changed)
 
 

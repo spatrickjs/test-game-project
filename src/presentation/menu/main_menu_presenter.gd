@@ -7,6 +7,9 @@ extends Node
 ## the Inspector; no node paths are hardcoded. Follows the same ownership contract
 ## as FieldPrototypePresenter: logic owns state, presentation renders snapshots.
 
+const SAVE_CONFIRMATION_TEXT := "Settings saved."
+const LOADING_TIP_INTERVAL_MSEC := 4000
+
 @export_group("Logic Controllers")
 @export var navigation_controller: NavigationController
 @export var settings_controller: SettingsController
@@ -35,9 +38,6 @@ extends Node
 ## Optional label for the save confirmation and error messages. Null-safe: the
 ## presenter works whether or not a label is assigned.
 @export var status_label: Label
-
-const SAVE_CONFIRMATION_TEXT := "Settings saved."
-const LOADING_TIP_INTERVAL_MSEC := 4000
 
 var _loading_game: bool = false
 var _loading_tip_index: int = -1
@@ -137,8 +137,9 @@ func _validate_references() -> PackedStringArray:
 ## Shows only the panel matching the current screen. The Main Menu stays visible
 ## behind the exit dialog; all menu panels hide once the game scene transition begins.
 func _update_panel_visibility(screen: NavigationEnums.Screen) -> void:
-	main_menu_view.visible = screen == NavigationEnums.Screen.MAIN_MENU \
-			or screen == NavigationEnums.Screen.EXIT_DIALOG
+	main_menu_view.visible = (
+		screen == NavigationEnums.Screen.MAIN_MENU or screen == NavigationEnums.Screen.EXIT_DIALOG
+	)
 	settings_view.visible = screen == NavigationEnums.Screen.SETTINGS
 	about_us_view.visible = screen == NavigationEnums.Screen.ABOUT_US
 	play_menu_view.visible = screen == NavigationEnums.Screen.PLAY_MENU
@@ -149,17 +150,46 @@ func _update_panel_visibility(screen: NavigationEnums.Screen) -> void:
 ## ownership contract (presentation never touches SettingsState directly).
 func _apply_settings_to_view() -> void:
 	settings_view.apply_settings(
-		float(settings_controller.get_value(NavigationEnums.SettingsTab.SOUND, SettingsView.KEY_MASTER_VOLUME)),
-		float(settings_controller.get_value(NavigationEnums.SettingsTab.SOUND, SettingsView.KEY_MUSIC_VOLUME)),
-		float(settings_controller.get_value(NavigationEnums.SettingsTab.SOUND, SettingsView.KEY_SFX_VOLUME)),
-		int(settings_controller.get_value(NavigationEnums.SettingsTab.GRAPHICS, SettingsView.KEY_GRAPHICS_QUALITY)),
-		bool(settings_controller.get_value(NavigationEnums.SettingsTab.GRAPHICS, SettingsView.KEY_FULLSCREEN)),
-		bool(settings_controller.get_value(NavigationEnums.SettingsTab.GRAPHICS, SettingsView.KEY_VSYNC)),
-		int(settings_controller.get_value(NavigationEnums.SettingsTab.DIFFICULTY, SettingsView.KEY_DIFFICULTY))
+		float(
+			settings_controller.get_value(
+				NavigationEnums.SettingsTab.SOUND, SettingsView.KEY_MASTER_VOLUME
+			)
+		),
+		float(
+			settings_controller.get_value(
+				NavigationEnums.SettingsTab.SOUND, SettingsView.KEY_MUSIC_VOLUME
+			)
+		),
+		float(
+			settings_controller.get_value(
+				NavigationEnums.SettingsTab.SOUND, SettingsView.KEY_SFX_VOLUME
+			)
+		),
+		int(
+			settings_controller.get_value(
+				NavigationEnums.SettingsTab.GRAPHICS, SettingsView.KEY_GRAPHICS_QUALITY
+			)
+		),
+		bool(
+			settings_controller.get_value(
+				NavigationEnums.SettingsTab.GRAPHICS, SettingsView.KEY_FULLSCREEN
+			)
+		),
+		bool(
+			settings_controller.get_value(
+				NavigationEnums.SettingsTab.GRAPHICS, SettingsView.KEY_VSYNC
+			)
+		),
+		int(
+			settings_controller.get_value(
+				NavigationEnums.SettingsTab.DIFFICULTY, SettingsView.KEY_DIFFICULTY
+			)
+		)
 	)
 
 
 # --- Main menu button handlers -----------------------------------------------
+
 
 func _on_settings_pressed() -> void:
 	navigation_controller.request_transition(NavigationEnums.Screen.SETTINGS)
@@ -179,6 +209,7 @@ func _on_exit_pressed() -> void:
 
 # --- Settings panel handlers -------------------------------------------------
 
+
 func _on_save_pressed() -> void:
 	# save() emits saved() on success (which shows the confirmation) and preserves
 	# dirty state on failure so the player can retry.
@@ -197,11 +228,13 @@ func _on_setting_changed(tab: NavigationEnums.SettingsTab, key: String, value: V
 
 # --- About Us handler --------------------------------------------------------
 
+
 func _on_back_to_main_menu_pressed() -> void:
 	navigation_controller.request_transition(NavigationEnums.Screen.MAIN_MENU)
 
 
 # --- Play menu handlers ------------------------------------------------------
+
 
 func _on_new_game_pressed() -> void:
 	_start_game()
@@ -235,7 +268,10 @@ func _start_game() -> void:
 	var progress: Array = []
 	# Give the overlay a chance to draw even if the scene is already cached.
 	await tree.process_frame
-	while ResourceLoader.load_threaded_get_status(game_scene_path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	while (
+		ResourceLoader.load_threaded_get_status(game_scene_path, progress)
+		== ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	):
 		if not progress.is_empty():
 			loading_progress.value = clampf(float(progress[0]) * 100.0, 0.0, 100.0)
 		var now: int = Time.get_ticks_msec()
@@ -244,7 +280,10 @@ func _start_game() -> void:
 			next_tip_at = now + LOADING_TIP_INTERVAL_MSEC
 		await tree.process_frame
 
-	if ResourceLoader.load_threaded_get_status(game_scene_path) == ResourceLoader.THREAD_LOAD_LOADED:
+	if (
+		ResourceLoader.load_threaded_get_status(game_scene_path)
+		== ResourceLoader.THREAD_LOAD_LOADED
+	):
 		var scene: PackedScene = ResourceLoader.load_threaded_get(game_scene_path) as PackedScene
 		if scene != null:
 			loading_progress.value = 100.0
@@ -267,7 +306,9 @@ func _show_random_loading_tip() -> void:
 		return
 	var next_index: int
 	if tip_count > 1 and _loading_tip_index >= 0:
-		next_index = (_loading_tip_index + _loading_tip_rng.randi_range(1, tip_count - 1)) % tip_count
+		next_index = (
+			(_loading_tip_index + _loading_tip_rng.randi_range(1, tip_count - 1)) % tip_count
+		)
 	else:
 		next_index = _loading_tip_rng.randi_range(0, tip_count - 1)
 	_loading_tip_index = next_index
@@ -275,6 +316,7 @@ func _show_random_loading_tip() -> void:
 
 
 # --- Controller signal handlers ---------------------------------------------
+
 
 func _on_screen_changed(screen: NavigationEnums.Screen) -> void:
 	_update_panel_visibility(screen)
@@ -321,6 +363,7 @@ func _on_save_state_changed(has_save: bool) -> void:
 
 # --- Dialog handlers ---------------------------------------------------------
 
+
 func _on_discard_confirmed() -> void:
 	# Discard: revert to the last saved state, then resolve the deferred exit.
 	settings_controller.revert()
@@ -342,6 +385,7 @@ func _on_exit_canceled() -> void:
 
 
 # --- Helpers -----------------------------------------------------------------
+
 
 func _show_status(message: String) -> void:
 	if status_label != null:

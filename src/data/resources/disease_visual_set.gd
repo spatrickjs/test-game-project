@@ -11,7 +11,9 @@ extends Resource
 ## -1 means not authored for this stage (falls back to the generic diseased
 ## look in CropData, then to the healthy sprite).
 @export var stage_source_ids: Array[int] = [-1, -1, -1, -1]
-@export var stage_atlas_coords: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]
+@export var stage_atlas_coords: Array[Vector2i] = [
+	Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO
+]
 
 
 ## Reports invalid configuration without mutation.

@@ -21,7 +21,9 @@ func _initialize() -> void:
 func _make_tc() -> TreatmentController:
 	var tc: TreatmentController = TreatmentController.new()
 	tc.treatment_config = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	tc.disease_database = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	tc.disease_database = (
+		load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	)
 	tc.treatment_state = TreatmentState.new()
 	return tc
 
@@ -134,7 +136,9 @@ func _panel_resistance_bars() -> void:
 	if bar.value <= 0.0:
 		fail("Resistance: bar should be > 0 after overuse, got %f" % bar.value)
 	# Bactericide resistance bar should be 0 (no usage)
-	var bbar: ProgressBar = panel._resistance_bars.get(TreatmentData.ResistanceGroup.BACTERICIDE, null)
+	var bbar: ProgressBar = panel._resistance_bars.get(
+		TreatmentData.ResistanceGroup.BACTERICIDE, null
+	)
 	if bbar != null and bbar.value > 0.001:
 		fail("Resistance: bactericide bar should be 0, got %f" % bbar.value)
 
@@ -156,13 +160,23 @@ func _panel_effect_badges() -> void:
 	if not panel._effects_label.text.contains("fungicide"):
 		fail("Badges: effects label should mention fungicide, got: %s" % panel._effects_label.text)
 	if not panel._effects_label.text.contains("3"):
-		fail("Badges: effects label should show 3 turns remaining, got: %s" % panel._effects_label.text)
+		fail(
+			(
+				"Badges: effects label should show 3 turns remaining, got: %s"
+				% panel._effects_label.text
+			)
+		)
 	# After advancing 1 turn
 	tc.advance_turn(1)
 	panel.refresh(1)
 	# Should show 2 remaining
 	if not panel._effects_label.text.contains("2"):
-		fail("Badges: effects label should show 2 remaining after advance, got: %s" % panel._effects_label.text)
+		fail(
+			(
+				"Badges: effects label should show 2 remaining after advance, got: %s"
+				% panel._effects_label.text
+			)
+		)
 
 
 # Panel treatment selection

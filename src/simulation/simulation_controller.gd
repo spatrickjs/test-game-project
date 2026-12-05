@@ -32,22 +32,35 @@ func validate_turn(grid: FieldGridState, database: DiseaseDatabase) -> PackedStr
 	if grid == null or database == null:
 		errors.append("Grid and disease catalog are required.")
 		return errors
-	if algorithm_override != -1 and not SimulationEnums.SimulationAlgorithm.values().has(algorithm_override):
+	if (
+		algorithm_override != -1
+		and not SimulationEnums.SimulationAlgorithm.values().has(algorithm_override)
+	):
 		errors.append("Invalid algorithm_override.")
-	if active_disease_filter != -1 and database.get_disease(active_disease_filter as SimulationEnums.DiseaseId) == null:
+	if (
+		active_disease_filter != -1
+		and database.get_disease(active_disease_filter as SimulationEnums.DiseaseId) == null
+	):
 		errors.append("Disease filter is not registered.")
 	if not is_finite(time_step) or time_step <= 0.0:
 		errors.append("time_step must be finite and positive.")
 	if rng == null:
 		errors.append("Assign a RandomNumberGenerator.")
-	if not is_finite(long_range_jump_chance) or long_range_jump_chance < 0.0 or long_range_jump_chance > 1.0:
+	if (
+		not is_finite(long_range_jump_chance)
+		or long_range_jump_chance < 0.0
+		or long_range_jump_chance > 1.0
+	):
 		errors.append("Long-range jump chance must be between 0 and 1.")
 	errors.append_array(grid.validate())
 	errors.append_array(database.validate())
 	if crop_database != null:
 		errors.append_array(crop_database.validate())
 	for disease: DiseaseData in database.diseases:
-		if disease != null and TransmissionModifiers.needs_crop(disease.transmission_modifier_profile):
+		if (
+			disease != null
+			and TransmissionModifiers.needs_crop(disease.transmission_modifier_profile)
+		):
 			if crop_database == null or crop_database.get_crop(disease.target_crop) == null:
 				errors.append("Enabled nutrient modifiers require a registered crop definition.")
 	if not errors.is_empty() or database.diseases.is_empty():
@@ -61,25 +74,58 @@ func validate_turn(grid: FieldGridState, database: DiseaseDatabase) -> PackedStr
 				errors.append("Occupied cell %s is not a valid host." % cell.coordinates)
 				continue
 			if not cell.has_active_disease and cell.susceptible_fraction != 1.0:
-				errors.append("Cell %s has disease compartments but no disease identity." % cell.coordinates)
+				errors.append(
+					"Cell %s has disease compartments but no disease identity." % cell.coordinates
+				)
 			if cell.has_active_disease:
 				var registered: DiseaseData = database.get_disease(cell.active_disease_id)
 				if registered == null or registered.target_crop != cell.crop_type:
-					errors.append("Cell %s has an unregistered/incompatible active disease." % cell.coordinates)
+					errors.append(
+						(
+							"Cell %s has an unregistered/incompatible active disease."
+							% cell.coordinates
+						)
+					)
 					continue
 			var exposed_to: int = 0
 			var candidates: Array[DiseaseData] = _candidates(cell, database)
 			var check_ambiguity: bool = not cell.has_active_disease and candidates.size() > 1
 			for disease: DiseaseData in candidates:
 				var algorithm: int = _algorithm(disease)
-				if algorithm != SimulationEnums.SimulationAlgorithm.SPATIAL_SEIR and cell.exposed_fraction > 0.0:
-					errors.append("Cell %s: SIR/CA cannot discard exposed fractions." % cell.coordinates)
-				if algorithm == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR and CompartmentMath.one_hot_index(cell) < 0:
-					errors.append("Cell %s: CA requires exact one-hot fractions." % cell.coordinates)
-				if check_ambiguity and _transmission(cell, disease, _neighbors(grid, cell, disease), grid.abiotic_state).hazard > 0.0:
+				if (
+					algorithm != SimulationEnums.SimulationAlgorithm.SPATIAL_SEIR
+					and cell.exposed_fraction > 0.0
+				):
+					errors.append(
+						"Cell %s: SIR/CA cannot discard exposed fractions." % cell.coordinates
+					)
+				if (
+					algorithm == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR
+					and CompartmentMath.one_hot_index(cell) < 0
+				):
+					errors.append(
+						"Cell %s: CA requires exact one-hot fractions." % cell.coordinates
+					)
+				if (
+					check_ambiguity
+					and (
+						(
+							_transmission(
+								cell, disease, _neighbors(grid, cell, disease), grid.abiotic_state
+							)
+							. hazard
+						)
+						> 0.0
+					)
+				):
 					exposed_to += 1
 			if exposed_to > 1:
-				errors.append("Cell %s has ambiguous exposure; select active_disease_filter." % cell.coordinates)
+				errors.append(
+					(
+						"Cell %s has ambiguous exposure; select active_disease_filter."
+						% cell.coordinates
+					)
+				)
 	return errors
 
 
@@ -108,9 +154,23 @@ func process_turn(grid_state: FieldGridState, disease_database: DiseaseDatabase)
 			for disease: DiseaseData in candidates:
 				var neighbors: Array[FieldCellState] = _neighbors(grid_state, cell, disease)
 				if not cell.has_active_disease and candidates.size() > 1:
-					if _transmission(cell, disease, neighbors, grid_state.abiotic_state, _resolve_mods(cell)).hazard == 0.0:
+					if (
+						(
+							_transmission(
+								cell,
+								disease,
+								neighbors,
+								grid_state.abiotic_state,
+								_resolve_mods(cell)
+							)
+							. hazard
+						)
+						== 0.0
+					):
 						continue
-				var next: FieldCellState = _evaluate_cell(cell, disease, neighbors, grid_state.abiotic_state)
+				var next: FieldCellState = _evaluate_cell(
+					cell, disease, neighbors, grid_state.abiotic_state
+				)
 				if next == null:
 					last_error = "Model returned no state."
 					weather_cap_count = 0
@@ -118,7 +178,12 @@ func process_turn(grid_state: FieldGridState, disease_database: DiseaseDatabase)
 					hazard_cap_count = 0
 					rng.state = rng_before
 					return false
-				if next.exposed_fraction > 0.0 or next.infected_fraction > 0.0 or next.recovered_immune_fraction > 0.0 or next.dead_fraction > 0.0:
+				if (
+					next.exposed_fraction > 0.0
+					or next.infected_fraction > 0.0
+					or next.recovered_immune_fraction > 0.0
+					or next.dead_fraction > 0.0
+				):
 					next.has_active_disease = true
 					next.active_disease_id = disease.disease_id
 				# Retain disease identity through recovery/waning to preserve immunity scope.
@@ -147,15 +212,29 @@ func process_turn(grid_state: FieldGridState, disease_database: DiseaseDatabase)
 		target.active_disease_id = next.active_disease_id
 		if debug_infections and not was_infected and next.has_active_disease:
 			var disease: DiseaseData = disease_database.get_disease(next.active_disease_id)
-			var disease_name: String = disease.display_name if disease != null else str(next.active_disease_id)
-			print("Infection spread: %s infected cell %s (infected_fraction=%.2f)." % [disease_name, next.coordinates, next.infected_fraction])
+			var disease_name: String = (
+				disease.display_name if disease != null else str(next.active_disease_id)
+			)
+			print(
+				(
+					"Infection spread: %s infected cell %s (infected_fraction=%.2f)."
+					% [disease_name, next.coordinates, next.infected_fraction]
+				)
+			)
 	jump_turn_index += 1
 	return true
 
 
-func _evaluate_cell(cell: FieldCellState, disease: DiseaseData, neighbors: Array[FieldCellState], environment: AbioticState) -> FieldCellState:
+func _evaluate_cell(
+	cell: FieldCellState,
+	disease: DiseaseData,
+	neighbors: Array[FieldCellState],
+	environment: AbioticState
+) -> FieldCellState:
 	var mods: TreatmentModifiers = _resolve_mods(cell)
-	var response: TransmissionModifiers.Result = _transmission(cell, disease, neighbors, environment, mods)
+	var response: TransmissionModifiers.Result = _transmission(
+		cell, disease, neighbors, environment, mods
+	)
 	weather_cap_count += int(response.weather_capped)
 	beta_cap_count += int(response.beta_capped)
 	hazard_cap_count += int(response.hazard_capped)
@@ -168,9 +247,17 @@ func _evaluate_cell(cell: FieldCellState, disease: DiseaseData, neighbors: Array
 	return _sir.evaluate(cell, disease, response.hazard, time_step, gamma_scale)
 
 
-func _transmission(cell: FieldCellState, disease: DiseaseData, neighbors: Array[FieldCellState], environment: AbioticState, mods: TreatmentModifiers = null) -> TransmissionModifiers.Result:
+func _transmission(
+	cell: FieldCellState,
+	disease: DiseaseData,
+	neighbors: Array[FieldCellState],
+	environment: AbioticState,
+	mods: TreatmentModifiers = null
+) -> TransmissionModifiers.Result:
 	var crop: CropData = crop_database.get_crop(cell.crop_type) if crop_database != null else null
-	return TransmissionModifiers.evaluate(disease, environment, cell.soil, crop, _pressure(cell, disease, neighbors), mods)
+	return TransmissionModifiers.evaluate(
+		disease, environment, cell.soil, crop, _pressure(cell, disease, neighbors), mods
+	)
 
 
 ## Resolves treatment modifiers for a cell from the start-of-turn treatment state.
@@ -192,18 +279,31 @@ func _candidates(cell: FieldCellState, database: DiseaseDatabase) -> Array[Disea
 		if cell.has_active_disease and cell.active_disease_id != disease.disease_id:
 			continue
 		result.append(disease)
-	result.sort_custom(func(a: DiseaseData, b: DiseaseData) -> bool: return a.disease_id < b.disease_id)
+	result.sort_custom(
+		func(a: DiseaseData, b: DiseaseData) -> bool: return a.disease_id < b.disease_id
+	)
 	return result
 
 
-func _neighbors(grid: FieldGridState, cell: FieldCellState, disease: DiseaseData) -> Array[FieldCellState]:
+func _neighbors(
+	grid: FieldGridState, cell: FieldCellState, disease: DiseaseData
+) -> Array[FieldCellState]:
 	var result: Array[FieldCellState] = []
-	for coordinates: Vector2i in GridNeighborhood.get_neighbor_coordinates(grid, cell.coordinates, disease.neighborhood_type, disease.dispersal_radius):
+	for coordinates: Vector2i in GridNeighborhood.get_neighbor_coordinates(
+		grid, cell.coordinates, disease.neighborhood_type, disease.dispersal_radius
+	):
 		var neighbor: FieldCellState = grid.get_cell(coordinates)
-		if disease.is_vector_borne and neighbor.has_active_disease and neighbor.active_disease_id == disease.disease_id:
+		if (
+			disease.is_vector_borne
+			and neighbor.has_active_disease
+			and neighbor.active_disease_id == disease.disease_id
+		):
 			if GridNeighborhood.has_intervening_fence(grid, cell.coordinates, coordinates):
 				continue
-			if neighbor.infected_fraction > 0.0 and _is_long_range(cell.coordinates, coordinates, disease):
+			if (
+				neighbor.infected_fraction > 0.0
+				and _is_long_range(cell.coordinates, coordinates, disease)
+			):
 				if not _allows_vector_jump(cell.coordinates, coordinates, disease):
 					continue
 		result.append(neighbor)
@@ -219,26 +319,47 @@ func _is_long_range(target: Vector2i, source: Vector2i, disease: DiseaseData) ->
 
 
 func _allows_vector_jump(target: Vector2i, source: Vector2i, disease: DiseaseData) -> bool:
-	var chance: float = long_range_jump_chance * TreatmentResolver.vector_spread_scale(source, treatment_state, treatment_config)
+	var chance: float = (
+		long_range_jump_chance
+		* TreatmentResolver.vector_spread_scale(source, treatment_state, treatment_config)
+	)
 	# Key each roll so turn validation and evaluation see the same result,
 	# even when they visit different candidate pairs.
 	_jump_rng.seed = hash([rng.seed, jump_turn_index, disease.disease_id, source, target])
 	return chance >= 1.0 or _jump_rng.randf() < chance
 
 
-func _pressure(cell: FieldCellState, disease: DiseaseData, neighbors: Array[FieldCellState]) -> float:
+func _pressure(
+	cell: FieldCellState, disease: DiseaseData, neighbors: Array[FieldCellState]
+) -> float:
 	var pressure: float = 0.0
 	for neighbor: FieldCellState in neighbors:
-		if not neighbor.has_crop or neighbor.soil == null or neighbor.terrain_type == SimulationEnums.TerrainType.GRASS:
+		if (
+			not neighbor.has_crop
+			or neighbor.soil == null
+			or neighbor.terrain_type == SimulationEnums.TerrainType.GRASS
+		):
 			continue
-		if neighbor.crop_type != disease.target_crop or not neighbor.has_active_disease or neighbor.active_disease_id != disease.disease_id:
+		if (
+			neighbor.crop_type != disease.target_crop
+			or not neighbor.has_active_disease
+			or neighbor.active_disease_id != disease.disease_id
+		):
 			continue
 		var infection: float = neighbor.infected_fraction
 		if _algorithm(disease) == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR:
 			# One-hot entry is validated; derive the category when switching from continuous.
 			infection = 1.0 if CompartmentMath.one_hot_index(neighbor) == 2 else 0.0
-		var distance: float = GridNeighborhood.get_distance_in_tiles(cell.coordinates, neighbor.coordinates)
-		if infection > 0.0 and disease.is_vector_borne and not _is_long_range(cell.coordinates, neighbor.coordinates, disease):
-			infection *= TreatmentResolver.vector_spread_scale(neighbor.coordinates, treatment_state, treatment_config)
+		var distance: float = GridNeighborhood.get_distance_in_tiles(
+			cell.coordinates, neighbor.coordinates
+		)
+		if (
+			infection > 0.0
+			and disease.is_vector_borne
+			and not _is_long_range(cell.coordinates, neighbor.coordinates, disease)
+		):
+			infection *= TreatmentResolver.vector_spread_scale(
+				neighbor.coordinates, treatment_state, treatment_config
+			)
 		pressure += exp(-disease.distance_decay * distance) * infection
 	return pressure

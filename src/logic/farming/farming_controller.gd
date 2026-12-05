@@ -1,4 +1,4 @@
-class_name FarmingController
+class_name FarmingController  # gdlint: ignore=max-public-methods
 extends Node
 ## Owns mutable field state. Presentation receives detached snapshots only.
 
@@ -13,9 +13,22 @@ signal queued_harvest_completed(result: HarvestResult)
 signal actions_remaining_changed(remaining: int, max: int)
 signal max_actions_changed(new_max: int)
 
+enum CleaningItem { GLOVES, BOOTS, SHOVEL }
+
+const FUNGICIDE = SimulationEnums.FieldActionKind.APPLY_FUNGICIDE
+const BACTERICIDE = SimulationEnums.FieldActionKind.APPLY_BACTERICIDE
+const PROTECTANT = SimulationEnums.FieldActionKind.APPLY_PROTECTANT
+const ENHANCER = SimulationEnums.FieldActionKind.APPLY_ENHANCER
+const INSECTICIDE = SimulationEnums.FieldActionKind.APPLY_INSECTICIDE
+
 const DEFAULT_MAX_ACTIONS: int = 5
 const DEFAULT_ACTION_CAP: int = 20
 const MAX_ACTION_ALLOWANCE: int = 9223372036854775807
+
+const DISEASE_PICKUP_CHANCE: float = 0.25
+const DISEASE_TRANSMISSION_CHANCE: float = 0.25
+const DISEASE_CARRIAGE_SEED: int = 9026
+const CLEANING_PROTECTION_TURNS: int = 5
 
 @export var game_state_manager: GameStateManager:
 	set(value):
@@ -45,24 +58,31 @@ const MAX_ACTION_ALLOWANCE: int = 9223372036854775807
 @export var action_cap: int = DEFAULT_ACTION_CAP
 @export_group("")
 
-const DISEASE_PICKUP_CHANCE: float = 0.25
-const DISEASE_TRANSMISSION_CHANCE: float = 0.25
-const DISEASE_CARRIAGE_SEED: int = 9026
-const CLEANING_PROTECTION_TURNS: int = 5
-
-enum CleaningItem { GLOVES, BOOTS, SHOVEL }
-
 var last_error: String = ""
 var shop_controller: ShopController
 var last_carriage_summary: String = ""
+var last_turn_introduction: DiseaseActivationRequest
+## Treatment system: set by the playable scene or tests. Null = treatments disabled.
+var treatment_controller: TreatmentController:
+	set(value):
+		if treatment_controller == value:
+			return
+		if treatment_controller != null:
+			treatment_controller.treatment_edited.disconnect(_on_shared_state_edited)
+		treatment_controller = value
+		if treatment_controller != null:
+			treatment_controller.treatment_edited.connect(_on_shared_state_edited)
+		_on_shared_state_edited()
+
 var _carried_diseases: Dictionary[SimulationEnums.CropType, DiseaseActivationRequest] = {}
 var _pending_carriage_infections: Dictionary[Vector2i, SimulationEnums.DiseaseId] = {}
 var _carriage_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _clean_equipment: Dictionary[CleaningItem, bool] = {}
 var _pickup_protection_turns: int = 0
 var _grid: FieldGridState = null
-var last_turn_introduction: DiseaseActivationRequest
 var _actions: Array[FieldAction] = []
+
+
 class CompletedAction:
 	var consumed_item: StringName
 	var cells: Array[FieldCellState] = []
@@ -87,17 +107,6 @@ var _publishing_action: bool = false
 var _committed_cells: Array[Vector2i] = []
 var _next_action_id: int = 1
 var _revisions: Dictionary[Vector2i, int] = {}
-## Treatment system: set by the playable scene or tests. Null = treatments disabled.
-var treatment_controller: TreatmentController:
-	set(value):
-		if treatment_controller == value:
-			return
-		if treatment_controller != null:
-			treatment_controller.treatment_edited.disconnect(_on_shared_state_edited)
-		treatment_controller = value
-		if treatment_controller != null:
-			treatment_controller.treatment_edited.connect(_on_shared_state_edited)
-		_on_shared_state_edited()
 ## Updated by advance_simulated_turn; used by treatment commit for turn-based logic.
 var _current_turn_index: int = 0
 var _session_extra_actions: int = 1
@@ -121,7 +130,11 @@ func _observe_committed_diseases() -> void:
 
 
 func _record_disease(cell: FieldCellState) -> void:
-	if cell.has_crop and cell.has_active_disease and SimulationEnums.DiseaseId.values().has(cell.active_disease_id):
+	if (
+		cell.has_crop
+		and cell.has_active_disease
+		and SimulationEnums.DiseaseId.values().has(cell.active_disease_id)
+	):
 		if not _discovered_diseases.has(cell.active_disease_id):
 			_discovered_diseases.append(cell.active_disease_id)
 
@@ -292,7 +305,9 @@ func initialize_field() -> bool:
 			var terrain: TerrainData = terrain_database.get_terrain(cell.terrain_type)
 			if terrain.is_plantable:
 				cell.soil = initial_soil.copy()
-	errors = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+	errors = FieldGridQueries.validate_terrain_assignments(
+		candidate, crop_database, terrain_database
+	)
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	_grid = candidate
@@ -316,7 +331,7 @@ func initialize_field() -> bool:
 	action_queue_changed.emit()
 	field_initialized.emit()
 	last_error = configuration_error
-	return true
+	return true  # gdlint: ignore=max-returns
 
 
 func try_plant(coordinates: Vector2i, crop_type: SimulationEnums.CropType) -> bool:
@@ -354,10 +369,16 @@ func advance_growth() -> bool:
 
 
 func _stage_growth(candidate: FieldGridState) -> String:
-	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+		candidate, crop_database, terrain_database
+	)
 	if not errors.is_empty():
 		return "\n".join(errors)
-	var has_treatments: bool = treatment_controller != null and treatment_controller.treatment_state != null and treatment_controller.treatment_config != null
+	var has_treatments: bool = (
+		treatment_controller != null
+		and treatment_controller.treatment_state != null
+		and treatment_controller.treatment_config != null
+	)
 	for y: int in range(candidate.height):
 		for x: int in range(candidate.width):
 			var cell: FieldCellState = candidate.get_cell(Vector2i(x, y))
@@ -366,9 +387,15 @@ func _stage_growth(candidate: FieldGridState) -> String:
 			var crop: CropData = crop_database.get_crop(cell.crop_type)
 			var vitality_loss_mult: float = 1.0
 			if has_treatments:
-				var mods: TreatmentModifiers = TreatmentResolver.resolve(cell.coordinates, treatment_controller.treatment_state, treatment_controller.treatment_config)
+				var mods: TreatmentModifiers = TreatmentResolver.resolve(
+					cell.coordinates,
+					treatment_controller.treatment_state,
+					treatment_controller.treatment_config
+				)
 				vitality_loss_mult = mods.vitality_loss_mult
-			var result: CropGrowthModel.Result = CropGrowthModel.evaluate(cell, crop, vitality_loss_mult)
+			var result: CropGrowthModel.Result = CropGrowthModel.evaluate(
+				cell, crop, vitality_loss_mult
+			)
 			if not result.errors.is_empty():
 				return "\n".join(result.errors)
 			cell.growth_elapsed_ticks = result.growth_elapsed_ticks
@@ -428,7 +455,9 @@ func transfer_crop(source: Vector2i, destination: Vector2i) -> bool:
 	var cleared: FieldCellState = candidate.get_cell(source)
 	cleared.has_crop = false
 	cleared.reset_crop_state()
-	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+		candidate, crop_database, terrain_database
+	)
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	_grid = candidate
@@ -439,13 +468,15 @@ func transfer_crop(source: Vector2i, destination: Vector2i) -> bool:
 	# Both cells are already committed before any observer receives a signal.
 	_emit_cell_changed(source)
 	_emit_cell_changed(destination)
-	return true
+	return true  # gdlint: ignore=max-returns
 
 
 ## Logic-only bridge; no authoritative grid escapes to Presentation.
 func process_simulation(simulation: SimulationController, diseases: DiseaseDatabase) -> bool:
 	simulation.crop_database = crop_database
-	var before: FieldGridState = _grid.copy() if _grid != null and not _completed.is_empty() else null
+	var before: FieldGridState = (
+		_grid.copy() if _grid != null and not _completed.is_empty() else null
+	)
 	if not simulation.process_turn(_grid, diseases):
 		return false
 	if before != null and _invalidate_bulk_edit(before, _grid):
@@ -454,7 +485,14 @@ func process_simulation(simulation: SimulationController, diseases: DiseaseDatab
 
 
 ## Transaction boundary: no growth or epidemic state survives a failed turn.
-func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseDatabase, weather: WeatherManager = null, turn_index: int = 0, activation: DiseaseActivationController = null, allow_introduction: bool = true) -> bool:
+func advance_simulated_turn(
+	simulation: SimulationController,
+	diseases: DiseaseDatabase,
+	weather: WeatherManager = null,
+	turn_index: int = 0,
+	activation: DiseaseActivationController = null,
+	allow_introduction: bool = true
+) -> bool:
 	last_turn_introduction = null
 	if has_pending_actions():
 		return _fail("Wait for the farmer to finish queued actions before advancing time.")
@@ -476,7 +514,9 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 	var candidate: FieldGridState = _grid.copy()
 	var rng_before: int = simulation.rng.state
 	var jump_turn_before: int = simulation.jump_turn_index
-	var caps_before: Vector3i = Vector3i(simulation.weather_cap_count, simulation.beta_cap_count, simulation.hazard_cap_count)
+	var caps_before: Vector3i = Vector3i(
+		simulation.weather_cap_count, simulation.beta_cap_count, simulation.hazard_cap_count
+	)
 	var reason: String = ""
 	if weather != null and not weather.apply_to_grid(candidate, turn_index):
 		reason = weather.last_error
@@ -487,15 +527,29 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 	if reason.is_empty():
 		for coordinates: Vector2i in _pending_carriage_infections:
 			var exposed: FieldCellState = candidate.get_cell(coordinates)
-			var disease: DiseaseData = diseases.get_disease(_pending_carriage_infections[coordinates])
+			var disease: DiseaseData = diseases.get_disease(
+				_pending_carriage_infections[coordinates]
+			)
 			if DiseaseActivationController.is_eligible(exposed, disease):
 				_initialize_infection(exposed, disease, simulation)
 	var proposal: DiseaseActivationController.Result
 	if reason.is_empty() and activation != null:
-		proposal = activation.evaluate(candidate, diseases, turn_index + 1, simulation.active_disease_filter, allow_introduction)
+		proposal = activation.evaluate(
+			candidate,
+			diseases,
+			turn_index + 1,
+			simulation.active_disease_filter,
+			allow_introduction
+		)
 		reason = "\n".join(proposal.errors)
 		if reason.is_empty() and proposal.request != null:
-			reason = _stage_infection(candidate, proposal.request.coordinates, proposal.request.disease_id, diseases, simulation)
+			reason = _stage_infection(
+				candidate,
+				proposal.request.coordinates,
+				proposal.request.disease_id,
+				diseases,
+				simulation
+			)
 	if reason.is_empty():
 		reason = "\n".join(simulation.validate_turn(candidate, diseases))
 	if not reason.is_empty():
@@ -528,7 +582,12 @@ func advance_simulated_turn(simulation: SimulationController, diseases: DiseaseD
 
 
 ## Debug action; never changes growth, soil, or turn count.
-func seed_infection(coordinates: Vector2i, disease_id: SimulationEnums.DiseaseId, diseases: DiseaseDatabase, simulation: SimulationController) -> bool:
+func seed_infection(
+	coordinates: Vector2i,
+	disease_id: SimulationEnums.DiseaseId,
+	diseases: DiseaseDatabase,
+	simulation: SimulationController
+) -> bool:
 	if _grid == null or diseases == null or simulation == null:
 		return _fail("Initialize the field and assign simulation/catalog first.")
 	var candidate: FieldGridState = _grid.copy()
@@ -549,7 +608,13 @@ func seed_infection(coordinates: Vector2i, disease_id: SimulationEnums.DiseaseId
 
 
 ## Shared by manual debug seeding and automatic staged game introductions.
-func _stage_infection(candidate: FieldGridState, coordinates: Vector2i, disease_id: SimulationEnums.DiseaseId, diseases: DiseaseDatabase, simulation: SimulationController) -> String:
+func _stage_infection(
+	candidate: FieldGridState,
+	coordinates: Vector2i,
+	disease_id: SimulationEnums.DiseaseId,
+	diseases: DiseaseDatabase,
+	simulation: SimulationController
+) -> String:
 	var disease: DiseaseData = diseases.get_disease(disease_id)
 	var seeded: FieldCellState = candidate.get_cell(coordinates)
 	if not DiseaseActivationController.is_eligible(seeded, disease):
@@ -559,13 +624,21 @@ func _stage_infection(candidate: FieldGridState, coordinates: Vector2i, disease_
 	return "\n".join(simulation.validate_turn(candidate, diseases))
 
 
-func _initialize_infection(seeded: FieldCellState, disease: DiseaseData, simulation: SimulationController) -> void:
+func _initialize_infection(
+	seeded: FieldCellState, disease: DiseaseData, simulation: SimulationController
+) -> void:
 	seeded.has_active_disease = true
 	seeded.active_disease_id = disease.disease_id
 	seeded.sir_state = SimulationEnums.SIRState.I
 	seeded.removed_outcome = SimulationEnums.RemovedOutcome.NONE
-	var algorithm: int = disease.default_algorithm if simulation.algorithm_override == -1 else simulation.algorithm_override
-	seeded.infected_fraction = 1.0 if algorithm == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR else 0.2
+	var algorithm: int = (
+		disease.default_algorithm
+		if simulation.algorithm_override == -1
+		else simulation.algorithm_override
+	)
+	seeded.infected_fraction = (
+		1.0 if algorithm == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR else 0.2
+	)
 	seeded.susceptible_fraction = 1.0 - seeded.infected_fraction
 
 
@@ -613,9 +686,11 @@ func _planting_error(coordinates: Vector2i, crop_type: SimulationEnums.CropType)
 		return "%s cannot be planted." % terrain.display_name
 	if not terrain.allowed_crops.has(crop_type):
 		return "%s cannot grow on %s." % [crop.display_name, terrain.display_name]
-	if not FieldGridQueries.can_plant(_grid, coordinates, crop_type, crop_database, terrain_database):
+	if not FieldGridQueries.can_plant(
+		_grid, coordinates, crop_type, crop_database, terrain_database
+	):
 		return "The tile or crop configuration is invalid; check soil and catalog values."
-	return ""
+	return ""  # gdlint: ignore=max-returns
 
 
 func _fail(message: String) -> bool:
@@ -648,10 +723,20 @@ func _emit_cell_changed(coordinates: Vector2i, changed: bool = true) -> void:
 ## Growth and the simulation bridge only edit these crop fields.
 func _crop_values(cell: FieldCellState) -> Array:
 	return [
-		cell.has_crop, cell.crop_type, cell.growth_elapsed_ticks, cell.growth_remainder,
-		cell.vitality, cell.yield_quality_loss, cell.sir_state, cell.removed_outcome,
-		cell.has_active_disease, cell.active_disease_id, cell.susceptible_fraction,
-		cell.exposed_fraction, cell.infected_fraction, cell.recovered_immune_fraction,
+		cell.has_crop,
+		cell.crop_type,
+		cell.growth_elapsed_ticks,
+		cell.growth_remainder,
+		cell.vitality,
+		cell.yield_quality_loss,
+		cell.sir_state,
+		cell.removed_outcome,
+		cell.has_active_disease,
+		cell.active_disease_id,
+		cell.susceptible_fraction,
+		cell.exposed_fraction,
+		cell.infected_fraction,
+		cell.recovered_immune_fraction,
 		cell.dead_fraction,
 	]
 
@@ -679,14 +764,24 @@ func _history_conflicts() -> bool:
 		var entry: CompletedAction = _completed[index]
 		if check_treatment and entry.treatment_after != null:
 			check_treatment = false
-			if treatment_controller != entry.treatment_owner or treatment_controller.treatment_state == null:
+			if (
+				treatment_controller != entry.treatment_owner
+				or treatment_controller.treatment_state == null
+			):
 				return true
 			var live: TreatmentState = treatment_controller.treatment_state
-			if treatment_controller.resource_budget != entry.resources_after or live.to_dict() != entry.treatment_after.to_dict() or live.events != entry.treatment_after.events:
+			if (
+				treatment_controller.resource_budget != entry.resources_after
+				or live.to_dict() != entry.treatment_after.to_dict()
+				or live.events != entry.treatment_after.events
+			):
 				return true
 		if check_harvest and not entry.harvest_after.is_empty():
 			check_harvest = false
-			if game_state_manager != entry.harvest_owner or game_state_manager.capture_harvest_totals() != entry.harvest_after:
+			if (
+				game_state_manager != entry.harvest_owner
+				or game_state_manager.capture_harvest_totals() != entry.harvest_after
+			):
 				return true
 	return false
 
@@ -694,11 +789,25 @@ func _history_conflicts() -> bool:
 func can_undo_action() -> bool:
 	if game_state_manager != null and not game_state_manager.is_playing():
 		return false
-	return has_pending_actions() or (not _completed.is_empty() and _actions_remaining < _max_actions and not _history_conflicts() and _can_restore_item(_completed.back()))
+	return (
+		has_pending_actions()
+		or (
+			not _completed.is_empty()
+			and _actions_remaining < _max_actions
+			and not _history_conflicts()
+			and _can_restore_item(_completed.back())
+		)
+	)
 
 
 func _can_restore_item(entry: CompletedAction) -> bool:
-	return entry.consumed_item.is_empty() or (shop_controller != null and shop_controller.owned_quantity(entry.consumed_item) < ShopController.MAX_AMOUNT)
+	return (
+		entry.consumed_item.is_empty()
+		or (
+			shop_controller != null
+			and shop_controller.owned_quantity(entry.consumed_item) < ShopController.MAX_AMOUNT
+		)
+	)
 
 
 func undo_action() -> bool:
@@ -728,7 +837,9 @@ func undo_action() -> bool:
 		for cell: FieldCellState in entry.cells:
 			if not candidate.set_cell(cell.copy()):
 				return _fail("Undo could not restore a plot.")
-		var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+		var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+			candidate, crop_database, terrain_database
+		)
 		if not errors.is_empty():
 			return _fail("\n".join(errors))
 		_grid = candidate
@@ -764,7 +875,7 @@ func undo_action() -> bool:
 	actions_remaining_changed.emit(_actions_remaining, _max_actions)
 	action_queue_changed.emit()
 	_publishing_action = false
-	return true
+	return true  # gdlint: ignore=max-returns
 
 
 func has_pending_actions() -> bool:
@@ -776,7 +887,7 @@ func count_queued_treatments() -> int:
 	var count: int = 0
 	for action: FieldAction in _actions:
 		match action.kind:
-			SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, SimulationEnums.FieldActionKind.APPLY_PROTECTANT, SimulationEnums.FieldActionKind.APPLY_ENHANCER, SimulationEnums.FieldActionKind.APPLY_INSECTICIDE:
+			FUNGICIDE, BACTERICIDE, PROTECTANT, ENHANCER, INSECTICIDE:
 				count += 1
 	return count
 
@@ -817,13 +928,23 @@ func action_error(action: FieldAction, check_reservations: bool = true) -> Strin
 		return "Choose a tile inside the field."
 	if check_reservations:
 		var reserved: Array[Vector2i] = get_queued_coordinates()
-		if reserved.has(action.target) or (action.kind == SimulationEnums.FieldActionKind.MOVE_CROP and reserved.has(action.source)):
+		if (
+			reserved.has(action.target)
+			or (
+				action.kind == SimulationEnums.FieldActionKind.MOVE_CROP
+				and reserved.has(action.source)
+			)
+		):
 			return "This plot already has a queued action."
 	match action.kind:
 		SimulationEnums.FieldActionKind.REMOVE_CROP:
 			return "Choose a crop to remove." if not cell.has_crop else ""
 		SimulationEnums.FieldActionKind.DIG_GRASS:
-			if cell.has_fence or cell.has_crop or cell.terrain_type != SimulationEnums.TerrainType.GRASS:
+			if (
+				cell.has_fence
+				or cell.has_crop
+				or cell.terrain_type != SimulationEnums.TerrainType.GRASS
+			):
 				return "Hoe requires empty grass."
 			if initial_soil == null or not initial_soil.validate().is_empty():
 				return "Configure valid initial soil before digging."
@@ -840,15 +961,27 @@ func action_error(action: FieldAction, check_reservations: bool = true) -> Strin
 				return "Choose a crop and a different compatible empty plot."
 			return _planting_error(action.target, origin.crop_type)
 		SimulationEnums.FieldActionKind.HARVEST:
-			return "Choose a mature crop." if not cell.is_mature(crop_database.get_crop(cell.crop_type)) else ""
+			return (
+				"Choose a mature crop."
+				if not cell.is_mature(crop_database.get_crop(cell.crop_type))
+				else ""
+			)
 		SimulationEnums.FieldActionKind.WATER_SOIL, SimulationEnums.FieldActionKind.FERTILIZE:
 			if cell.soil == null:
 				return "Choose a tile with soil."
 			var amount: Vector3 = action.additions
-			if not amount.is_finite() or amount.x < 0.0 or amount.y < 0.0 or amount.z < 0.0 or amount.x > 1.0 or amount.y > 1.0 or amount.z > 1.0:
+			if (
+				not amount.is_finite()
+				or amount.x < 0.0
+				or amount.y < 0.0
+				or amount.z < 0.0
+				or amount.x > 1.0
+				or amount.y > 1.0
+				or amount.z > 1.0
+			):
 				return "Soil additions must be finite and in [0, 1]."
 			return ""
-		SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, SimulationEnums.FieldActionKind.APPLY_PROTECTANT, SimulationEnums.FieldActionKind.APPLY_ENHANCER, SimulationEnums.FieldActionKind.APPLY_INSECTICIDE:
+		FUNGICIDE, BACTERICIDE, PROTECTANT, ENHANCER, INSECTICIDE:
 			if treatment_controller == null:
 				return "Treatments are not configured."
 			return treatment_controller.action_error(action, _grid)
@@ -858,12 +991,18 @@ func action_error(action: FieldAction, check_reservations: bool = true) -> Strin
 			return "This tile is already fenced." if cell.has_fence else ""
 		SimulationEnums.FieldActionKind.REMOVE_FENCE:
 			return "Choose a fence to remove." if not cell.has_fence else ""
-	return "Unknown action."
+	return "Unknown action."  # gdlint: ignore=max-returns
 
 
 func _conversion_catalog_error(terrain_type: SimulationEnums.TerrainType) -> String:
-	var terrain: TerrainData = terrain_database.get_terrain(terrain_type) if terrain_database != null else null
-	return "Conversion requires a valid plantable terrain definition." if terrain == null or not terrain.is_plantable or not terrain.validate().is_empty() else ""
+	var terrain: TerrainData = (
+		terrain_database.get_terrain(terrain_type) if terrain_database != null else null
+	)
+	return (
+		"Conversion requires a valid plantable terrain definition."
+		if terrain == null or not terrain.is_plantable or not terrain.validate().is_empty()
+		else ""
+	)
 
 
 ## Enqueue a copied intent. Reserving coordinates never changes field state.
@@ -892,7 +1031,13 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 		return _fail("Ignored an outdated arrival.")
 	var action: FieldAction = _actions[0]
 	var reason: String = action_error(action, false)
-	if action.target_revision != _revisions.get(action.target, 0) or (action.kind == SimulationEnums.FieldActionKind.MOVE_CROP and action.source_revision != _revisions.get(action.source, 0)):
+	if (
+		action.target_revision != _revisions.get(action.target, 0)
+		or (
+			action.kind == SimulationEnums.FieldActionKind.MOVE_CROP
+			and action.source_revision != _revisions.get(action.source, 0)
+		)
+	):
 		reason = "The plot changed while the farmer was walking; action cancelled."
 	if not reason.is_empty():
 		_actions.pop_front()
@@ -928,7 +1073,9 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 	_committing_action = true
 	var success: bool = false
 	var harvest: HarvestResult = null
-	var contact_coordinates: Vector2i = action.source if action.kind == SimulationEnums.FieldActionKind.MOVE_CROP else action.target
+	var contact_coordinates: Vector2i = (
+		action.source if action.kind == SimulationEnums.FieldActionKind.MOVE_CROP else action.target
+	)
 	var contact: FieldCellState = _grid.get_cell(contact_coordinates)
 	var pickup: DiseaseData = null
 	if diseases != null and contact != null and contact.has_crop and contact.has_active_disease:
@@ -947,9 +1094,11 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 			success = harvest.success
 		SimulationEnums.FieldActionKind.WATER_SOIL, SimulationEnums.FieldActionKind.FERTILIZE:
 			success = apply_soil_additions(action.target, action.additions)
-		SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, SimulationEnums.FieldActionKind.APPLY_PROTECTANT, SimulationEnums.FieldActionKind.APPLY_ENHANCER, SimulationEnums.FieldActionKind.APPLY_INSECTICIDE:
+		FUNGICIDE, BACTERICIDE, PROTECTANT, ENHANCER, INSECTICIDE:
 			if treatment_controller != null:
-				success = treatment_controller.commit_treatment(action, _grid, _current_turn_index, false)
+				success = treatment_controller.commit_treatment(
+					action, _grid, _current_turn_index, false
+				)
 				last_error = treatment_controller.last_error
 			else:
 				success = _fail("Treatments are not configured.")
@@ -1000,8 +1149,14 @@ func arrive_at_action(action_id: int, stop: Vector2i, diseases: DiseaseDatabase 
 	return success
 
 
-func _resolve_disease_carriage(target: Vector2i, contact: Vector2i, pickup: DiseaseData, diseases: DiseaseDatabase) -> void:
-	if pickup != null and _pickup_protection_turns == 0 and _carriage_rng.randf() < DISEASE_PICKUP_CHANCE:
+func _resolve_disease_carriage(
+	target: Vector2i, contact: Vector2i, pickup: DiseaseData, diseases: DiseaseDatabase
+) -> void:
+	if (
+		pickup != null
+		and _pickup_protection_turns == 0
+		and _carriage_rng.randf() < DISEASE_PICKUP_CHANCE
+	):
 		if is_cleaning_set_complete():
 			_clean_equipment.clear()
 		var pickup_record: DiseaseActivationRequest = DiseaseActivationRequest.new()
@@ -1038,7 +1193,9 @@ func _convert_terrain(action: FieldAction) -> bool:
 		cell.soil = initial_soil.copy()
 	else:
 		cell.terrain_type = SimulationEnums.TerrainType.PADDY_MUD
-	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+		candidate, crop_database, terrain_database
+	)
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	_grid = candidate
@@ -1057,7 +1214,9 @@ func _apply_fence(action: FieldAction) -> bool:
 	cell.terrain_type = SimulationEnums.TerrainType.GRASS
 	cell.soil = null
 	cell.has_fence = true
-	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+		candidate, crop_database, terrain_database
+	)
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	_grid = candidate
@@ -1071,7 +1230,9 @@ func _remove_fence(action: FieldAction) -> bool:
 	var candidate: FieldGridState = _grid.copy()
 	var cell: FieldCellState = candidate.get_cell(action.target)
 	cell.has_fence = false
-	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(candidate, crop_database, terrain_database)
+	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+		candidate, crop_database, terrain_database
+	)
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	_grid = candidate
@@ -1095,7 +1256,9 @@ func harvest_crop(coordinates: Vector2i) -> HarvestResult:
 			if crop == null or not cell.is_mature(crop):
 				result.reason = "This crop is not mature yet."
 			else:
-				var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(_grid, crop_database, terrain_database)
+				var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+					_grid, crop_database, terrain_database
+				)
 				if not errors.is_empty():
 					result.reason = "\n".join(errors)
 				else:
@@ -1121,9 +1284,19 @@ func harvest_crop(coordinates: Vector2i) -> HarvestResult:
 func apply_soil_additions(coordinates: Vector2i, additions: Vector3) -> bool:
 	if _grid == null:
 		return _fail("Initialize the field before using soil tools.")
-	if not additions.is_finite() or additions.x < 0.0 or additions.y < 0.0 or additions.z < 0.0 or additions.x > 1.0 or additions.y > 1.0 or additions.z > 1.0:
+	if (
+		not additions.is_finite()
+		or additions.x < 0.0
+		or additions.y < 0.0
+		or additions.z < 0.0
+		or additions.x > 1.0
+		or additions.y > 1.0
+		or additions.z > 1.0
+	):
 		return _fail("Soil additions must be finite and in [0, 1].")
-	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(_grid, crop_database, terrain_database)
+	var errors: PackedStringArray = FieldGridQueries.validate_terrain_assignments(
+		_grid, crop_database, terrain_database
+	)
 	if not errors.is_empty():
 		return _fail("\n".join(errors))
 	var cell: FieldCellState = _grid.get_cell(coordinates)
@@ -1134,10 +1307,15 @@ func apply_soil_additions(coordinates: Vector2i, additions: Vector3) -> bool:
 	soil.moisture = minf(1.0, soil.moisture + additions.x)
 	soil.nitrogen = minf(1.0, soil.nitrogen + additions.y)
 	soil.potassium = minf(1.0, soil.potassium + additions.z)
-	if soil.moisture == cell.soil.moisture and soil.nitrogen == cell.soil.nitrogen and soil.potassium == cell.soil.potassium:
+	if (
+		soil.moisture == cell.soil.moisture
+		and soil.nitrogen == cell.soil.nitrogen
+		and soil.potassium == cell.soil.potassium
+	):
 		last_error = ""
 		return true
 	_grid = candidate
 	last_error = ""
 	_emit_cell_changed(coordinates)
 	return true
+# gdlint: ignore=max-file-lines

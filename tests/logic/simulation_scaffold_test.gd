@@ -13,7 +13,12 @@ class Probe:
 		observed_growth = grid_state.get_cell(Vector2i.ZERO).growth_elapsed_ticks
 		return super.process_turn(grid_state, diseases)
 
-	func _evaluate_cell(cell_state: FieldCellState, disease: DiseaseData, neighbors: Array[FieldCellState], environment: AbioticState) -> FieldCellState:
+	func _evaluate_cell(
+		cell_state: FieldCellState,
+		disease: DiseaseData,
+		neighbors: Array[FieldCellState],
+		environment: AbioticState
+	) -> FieldCellState:
 		evaluated += 1
 		neighbor_count = neighbors.size()
 		return super._evaluate_cell(cell_state, disease, neighbors, environment)
@@ -25,7 +30,9 @@ var failures: int = 0
 func _initialize() -> void:
 	var farming: FarmingController = FarmingController.new()
 	farming.crop_database = load("res://src/data/databases/crop_database.tres") as CropDatabase
-	farming.terrain_database = load("res://src/data/databases/terrain_database.tres") as TerrainDatabase
+	farming.terrain_database = (
+		load("res://src/data/databases/terrain_database.tres") as TerrainDatabase
+	)
 	farming.initial_soil = SoilState.new()
 	farming.initial_abiotic = AbioticState.new()
 	check(farming.initialize_field(), "Initialize")
@@ -34,8 +41,12 @@ func _initialize() -> void:
 	var probe: Probe = Probe.new()
 	turns.farming_controller = farming
 	turns.simulation_controller = probe
-	turns.turn_completed.connect(func(index: int) -> void:
-		check(index == 1 and probe.calls == 1 and probe.observed_growth == 1, "Growth -> Simulation -> UI")
+	turns.turn_completed.connect(
+		func(index: int) -> void:
+			check(
+				index == 1 and probe.calls == 1 and probe.observed_growth == 1,
+				"Growth -> Simulation -> UI"
+			)
 	)
 	check(turns.advance_turn(), "Empty catalog turn")
 	check(probe.evaluated == 0, "Empty catalog skips evaluation")
@@ -51,13 +62,22 @@ func _initialize() -> void:
 	check(cell.susceptible_fraction == 1.0, "Stub preserves compartments")
 	check(farming.clear_crop(Vector2i.ZERO), "Clear")
 	cell = farming.get_grid_snapshot().get_cell(Vector2i.ZERO)
-	check(not cell.has_crop and cell.susceptible_fraction == 0.0 and cell.validate().is_empty(), "Clear resets valid empty state")
+	check(
+		not cell.has_crop and cell.susceptible_fraction == 0.0 and cell.validate().is_empty(),
+		"Clear resets valid empty state"
+	)
 	check(farming.try_plant(Vector2i.ZERO, SimulationEnums.CropType.SUGARCANE), "Replant")
 	cell = farming.get_grid_snapshot().get_cell(Vector2i.ZERO)
-	check(cell.susceptible_fraction == 1.0 and cell.growth_elapsed_ticks == 0, "Replant resets healthy state")
+	check(
+		cell.susceptible_fraction == 1.0 and cell.growth_elapsed_ticks == 0,
+		"Replant resets healthy state"
+	)
 	turns.disease_database.diseases.append(null)
 	check(not turns.advance_turn(), "Invalid catalog rejected before growth")
-	check(farming.get_grid_snapshot().get_cell(Vector2i.ZERO).growth_elapsed_ticks == 0, "No partial growth on invalid catalog")
+	check(
+		farming.get_grid_snapshot().get_cell(Vector2i.ZERO).growth_elapsed_ticks == 0,
+		"No partial growth on invalid catalog"
+	)
 	turns.disease_database.diseases.resize(1)
 	var authoritative: FieldGridState = farming.get("_grid") as FieldGridState
 	var latent: FieldCellState = authoritative.get_cell(Vector2i.ZERO)
@@ -66,7 +86,10 @@ func _initialize() -> void:
 	latent.exposed_fraction = 0.5
 	probe.algorithm_override = SimulationEnums.SimulationAlgorithm.SPATIAL_SIR
 	check(not turns.advance_turn(), "Incompatible switch rejected by turn controller")
-	check(latent.growth_elapsed_ticks == 0 and turns.turn_index == 1 and probe.calls == 3, "Rejected switch neither grows nor invokes simulation nor emits UI")
+	check(
+		latent.growth_elapsed_ticks == 0 and turns.turn_index == 1 and probe.calls == 3,
+		"Rejected switch neither grows nor invokes simulation nor emits UI"
+	)
 	turns.free()
 	farming.free()
 	if failures == 0:

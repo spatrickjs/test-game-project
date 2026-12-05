@@ -4,6 +4,10 @@ extends SceneTree
 ## expiry, monotonic resistance, enhancer neutrality, determinism, cost
 ## accounting, queue gating, save round-trip.
 
+const CROP_DATABASE_PATH := "res://src/data/databases/crop_database.tres"
+const DISEASE_DATABASE_PATH := "res://src/data/databases/default_disease_database.tres"
+const TREATMENT_CONFIG_PATH := "res://src/data/treatments/treatment_config.tres"
+
 var failures: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -28,8 +32,8 @@ func _initialize() -> void:
 
 func _make_setup() -> Dictionary:
 	var tc: TreatmentController = TreatmentController.new()
-	tc.treatment_config = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	tc.disease_database = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	tc.treatment_config = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
+	tc.disease_database = (load(DISEASE_DATABASE_PATH) as DiseaseDatabase)
 	tc.treatment_state = TreatmentState.new()
 	var grid: FieldGridState = FieldGridState.new()
 	grid.initialize(7, 7, AbioticState.new())
@@ -69,14 +73,27 @@ func _prop_no_stacking() -> void:
 		var target: Vector2i = Vector2i(_rng.randi_range(1, 5), _rng.randi_range(1, 5))
 		_infect(grid, target, SimulationEnums.DiseaseId.RICE_BLAST)
 		# Apply once
-		tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0)
-		var mods1: TreatmentModifiers = TreatmentResolver.resolve(target, tc.treatment_state, tc.treatment_config)
+		tc.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0
+		)
+		var mods1: TreatmentModifiers = TreatmentResolver.resolve(
+			target, tc.treatment_state, tc.treatment_config
+		)
 		# Apply again (refresh, same potency)
 		tc.treatment_state.set_cooldown(&"fungicide", 0)
-		tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0)
-		var mods2: TreatmentModifiers = TreatmentResolver.resolve(target, tc.treatment_state, tc.treatment_config)
+		tc.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0
+		)
+		var mods2: TreatmentModifiers = TreatmentResolver.resolve(
+			target, tc.treatment_state, tc.treatment_config
+		)
 		if mods2.hazard_mult < mods1.hazard_mult - 0.001:
-			fail("No stacking: second application should not be stronger, %f < %f" % [mods2.hazard_mult, mods1.hazard_mult])
+			fail(
+				(
+					"No stacking: second application should not be stronger, %f < %f"
+					% [mods2.hazard_mult, mods1.hazard_mult]
+				)
+			)
 			return
 
 
@@ -89,8 +106,12 @@ func _prop_mismatch_noop() -> void:
 		var target: Vector2i = Vector2i(_rng.randi_range(1, 5), _rng.randi_range(1, 5))
 		_infect(grid, target, SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT)
 		# Apply fungicide (mismatch: bacterial vs fungal)
-		tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0)
-		var mods: TreatmentModifiers = TreatmentResolver.resolve(target, tc.treatment_state, tc.treatment_config)
+		tc.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0
+		)
+		var mods: TreatmentModifiers = TreatmentResolver.resolve(
+			target, tc.treatment_state, tc.treatment_config
+		)
 		if absf(mods.hazard_mult - 1.0) > 0.001:
 			fail("Mismatch no-op: hazard_mult should be 1.0, got %f" % mods.hazard_mult)
 			return
@@ -101,7 +122,7 @@ func _prop_mismatch_noop() -> void:
 
 # Property: Bounds — resolved multipliers stay within configured clamps
 func _prop_bounds() -> void:
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	for trial: int in range(20):
 		var s: Dictionary = _make_setup()
 		var tc: TreatmentController = s["tc"]
@@ -109,30 +130,46 @@ func _prop_bounds() -> void:
 		var target: Vector2i = Vector2i(_rng.randi_range(1, 5), _rng.randi_range(1, 5))
 		_infect(grid, target, SimulationEnums.DiseaseId.RICE_BLAST)
 		# Apply fungicide + enhancer
-		tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0)
+		tc.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, target), grid, 0
+		)
 		tc.treatment_state.set_cooldown(&"enhancer", 0)
-		tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0)
+		tc.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0
+		)
 		var mods: TreatmentModifiers = TreatmentResolver.resolve(target, tc.treatment_state, config)
 		if mods.hazard_mult < config.min_hazard_mult - 0.001:
-			fail("Bounds: hazard_mult below floor, %f < %f" % [mods.hazard_mult, config.min_hazard_mult])
+			fail(
+				(
+					"Bounds: hazard_mult below floor, %f < %f"
+					% [mods.hazard_mult, config.min_hazard_mult]
+				)
+			)
 			return
 		if mods.gamma_scale > config.max_gamma_scale + 0.001:
-			fail("Bounds: gamma_scale above ceiling, %f > %f" % [mods.gamma_scale, config.max_gamma_scale])
+			fail(
+				(
+					"Bounds: gamma_scale above ceiling, %f > %f"
+					% [mods.gamma_scale, config.max_gamma_scale]
+				)
+			)
 			return
 
 
 # Property: Compartment sum invariant — fractions still sum to 1.0 after treated turns
 func _prop_compartment_sum_invariant() -> void:
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	var db: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
-	var crops: CropDatabase = load("res://src/data/databases/crop_database.tres") as CropDatabase
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
+	var db: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
+	var crops: CropDatabase = load(CROP_DATABASE_PATH) as CropDatabase
 	for algo: int in [0, 1]:
 		for trial: int in range(5):
 			var s: Dictionary = _make_setup()
 			var tc: TreatmentController = s["tc"]
 			var grid: FieldGridState = s["grid"]
 			_infect(grid, Vector2i(3, 3), SimulationEnums.DiseaseId.RICE_BLAST)
-			tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(3, 3)), grid, 0)
+			tc.commit_treatment(
+				_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(3, 3)), grid, 0
+			)
 			var sim: SimulationController = SimulationController.new()
 			sim.rng.seed = trial * 100
 			sim.crop_database = crops
@@ -149,15 +186,23 @@ func _prop_compartment_sum_invariant() -> void:
 					var cell: FieldCellState = grid.get_cell(Vector2i(x, y))
 					if not cell.has_crop:
 						continue
-					var sum: float = cell.susceptible_fraction + cell.exposed_fraction + cell.infected_fraction + cell.recovered_immune_fraction + cell.dead_fraction
+					var sum: float = (
+						cell.susceptible_fraction
+						+ cell.exposed_fraction
+						+ cell.infected_fraction
+						+ cell.recovered_immune_fraction
+						+ cell.dead_fraction
+					)
 					if absf(sum - 1.0) > 0.001:
-						fail("Invariant: fractions sum to %f at (%d,%d) algo %d" % [sum, x, y, algo])
+						fail(
+							"Invariant: fractions sum to %f at (%d,%d) algo %d" % [sum, x, y, algo]
+						)
 						return
 
 
 # Property: Expiry — effects vanish after exactly duration_turns completed turns
 func _prop_expiry_exact() -> void:
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	for t: TreatmentData in config.treatments:
 		if t == null or t.treatment_id == &"insecticide":
 			continue
@@ -167,7 +212,15 @@ func _prop_expiry_exact() -> void:
 		var target: Vector2i = Vector2i(3, 3)
 		# Infect for curative treatments
 		if t.applies_to == TreatmentData.AppliesTo.INFECTED:
-			_infect(grid, target, SimulationEnums.DiseaseId.RICE_BLAST if t.allowed_categories.has(0) else SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT)
+			_infect(
+				grid,
+				target,
+				(
+					SimulationEnums.DiseaseId.RICE_BLAST
+					if t.allowed_categories.has(0)
+					else SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT
+				)
+			)
 		# Apply
 		var action: FieldAction = FieldAction.new()
 		action.kind = TreatmentController.treatment_id_to_kind(t.treatment_id)
@@ -177,12 +230,22 @@ func _prop_expiry_exact() -> void:
 		for i: int in range(t.duration_turns - 1):
 			tc.advance_turn(i + 1)
 		if tc.treatment_state.get_effect(target, t.treatment_id) == null:
-			fail("Expiry: %s should still be active at turn %d" % [String(t.treatment_id), t.duration_turns - 1])
+			fail(
+				(
+					"Expiry: %s should still be active at turn %d"
+					% [String(t.treatment_id), t.duration_turns - 1]
+				)
+			)
 			continue
 		# Should be expired at duration
 		tc.advance_turn(t.duration_turns)
 		if tc.treatment_state.get_effect(target, t.treatment_id) != null:
-			fail("Expiry: %s should expire after %d turns" % [String(t.treatment_id), t.duration_turns])
+			fail(
+				(
+					"Expiry: %s should expire after %d turns"
+					% [String(t.treatment_id), t.duration_turns]
+				)
+			)
 
 
 # Property: Monotonic resistance — more uses never raise potency
@@ -194,10 +257,17 @@ func _prop_monotonic_resistance() -> void:
 	var prev_potency: float = 1.0
 	for i: int in range(8):
 		tc.treatment_state.set_cooldown(&"fungicide", 0)
-		tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i)
+		tc.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i
+		)
 		var e: TreatmentEffect = tc.treatment_state.get_effect(Vector2i(0, 0), &"fungicide")
 		if e != null and e.potency > prev_potency + 0.001:
-			fail("Monotonic resistance: potency increased at use %d: %f > %f" % [i, e.potency, prev_potency])
+			fail(
+				(
+					"Monotonic resistance: potency increased at use %d: %f > %f"
+					% [i, e.potency, prev_potency]
+				)
+			)
 			return
 		if e != null:
 			prev_potency = e.potency
@@ -213,7 +283,9 @@ func _prop_enhancer_neutrality() -> void:
 		_infect(grid, target, SimulationEnums.DiseaseId.RICE_TUNGRO)
 		var before_inf: float = grid.get_cell(target).infected_fraction
 		var before_act: bool = grid.get_cell(target).has_active_disease
-		tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0)
+		tc.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0
+		)
 		var cell: FieldCellState = grid.get_cell(target)
 		if cell.infected_fraction != before_inf:
 			fail("Enhancer neutrality: infection fraction changed")
@@ -221,7 +293,9 @@ func _prop_enhancer_neutrality() -> void:
 		if cell.has_active_disease != before_act:
 			fail("Enhancer neutrality: active disease changed")
 			return
-		var mods: TreatmentModifiers = TreatmentResolver.resolve(target, tc.treatment_state, tc.treatment_config)
+		var mods: TreatmentModifiers = TreatmentResolver.resolve(
+			target, tc.treatment_state, tc.treatment_config
+		)
 		if absf(mods.gamma_scale - 1.0) > 0.001:
 			fail("Enhancer neutrality: gamma changed to %f" % mods.gamma_scale)
 			return
@@ -229,9 +303,9 @@ func _prop_enhancer_neutrality() -> void:
 
 # Property: Determinism — same seed and actions give the same state
 func _prop_determinism() -> void:
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	var db: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
-	var crops: CropDatabase = load("res://src/data/databases/crop_database.tres") as CropDatabase
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
+	var db: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
+	var crops: CropDatabase = load(CROP_DATABASE_PATH) as CropDatabase
 	for algo: int in [0, 1, 2]:
 		var grid1: FieldGridState = FieldGridState.new()
 		grid1.initialize(5, 5, AbioticState.new())
@@ -249,8 +323,12 @@ func _prop_determinism() -> void:
 			_infect(g, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
 		var tc1: TreatmentController = _make_controller_for_prop(config)
 		var tc2: TreatmentController = _make_controller_for_prop(config)
-		tc1.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid1, 0)
-		tc2.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid2, 0)
+		tc1.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid1, 0
+		)
+		tc2.commit_treatment(
+			_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid2, 0
+		)
 		var sim1: SimulationController = SimulationController.new()
 		sim1.rng.seed = 77
 		sim1.crop_database = crops
@@ -273,14 +351,19 @@ func _prop_determinism() -> void:
 				var c1: FieldCellState = grid1.get_cell(Vector2i(x, y))
 				var c2: FieldCellState = grid2.get_cell(Vector2i(x, y))
 				if absf(c1.infected_fraction - c2.infected_fraction) > 0.0001:
-					fail("Determinism: mismatch at (%d,%d) algo %d: %f vs %f" % [x, y, algo, c1.infected_fraction, c2.infected_fraction])
+					fail(
+						(
+							"Determinism: mismatch at (%d,%d) algo %d: %f vs %f"
+							% [x, y, algo, c1.infected_fraction, c2.infected_fraction]
+						)
+					)
 					return
 
 
 func _make_controller_for_prop(config: TreatmentConfig) -> TreatmentController:
 	var tc: TreatmentController = TreatmentController.new()
 	tc.treatment_config = config
-	tc.disease_database = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	tc.disease_database = (load(DISEASE_DATABASE_PATH) as DiseaseDatabase)
 	tc.treatment_state = TreatmentState.new()
 	return tc
 
@@ -296,12 +379,23 @@ func _prop_cost_accounting() -> void:
 	# Cost is 0 for all treatments, so this should still work
 	# But cooldown discard should not log usage
 	tc.treatment_state.set_cooldown(&"fungicide", 5)
-	var before_usage: int = tc.treatment_state.usage_count(TreatmentData.ResistanceGroup.FUNGICIDE, 10, 0)
+	var before_usage: int = tc.treatment_state.usage_count(
+		TreatmentData.ResistanceGroup.FUNGICIDE, 10, 0
+	)
 	# Commit fails (on cooldown)
-	tc.commit_treatment(_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
-	var after_usage: int = tc.treatment_state.usage_count(TreatmentData.ResistanceGroup.FUNGICIDE, 10, 0)
+	tc.commit_treatment(
+		_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
+	var after_usage: int = tc.treatment_state.usage_count(
+		TreatmentData.ResistanceGroup.FUNGICIDE, 10, 0
+	)
 	if after_usage != before_usage:
-		fail("Cost accounting: discarded action should not log usage, %d -> %d" % [before_usage, after_usage])
+		fail(
+			(
+				"Cost accounting: discarded action should not log usage, %d -> %d"
+				% [before_usage, after_usage]
+			)
+		)
 
 
 # Property: Queue gating — no treatment takes effect without a commit

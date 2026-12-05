@@ -32,17 +32,31 @@ enum SourceMode { INSPECTOR, CLIMATE_RESOURCE, CSV }
 var last_error: String = ""
 var last_moisture_summary: String = ""
 
+
 func validate_configuration() -> PackedStringArray:
 	var errors: PackedStringArray = PackedStringArray()
 	if not enabled:
 		return errors
 	if source_mode != SourceMode.INSPECTOR:
 		errors.append("External climate sources are not implemented. Select Inspector mode.")
-	for key: StringName in [&"rainfall_per_turn", &"evaporation_per_turn", &"ambient_humidity", &"humidity_reference", &"rainfall_amplitude"]:
+	for key: StringName in [
+		&"rainfall_per_turn",
+		&"evaporation_per_turn",
+		&"ambient_humidity",
+		&"humidity_reference",
+		&"rainfall_amplitude"
+	]:
 		var value: float = get(key)
 		if not is_finite(value) or value < 0.0 or value > 1.0:
 			errors.append("%s must be finite and in [0, 1]." % key)
-	for key: StringName in [&"rainfall_moisture_scale", &"temperature_evaporation_sensitivity", &"humidity_evaporation_sensitivity", &"minimum_evaporation_factor", &"maximum_evaporation_factor", &"temperature_amplitude"]:
+	for key: StringName in [
+		&"rainfall_moisture_scale",
+		&"temperature_evaporation_sensitivity",
+		&"humidity_evaporation_sensitivity",
+		&"minimum_evaporation_factor",
+		&"maximum_evaporation_factor",
+		&"temperature_amplitude"
+	]:
 		var value: float = get(key)
 		if not is_finite(value) or value < 0.0:
 			errors.append("%s must be finite and nonnegative." % key)
@@ -58,6 +72,7 @@ func validate_configuration() -> PackedStringArray:
 		errors.append("Temperature fluctuation crosses absolute zero.")
 	return errors
 
+
 func apply_to_grid(staged_grid: FieldGridState, turn_index: int) -> bool:
 	last_error = ""
 	var errors: PackedStringArray = validate_configuration()
@@ -70,16 +85,28 @@ func apply_to_grid(staged_grid: FieldGridState, turn_index: int) -> bool:
 		return false
 	if not enabled:
 		return true
-	var wave: float = sin(TAU * float(turn_index % cycle_length_turns) / float(cycle_length_turns)) if fluctuations_enabled else 0.0
+	var wave: float = (
+		sin(TAU * float(turn_index % cycle_length_turns) / float(cycle_length_turns))
+		if fluctuations_enabled
+		else 0.0
+	)
 	var temperature: float = base_temperature_celsius + wave * temperature_amplitude
 	var rainfall: float = clampf(rainfall_per_turn + wave * rainfall_amplitude, 0.0, 1.0)
-	var raw_temperature_factor: float = 1.0 + (temperature - temperature_reference_celsius) * temperature_evaporation_sensitivity
-	var raw_humidity_factor: float = 1.0 + (humidity_reference - ambient_humidity) * humidity_evaporation_sensitivity
+	var raw_temperature_factor: float = (
+		1.0 + (temperature - temperature_reference_celsius) * temperature_evaporation_sensitivity
+	)
+	var raw_humidity_factor: float = (
+		1.0 + (humidity_reference - ambient_humidity) * humidity_evaporation_sensitivity
+	)
 	if not is_finite(raw_temperature_factor) or not is_finite(raw_humidity_factor):
 		last_error = "Evaporation response overflow. Reduce configured values."
 		return false
-	var temperature_factor: float = clampf(raw_temperature_factor, minimum_evaporation_factor, maximum_evaporation_factor)
-	var humidity_factor: float = clampf(raw_humidity_factor, minimum_evaporation_factor, maximum_evaporation_factor)
+	var temperature_factor: float = clampf(
+		raw_temperature_factor, minimum_evaporation_factor, maximum_evaporation_factor
+	)
+	var humidity_factor: float = clampf(
+		raw_humidity_factor, minimum_evaporation_factor, maximum_evaporation_factor
+	)
 	var evaporation: float = evaporation_per_turn * temperature_factor * humidity_factor
 	var updates: Dictionary[Vector2i, float] = {}
 	for y: int in range(staged_grid.height):
@@ -88,7 +115,9 @@ func apply_to_grid(staged_grid: FieldGridState, turn_index: int) -> bool:
 			var cell: FieldCellState = staged_grid.get_cell(coordinates)
 			if cell.soil == null:
 				continue
-			var next: float = SoilMoistureModel.next_moisture(cell.soil.moisture, rainfall, evaporation, rainfall_moisture_scale)
+			var next: float = SoilMoistureModel.next_moisture(
+				cell.soil.moisture, rainfall, evaporation, rainfall_moisture_scale
+			)
 			if not is_finite(next):
 				last_error = "Invalid moisture result. Reduce configured values."
 				return false
@@ -99,7 +128,9 @@ func apply_to_grid(staged_grid: FieldGridState, turn_index: int) -> bool:
 
 
 ## Called only after the complete turn succeeds, never for staged/rolled-back data.
-func report_committed_moisture(before: FieldGridState, after: FieldGridState, completed_turn: int) -> void:
+func report_committed_moisture(
+	before: FieldGridState, after: FieldGridState, completed_turn: int
+) -> void:
 	var soil_count: int = 0
 	var changed_count: int = 0
 	var total_before: float = 0.0
@@ -109,7 +140,12 @@ func report_committed_moisture(before: FieldGridState, after: FieldGridState, co
 			var coordinates: Vector2i = Vector2i(x, y)
 			var old_cell: FieldCellState = before.get_cell(coordinates)
 			var new_cell: FieldCellState = after.get_cell(coordinates)
-			if old_cell == null or old_cell.soil == null or new_cell == null or new_cell.soil == null:
+			if (
+				old_cell == null
+				or old_cell.soil == null
+				or new_cell == null
+				or new_cell.soil == null
+			):
 				continue
 			soil_count += 1
 			total_before += old_cell.soil.moisture
@@ -117,7 +153,16 @@ func report_committed_moisture(before: FieldGridState, after: FieldGridState, co
 			if not is_equal_approx(old_cell.soil.moisture, new_cell.soil.moisture):
 				changed_count += 1
 	var denominator: float = float(maxi(1, soil_count))
-	last_moisture_summary = "Weather turn %d: %d/%d soil tiles changed; mean moisture %.4f -> %.4f." % [completed_turn, changed_count, soil_count, total_before / denominator, total_after / denominator]
+	last_moisture_summary = (
+		"Weather turn %d: %d/%d soil tiles changed; mean moisture %.4f -> %.4f."
+		% [
+			completed_turn,
+			changed_count,
+			soil_count,
+			total_before / denominator,
+			total_after / denominator
+		]
+	)
 	if not enabled:
 		last_moisture_summary += " Weather is disabled."
 	elif changed_count == 0:

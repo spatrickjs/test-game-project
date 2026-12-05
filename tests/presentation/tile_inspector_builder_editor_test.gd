@@ -2,7 +2,9 @@
 extends RefCounted
 ## Invoked by the gated editor plugin, never via --editor --script.
 
-const Builder: Script = preload("res://src/presentation/ui/inspectors/build_tile_inspector_scene.gd")
+const Builder: Script = preload(
+	"res://src/presentation/ui/inspectors/build_tile_inspector_scene.gd"
+)
 var _failures: PackedStringArray = PackedStringArray()
 
 
@@ -33,7 +35,9 @@ func run(tree: SceneTree) -> int:
 		history.undo()
 		if not had_panel:
 			_check(not scene_root.has_node(^"HUD/TileInspectorPanel"), "Undo removes created panel")
-		_check(scene_root.get("tile_inspector") == previous_binding, "Undo restores presenter binding")
+		_check(
+			scene_root.get("tile_inspector") == previous_binding, "Undo restores presenter binding"
+		)
 		history.redo()
 		panel = scene_root.get_node_or_null(^"HUD/TileInspectorPanel")
 		_check(panel != null, "Redo restores panel")
@@ -41,7 +45,10 @@ func run(tree: SceneTree) -> int:
 			_check_bindings(scene_root, panel)
 	builder._run()
 	panel = scene_root.get_node_or_null(^"HUD/TileInspectorPanel")
-	_check(panel.find_children("*", "", true, false).size() == count_before, "Rerun does not duplicate nodes")
+	_check(
+		panel.find_children("*", "", true, false).size() == count_before,
+		"Rerun does not duplicate nodes"
+	)
 	_check_bindings(scene_root, panel)
 	var packed: PackedScene = PackedScene.new()
 	_check(packed.pack(scene_root) == OK, "Godot can pack the owned scene tree")
@@ -92,12 +99,21 @@ func run(tree: SceneTree) -> int:
 
 func _check_bindings(scene_root: Node, panel: Node) -> void:
 	for property_name: StringName in Builder.HUD_BINDINGS:
-		_check(scene_root.get(property_name) == scene_root.get_node(Builder.HUD_BINDINGS[property_name]), "HUD binding: %s" % property_name)
+		_check(
+			(
+				scene_root.get(property_name)
+				== scene_root.get_node(Builder.HUD_BINDINGS[property_name])
+			),
+			"HUD binding: %s" % property_name
+		)
 	_check(scene_root.get("tile_inspector") == panel, "Presenter points to panel")
 	_check(panel.get_script() == Builder.VIEW_SCRIPT, "View script attached")
 	for property_name: StringName in Builder.BINDINGS:
 		var bound: Node = panel.get(property_name) as Node
-		_check(bound == scene_root.get_node(Builder.BINDINGS[property_name]), "Binding: %s" % property_name)
+		_check(
+			bound == scene_root.get_node(Builder.BINDINGS[property_name]),
+			"Binding: %s" % property_name
+		)
 	for path: String in Builder.NODE_TYPES:
 		_check(scene_root.get_node(NodePath(path)).owner == scene_root, "Scene owner: %s" % path)
 

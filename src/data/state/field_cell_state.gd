@@ -109,8 +109,11 @@ func validate() -> PackedStringArray:
 	_validate_fraction("recovered_immune_fraction", recovered_immune_fraction, errors)
 	_validate_fraction("dead_fraction", dead_fraction, errors)
 	var total: float = (
-		susceptible_fraction + exposed_fraction + infected_fraction
-		+ recovered_immune_fraction + dead_fraction
+		susceptible_fraction
+		+ exposed_fraction
+		+ infected_fraction
+		+ recovered_immune_fraction
+		+ dead_fraction
 	)
 	if has_crop:
 		if not is_nan(total) and not is_inf(total):
@@ -123,9 +126,18 @@ func validate() -> PackedStringArray:
 			errors.append("empty cells must have zero growth_elapsed_ticks.")
 		if has_active_disease:
 			errors.append("empty cells must not have an active disease.")
-		if sir_state != SimulationEnums.SIRState.S or removed_outcome != SimulationEnums.RemovedOutcome.NONE:
+		if (
+			sir_state != SimulationEnums.SIRState.S
+			or removed_outcome != SimulationEnums.RemovedOutcome.NONE
+		):
 			errors.append("empty cells must reset categorical state to S/NONE.")
-		if susceptible_fraction != 0.0 or exposed_fraction != 0.0 or infected_fraction != 0.0 or recovered_immune_fraction != 0.0 or dead_fraction != 0.0:
+		if (
+			susceptible_fraction != 0.0
+			or exposed_fraction != 0.0
+			or infected_fraction != 0.0
+			or recovered_immune_fraction != 0.0
+			or dead_fraction != 0.0
+		):
 			errors.append("empty cells must have zero compartment fractions.")
 	return errors
 
@@ -156,11 +168,7 @@ func copy() -> FieldCellState:
 	return result
 
 
-func _validate_fraction(
-	property_name: String,
-	value: float,
-	errors: PackedStringArray
-) -> void:
+func _validate_fraction(property_name: String, value: float, errors: PackedStringArray) -> void:
 	if is_nan(value) or is_inf(value):
 		errors.append("%s must be finite." % property_name)
 	elif value < 0.0 or value > 1.0:

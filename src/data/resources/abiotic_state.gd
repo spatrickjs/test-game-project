@@ -25,7 +25,12 @@ func validate() -> PackedStringArray:
 	if is_nan(atmospheric_pressure_kpa) or is_inf(atmospheric_pressure_kpa):
 		errors.append("atmospheric_pressure_kpa must be finite.")
 	elif atmospheric_pressure_kpa <= 0.0:
-		errors.append("atmospheric_pressure_kpa must be greater than 0.0; received %s." % atmospheric_pressure_kpa)
+		errors.append(
+			(
+				"atmospheric_pressure_kpa must be greater than 0.0; received %s."
+				% atmospheric_pressure_kpa
+			)
+		)
 	return errors
 
 
@@ -39,11 +44,7 @@ func copy() -> AbioticState:
 	return result
 
 
-func _validate_normalized(
-	property_name: String,
-	value: float,
-	errors: PackedStringArray
-) -> void:
+func _validate_normalized(property_name: String, value: float, errors: PackedStringArray) -> void:
 	if is_nan(value) or is_inf(value):
 		errors.append("%s must be finite." % property_name)
 	elif value < 0.0 or value > 1.0:

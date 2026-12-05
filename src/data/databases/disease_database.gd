@@ -38,7 +38,9 @@ func validate() -> PackedStringArray:
 			errors.append("diseases[%d]: entry must not be null." % index)
 			continue
 		if seen_ids.has(disease.disease_id):
-			errors.append("diseases[%d]: duplicate disease_id registration %d." % [index, disease.disease_id])
+			errors.append(
+				"diseases[%d]: duplicate disease_id registration %d." % [index, disease.disease_id]
+			)
 		else:
 			seen_ids.append(disease.disease_id)
 		for error: String in disease.validate():
