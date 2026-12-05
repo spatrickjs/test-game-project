@@ -72,5 +72,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: staging-apk-${{ github.sha }}
-          path: ${{ runner.temp }}/staging.apk
+          path: ${{ runner.temp }}/staging-${{ github.sha }}.apk
           if-no-files-found: error
