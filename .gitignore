@@ -21,3 +21,6 @@ specs/**/*.import
 
 # Export ignores
 builds/
+
+# Environment
+.env
