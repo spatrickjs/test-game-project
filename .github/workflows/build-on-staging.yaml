@@ -9,7 +9,14 @@ permissions:
   contents: read
 
 jobs:
+  pre-commit:
+    uses: ./.github/workflows/pre-commit.yaml
+
+  godot-tests:
+    uses: ./.github/workflows/tests.yaml
+
   export-android:
+    needs: [pre-commit, godot-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:

@@ -1,7 +1,10 @@
 name: Godot Tests
 
 on:
+  workflow_call:
   push:
+    branches-ignore:
+      - staging
   pull_request:
 
 permissions:

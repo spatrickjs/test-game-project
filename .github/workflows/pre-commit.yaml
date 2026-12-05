@@ -1,7 +1,10 @@
 name: Pre-commit
 
 on:
+  workflow_call:
   push:
+    branches-ignore:
+      - staging
   pull_request:
 
 permissions:
