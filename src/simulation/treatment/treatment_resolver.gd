@@ -6,7 +6,9 @@ extends RefCounted
 
 
 ## Resolves all active effects on a cell into modifiers.
-static func resolve(cell: Vector2i, state: TreatmentState, config: TreatmentConfig) -> TreatmentModifiers:
+static func resolve(
+	cell: Vector2i, state: TreatmentState, config: TreatmentConfig
+) -> TreatmentModifiers:
 	var mods: TreatmentModifiers = TreatmentModifiers.new()
 	for effect: TreatmentEffect in state.effects_on(cell):
 		var data: TreatmentData = config.get_data(effect.treatment_id)
@@ -28,7 +30,9 @@ static func resolve(cell: Vector2i, state: TreatmentState, config: TreatmentConf
 
 
 ## Full-strength insecticide can halve a source's vector spread.
-static func vector_spread_scale(source: Vector2i, state: TreatmentState, config: TreatmentConfig) -> float:
+static func vector_spread_scale(
+	source: Vector2i, state: TreatmentState, config: TreatmentConfig
+) -> float:
 	if state == null or config == null:
 		return 1.0
 	var effect: TreatmentEffect = state.get_effect(source, &"insecticide")
@@ -37,11 +41,15 @@ static func vector_spread_scale(source: Vector2i, state: TreatmentState, config:
 	var data: TreatmentData = config.get_data(effect.treatment_id)
 	if data == null or data.vector_pressure_override < 0.0:
 		return 1.0
-	return lerpf(1.0, clampf(data.vector_pressure_override, 0.5, 1.0), clampf(effect.potency, 0.0, 1.0))
+	return lerpf(
+		1.0, clampf(data.vector_pressure_override, 0.5, 1.0), clampf(effect.potency, 0.0, 1.0)
+	)
 
 
 ## Computes resistance potency for a group at a given turn.
-static func resistance_potency(resistance_group: int, state: TreatmentState, config: TreatmentConfig, turn: int) -> float:
+static func resistance_potency(
+	resistance_group: int, state: TreatmentState, config: TreatmentConfig, turn: int
+) -> float:
 	if resistance_group == TreatmentData.ResistanceGroup.NONE:
 		return 1.0
 	var uses: int = state.usage_count(resistance_group, config.resistance_window_turns, turn)
@@ -50,6 +58,8 @@ static func resistance_potency(resistance_group: int, state: TreatmentState, con
 
 
 ## Computes enhancer potency with per-cell diminishing returns.
-static func enhancer_potency(cell: Vector2i, state: TreatmentState, config: TreatmentConfig, turn: int) -> float:
+static func enhancer_potency(
+	cell: Vector2i, state: TreatmentState, config: TreatmentConfig, turn: int
+) -> float:
 	var n: int = state.enhancer_use_count(cell, config.resistance_window_turns, turn)
 	return pow(config.enhancer_repeat_decay, float(n))

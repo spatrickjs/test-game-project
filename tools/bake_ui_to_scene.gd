@@ -58,7 +58,8 @@ const NODE_TYPES: Dictionary[String, StringName] = {
 	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/FractionsHeading": &"Label",
 	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments": &"GridContainer",
 	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/SusceptibleLabel": &"Label",
-	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/SusceptibleBar": &"ProgressBar",
+	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/SusceptibleBar":
+	&"ProgressBar",
 	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ExposedLabel": &"Label",
 	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ExposedBar": &"ProgressBar",
 	"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/InfectedLabel": &"Label",
@@ -75,20 +76,28 @@ const BINDINGS: Dictionary[StringName, NodePath] = {
 	&"title_label": ^"HUD/TileInspectorPanel/Margin/Layout/Header/TitleLabel",
 	&"terrain_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/TerrainLabel",
 	&"soil_ph_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/SoilPHLabel",
-	&"macronutrients_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/MacronutrientsLabel",
+	&"macronutrients_label":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/MacronutrientsLabel",
 	&"crop_name_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/CropNameLabel",
 	&"growth_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/GrowthLabel",
 	&"growth_bar": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/GrowthBar",
 	&"disease_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/DiseaseLabel",
 	&"state_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/StateLabel",
-	&"removed_outcome_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/RemovedOutcomeLabel",
-	&"susceptible_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/SusceptibleLabel",
-	&"susceptible_bar": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/SusceptibleBar",
-	&"exposed_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ExposedLabel",
+	&"removed_outcome_label":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/RemovedOutcomeLabel",
+	&"susceptible_label":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/SusceptibleLabel",
+	&"susceptible_bar":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/SusceptibleBar",
+	&"exposed_label":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ExposedLabel",
 	&"exposed_bar": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ExposedBar",
-	&"infected_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/InfectedLabel",
-	&"infected_bar": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/InfectedBar",
-	&"immune_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ImmuneLabel",
+	&"infected_label":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/InfectedLabel",
+	&"infected_bar":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/InfectedBar",
+	&"immune_label":
+	^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ImmuneLabel",
 	&"immune_bar": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/ImmuneBar",
 	&"dead_label": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/DeadLabel",
 	&"dead_bar": ^"HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments/DeadBar",
@@ -157,28 +166,78 @@ func _run() -> void:
 		var old_value: Variant = null
 		if previous_script == VIEW_SCRIPT:
 			old_value = panel.get(property_name)
-		_record_property(undo, panel, property_name, _nodes[String(BINDINGS[property_name])], old_value)
+		_record_property(
+			undo, panel, property_name, _nodes[String(BINDINGS[property_name])], old_value
+		)
 	_record_property(undo, scene_root, &"tile_inspector", panel, old_inspector)
 	for property_name: StringName in HUD_BINDINGS:
-		_record_property(undo, scene_root, property_name, _nodes[String(HUD_BINDINGS[property_name])], scene_root.get(property_name))
+		_record_property(
+			undo,
+			scene_root,
+			property_name,
+			_nodes[String(HUD_BINDINGS[property_name])],
+			scene_root.get(property_name)
+		)
 	_record_property(undo, panel, &"visible", true, panel.visible)
 	for path: String in NODE_TYPES:
 		var node: Node = _nodes[path]
 		if node is Control:
 			var control: Control = node as Control
 			var blocks: bool = node is PanelContainer or node is Button or node is ScrollContainer
-			_record_property(undo, node, &"mouse_filter", Control.MOUSE_FILTER_STOP if blocks else Control.MOUSE_FILTER_IGNORE, control.mouse_filter)
-		if node is Control and (node is PanelContainer or node is Button or node is ScrollContainer):
-			_record_property(undo, node, &"mouse_force_pass_scroll_events", false, (node as Control).mouse_force_pass_scroll_events)
-		if node.name in [&"CameraZoomButton", &"HarvestButton", &"WaterButton", &"FertilizeButton", &"WaterBucketButton", &"FenceButton"]:
+			_record_property(
+				undo,
+				node,
+				&"mouse_filter",
+				Control.MOUSE_FILTER_STOP if blocks else Control.MOUSE_FILTER_IGNORE,
+				control.mouse_filter
+			)
+		if (
+			node is Control
+			and (node is PanelContainer or node is Button or node is ScrollContainer)
+		):
+			_record_property(
+				undo,
+				node,
+				&"mouse_force_pass_scroll_events",
+				false,
+				(node as Control).mouse_force_pass_scroll_events
+			)
+		if (
+			node.name
+			in [
+				&"CameraZoomButton",
+				&"HarvestButton",
+				&"WaterButton",
+				&"FertilizeButton",
+				&"WaterBucketButton",
+				&"FenceButton"
+			]
+		):
 			_record_property(undo, node, &"script", CAMERA_BUTTON_SCRIPT, node.get_script())
 		if node is Label and (node as Label).text.is_empty():
-			_record_property(undo, node, &"text", _preview_text(String(node.name)), (node as Label).text)
+			_record_property(
+				undo, node, &"text", _preview_text(String(node.name)), (node as Label).text
+			)
 		if node is Button:
 			var button: Button = node as Button
 			if button.text.is_empty():
 				_record_property(undo, node, &"text", _preview_text(String(node.name)), button.text)
-			if String(node.name) in ["SugarcaneButton", "RiceButton", "CornButton", "RemoveButton", "TransferButton", "HoeButton", "HarvestButton", "WaterButton", "FertilizeButton", "WaterBucketButton", "FenceButton"]:
+			if (
+				String(node.name)
+				in [
+					"SugarcaneButton",
+					"RiceButton",
+					"CornButton",
+					"RemoveButton",
+					"TransferButton",
+					"HoeButton",
+					"HarvestButton",
+					"WaterButton",
+					"FertilizeButton",
+					"WaterBucketButton",
+					"FenceButton"
+				]
+			):
 				_record_property(undo, node, &"toggle_mode", true, button.toggle_mode)
 	# An empty action is harmless; it does not replace nodes or reset styles.
 	undo.commit_action()
@@ -186,7 +245,9 @@ func _run() -> void:
 	EditorInterface.get_selection().add_node(panel)
 	EditorInterface.edit_node(panel)
 	if _changed:
-		print("HUD and inspector baked and wired. Save the scene with Ctrl+S. Disease Database is optional.")
+		print(
+			"HUD and inspector baked and wired. Save the scene with Ctrl+S. Disease Database is optional."
+		)
 	else:
 		print("Tile inspector is already built and wired; no nodes were duplicated.")
 	# Ownership of created nodes has transferred to the scene/undo history.
@@ -205,20 +266,37 @@ func _prepare(scene_root: Node) -> bool:
 		var node: Node = scene_root.get_node_or_null(NodePath(path))
 		if node != null:
 			if not node.is_class(NODE_TYPES[path]):
-				return _abort("%s must be a %s. Existing nodes were left untouched." % [path, NODE_TYPES[path]])
-			if not node.scene_file_path.is_empty() or (node.owner != null and node.owner != scene_root):
-				return _abort("%s belongs to a nested scene. Make a local inspector before using this builder." % path)
+				return _abort(
+					(
+						"%s must be a %s. Existing nodes were left untouched."
+						% [path, NODE_TYPES[path]]
+					)
+				)
+			if (
+				not node.scene_file_path.is_empty()
+				or (node.owner != null and node.owner != scene_root)
+			):
+				return _abort(
+					(
+						"%s belongs to a nested scene. Make a local inspector before using this builder."
+						% path
+					)
+				)
 			if path == String(PANEL_PATH):
 				var script: Script = node.get_script() as Script
 				if script != null and script != VIEW_SCRIPT:
-					return _abort("TileInspectorPanel already has a different script. No changes were made.")
+					return _abort(
+						"TileInspectorPanel already has a different script. No changes were made."
+					)
 		else:
 			node = ClassDB.instantiate(NODE_TYPES[path]) as Node
 			if node == null:
 				return _abort("Could not instantiate %s." % NODE_TYPES[path])
 			node.name = StringName(path.get_file())
 			var parent_path: String = path.get_base_dir()
-			var parent: Node = scene_root if parent_path.is_empty() else _nodes.get(parent_path) as Node
+			var parent: Node = (
+				scene_root if parent_path.is_empty() else _nodes.get(parent_path) as Node
+			)
 			if parent == null:
 				node.free()
 				return _abort("Missing parent for %s." % path)
@@ -272,7 +350,9 @@ func _configure_new_node(node: Node) -> void:
 		(node as GridContainer).columns = 2
 	elif node is OptionButton:
 		var selector: OptionButton = node as OptionButton
-		for caption: String in ["Disease Default", "Spatial SIR", "Spatial SEIR", "Stochastic CA-SIR"]:
+		for caption: String in [
+			"Disease Default", "Spatial SIR", "Spatial SEIR", "Stochastic CA-SIR"
+		]:
 			selector.add_item(caption)
 		selector.mouse_filter = Control.MOUSE_FILTER_STOP
 		selector.custom_minimum_size = Vector2(160.0, 44.0)
@@ -282,7 +362,17 @@ func _configure_new_node(node: Node) -> void:
 		button.custom_minimum_size = Vector2(64.0, 44.0)
 		button.size_flags_horizontal = Control.SIZE_SHRINK_END
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
-		if node.name in [&"CameraZoomButton", &"HarvestButton", &"WaterButton", &"FertilizeButton", &"WaterBucketButton", &"FenceButton"]:
+		if (
+			node.name
+			in [
+				&"CameraZoomButton",
+				&"HarvestButton",
+				&"WaterButton",
+				&"FertilizeButton",
+				&"WaterBucketButton",
+				&"FenceButton"
+			]
+		):
 			button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 			button.offset_left = -148.0
 			button.offset_top = -64.0
@@ -338,26 +428,44 @@ func _abort(message: String) -> bool:
 	return false
 
 
-
 func _preview_text(node_name: String) -> String:
 	match node_name:
-		"SugarcaneButton": return "Sugarcane"
-		"RiceButton": return "Rice"
-		"CornButton": return "Corn"
-		"RemoveButton": return "Shovel"
-		"HoeButton": return "Hoe"
-		"TransferButton": return "Move"
-		"HarvestButton": return "Harvest"
-		"WaterButton": return "Water"
-		"WaterBucketButton": return "Water Bucket"
-		"FenceButton": return "Fence"
-		"FertilizeButton": return "Fertilize"
-		"NextTurnButton": return "Next Turn"
-		"CameraZoomButton": return "Zoom in"
-		"CloseButton": return "Close"
-		"SeedInfectionButton": return "Seed Infection"
-		"TurnLabel": return "Turn: 0"
-		"SelectedCropLabel": return "Mode: Inspect"
-		"StatusLabel": return "Click a tile to inspect it."
-		"TitleLabel": return "Tile inspector"
-	return node_name.trim_suffix("Label").capitalize() + ": --"
+		"SugarcaneButton":
+			return "Sugarcane"
+		"RiceButton":
+			return "Rice"
+		"CornButton":
+			return "Corn"
+		"RemoveButton":
+			return "Shovel"
+		"HoeButton":
+			return "Hoe"
+		"TransferButton":
+			return "Move"
+		"HarvestButton":
+			return "Harvest"
+		"WaterButton":
+			return "Water"
+		"WaterBucketButton":
+			return "Water Bucket"
+		"FenceButton":
+			return "Fence"
+		"FertilizeButton":
+			return "Fertilize"
+		"NextTurnButton":
+			return "Next Turn"
+		"CameraZoomButton":
+			return "Zoom in"
+		"CloseButton":
+			return "Close"
+		"SeedInfectionButton":
+			return "Seed Infection"
+		"TurnLabel":
+			return "Turn: 0"
+		"SelectedCropLabel":
+			return "Mode: Inspect"
+		"StatusLabel":
+			return "Click a tile to inspect it."
+		"TitleLabel":
+			return "Tile inspector"
+	return node_name.trim_suffix("Label").capitalize() + ": --"  # gdlint: ignore=max-returns

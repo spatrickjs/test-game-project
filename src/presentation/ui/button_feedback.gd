@@ -108,4 +108,11 @@ func _draw() -> void:
 	draw_style_box(_outline, Rect2(Vector2.ZERO, size).grow(-2.0))
 	var center: Vector2 = Vector2(size.x - 12.0, 12.0)
 	draw_circle(center, 9.0, color)
-	draw_polyline(PackedVector2Array([center + Vector2(-4, 0), center + Vector2(-1, 3), center + Vector2(4, -3)]), Color("332711"), 2.0, true)
+	draw_polyline(
+		PackedVector2Array(
+			[center + Vector2(-4, 0), center + Vector2(-1, 3), center + Vector2(4, -3)]
+		),
+		Color("332711"),
+		2.0,
+		true
+	)

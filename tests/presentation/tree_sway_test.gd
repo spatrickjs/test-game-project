@@ -1,8 +1,10 @@
 extends SceneTree
 var _failures: PackedStringArray = PackedStringArray()
 
+
 func _initialize() -> void:
 	_run.call_deferred()
+
 
 func _run() -> void:
 	var tiles: TileSet = TileSet.new()
@@ -20,16 +22,31 @@ func _run() -> void:
 	layer.set_cell(Vector2i(2, 3), 4, Vector2i.ZERO)
 	root.add_child(layer)
 	await process_frame
-	_check(atlas.get_tile_animation_frames_count(Vector2i.ZERO) == 4, "Shared original animation remains four frames")
+	_check(
+		atlas.get_tile_animation_frames_count(Vector2i.ZERO) == 4,
+		"Shared original animation remains four frames"
+	)
 	_check(layer.tile_set != tiles, "Sway uses isolated TileSet")
 	var changed: TileSetAtlasSource = layer.tile_set.get_source(4) as TileSetAtlasSource
-	_check(changed.get_tile_animation_frames_count(Vector2i.ZERO) == 1, "Sway freezes atlas on first frame")
+	_check(
+		changed.get_tile_animation_frames_count(Vector2i.ZERO) == 1,
+		"Sway freezes atlas on first frame"
+	)
 	_check(changed.texture == atlas.texture, "Sway shares the existing texture")
-	_check(atlas.get_tile_data(Vector2i.ZERO, 0).material == null, "Original tile material remains unchanged")
-	_check(changed.get_tile_data(Vector2i.ZERO, 0).material is ShaderMaterial, "Sway shader is attached")
+	_check(
+		atlas.get_tile_data(Vector2i.ZERO, 0).material == null,
+		"Original tile material remains unchanged"
+	)
+	_check(
+		changed.get_tile_data(Vector2i.ZERO, 0).material is ShaderMaterial,
+		"Sway shader is attached"
+	)
 	layer.sway_pixels = 20.0
 	var effect: ShaderMaterial = changed.get_tile_data(Vector2i.ZERO, 0).material as ShaderMaterial
-	_check(is_equal_approx(float(effect.get_shader_parameter("sway_pixels")), 20.0), "Live tuning reaches shader")
+	_check(
+		is_equal_approx(float(effect.get_shader_parameter("sway_pixels")), 20.0),
+		"Live tuning reaches shader"
+	)
 	layer.motion_mode = 1
 	_check(layer.tile_set == tiles, "Original Frames restores original resource")
 	layer.motion_mode = 2
@@ -44,6 +61,7 @@ func _run() -> void:
 	if _failures.is_empty():
 		print("TREE_SWAY_TEST_PASS")
 	quit(0 if _failures.is_empty() else 1)
+
 
 func _check(condition: bool, message: String) -> void:
 	if not condition:

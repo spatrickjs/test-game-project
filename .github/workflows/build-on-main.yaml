@@ -1,0 +1,74 @@
+name: Build release APK on main
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  export-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Godot and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: '4.7.2'
+          use-dotnet: false
+          include-templates: true
+
+      - name: Configure Godot for Android export
+        run: |
+          settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/godot"
+          mkdir -p "$settings_dir"
+          cat > "$settings_dir/editor_settings-4.7.tres" <<EOF_SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME_17_X64"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF_SETTINGS
+
+      - name: Import Godot project
+        run: godot --headless --import
+
+      - name: Export and verify signed release APK
+        env:
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$ANDROID_RELEASE_KEYSTORE_BASE64" ||
+                -z "$GODOT_ANDROID_KEYSTORE_RELEASE_USER" ||
+                -z "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" ]]; then
+            echo "::error::Configure ANDROID_RELEASE_KEYSTORE_BASE64, ANDROID_RELEASE_KEY_ALIAS, and ANDROID_RELEASE_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+
+          umask 077
+          keystore_path="$(mktemp "$RUNNER_TEMP/release-keystore.XXXXXX")"
+          trap 'rm -f -- "$keystore_path"' EXIT
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          unset ANDROID_RELEASE_KEYSTORE_BASE64
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$keystore_path"
+
+          apk_path="$RUNNER_TEMP/release-${GITHUB_SHA}.apk"
+          godot --headless --export-release "Android" "$apk_path"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$apk_path"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk-${{ github.sha }}
+          path: ${{ runner.temp }}/release-${{ github.sha }}.apk
+          if-no-files-found: error

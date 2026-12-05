@@ -83,7 +83,12 @@ func _update_tool_opacity(_value: float = 0.0) -> void:
 
 func _handle_tool_scroll(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch and event.device != InputEvent.DEVICE_ID_EMULATION:
-		if event.pressed and not event.canceled and _tool_finger == -1 and _contains(_tool_scroll, event.position):
+		if (
+			event.pressed
+			and not event.canceled
+			and _tool_finger == -1
+			and _contains(_tool_scroll, event.position)
+		):
 			_tool_finger = event.index
 			_tool_touch_start = event.position
 			_tool_start_offset = _tool_scroll.scroll_horizontal
@@ -95,9 +100,17 @@ func _handle_tool_scroll(event: InputEvent) -> bool:
 				if _tool_dragging:
 					var index: int = roundi(float(_tool_scroll.scroll_horizontal) / _tool_pitch)
 					_tool_scroll.scroll_horizontal = index * _tool_pitch
-				elif not event.canceled and _contains(_tool_scroll, event.position) and event.position.distance_to(_tool_touch_start) < SWIPE_DISTANCE:
+				elif (
+					not event.canceled
+					and _contains(_tool_scroll, event.position)
+					and event.position.distance_to(_tool_touch_start) < SWIPE_DISTANCE
+				):
 					for child: Control in _tool_row.get_children():
-						if child is Button and not child.disabled and _contains(child, event.position):
+						if (
+							child is Button
+							and not child.disabled
+							and _contains(child, event.position)
+						):
 							child.pressed.emit()
 							break
 			return true
@@ -119,7 +132,7 @@ func _handle_tool_scroll(event: InputEvent) -> bool:
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT:
 					_tool_scroll.scroll_horizontal -= _tool_pitch
 					return true
-	return false
+	return false  # gdlint: ignore=max-returns
 
 
 func _closed_y() -> float:
@@ -156,7 +169,12 @@ func handle_pointer(event: InputEvent, keep_open: bool) -> bool:
 			_origin = point
 			_toggle.button_down.emit()
 			return true
-		if _open and not keep_open and not _contains(_tray.get_parent() as Control, point) and not _contains(_tray, point):
+		if (
+			_open
+			and not keep_open
+			and not _contains(_tray.get_parent() as Control, point)
+			and not _contains(_tray, point)
+		):
 			_outside_pointer = index
 			_outside_origin = point
 		return false
@@ -174,7 +192,7 @@ func handle_pointer(event: InputEvent, keep_open: bool) -> bool:
 			_set_open(travel.y < 0.0)
 		elif travel.length() < SWIPE_DISTANCE and _contains(_toggle, point):
 			_set_open(not _open)
-	return true
+	return true  # gdlint: ignore=max-returns
 
 
 func reset_pointer() -> void:
@@ -195,7 +213,9 @@ func close_immediately() -> void:
 
 
 func _contains(control: Control, point: Vector2) -> bool:
-	return Rect2(Vector2.ZERO, control.size).has_point(control.get_global_transform_with_canvas().affine_inverse() * point)
+	return Rect2(Vector2.ZERO, control.size).has_point(
+		control.get_global_transform_with_canvas().affine_inverse() * point
+	)
 
 
 func _set_open(value: bool) -> void:

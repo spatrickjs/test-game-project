@@ -13,7 +13,9 @@ func _run() -> void:
 
 
 func run_setup() -> int:
-	var scene: PackedScene = ResourceLoader.load(SCENE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var scene: PackedScene = (
+		ResourceLoader.load(SCENE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	)
 	if scene == null:
 		return _fail("Cannot load " + SCENE_PATH)
 	var state: SceneState = scene.get_state()
@@ -63,7 +65,7 @@ func run_setup() -> int:
 		return _fail("Cannot save " + SCENE_PATH)
 	EditorInterface.get_resource_filesystem().update_file(SCENE_PATH)
 	print("CROP_GROWTH_SETUP_PASS - Updated %d crop atlas sources" % textures.size())
-	return 0
+	return 0  # gdlint: ignore=max-returns
 
 
 func _fail(message: String) -> int:

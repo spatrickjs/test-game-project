@@ -35,7 +35,9 @@ func _initialize() -> void:
 func _make_setup() -> Dictionary:
 	var tc: TreatmentController = TreatmentController.new()
 	tc.treatment_config = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	tc.disease_database = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	tc.disease_database = (
+		load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	)
 	tc.treatment_state = TreatmentState.new()
 	var grid: FieldGridState = FieldGridState.new()
 	grid.initialize(5, 5, AbioticState.new())
@@ -84,7 +86,9 @@ func _scenario_treatment_takes_effect_on_arrival() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
-	if not tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0):
+	if not tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	):
 		fail("Arrival: commit should succeed")
 	if tc.treatment_state.get_effect(Vector2i(2, 2), &"fungicide") == null:
 		fail("Arrival: effect should be active")
@@ -132,7 +136,9 @@ func _scenario_fungicide_on_bacterial_nothing() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
 	if tc.treatment_state.get_effect(Vector2i(2, 2), &"fungicide") != null:
 		fail("Fungicide on bacterial: no effect should be applied")
 	if tc.treatment_state.mistakes.size() != 1:
@@ -149,7 +155,9 @@ func _scenario_single_infected_crop() -> void:
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
 	_infect(grid, Vector2i(2, 3), SimulationEnums.DiseaseId.RICE_BLAST)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
 	if tc.treatment_state.get_effect(Vector2i(2, 2), &"fungicide") == null:
 		fail("Single target: selected Rice Blast crop should have an effect")
 	if tc.treatment_state.get_effect(Vector2i(2, 3), &"fungicide") != null:
@@ -161,7 +169,9 @@ func _scenario_curative_on_healthy_not_mistake() -> void:
 	var s: Dictionary = _make_setup()
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
 	if tc.treatment_state.mistakes.size() != 0:
 		fail("Curative on healthy: no mistake should be recorded")
 
@@ -172,8 +182,12 @@ func _scenario_fungicide_reduces_transmission() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	_haz_check(mods.hazard_mult, 0.5, "Fungicide reduces transmission: hazard *= 0.5")
 	_haz_check(mods.gamma_scale, 1.0 / 0.7, "Fungicide speeds recovery: gamma ~1.43")
 
@@ -184,7 +198,9 @@ func _scenario_fungicide_lasts_3_turns() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
 	# Advance 3 turns
 	for i: int in range(3):
 		tc.advance_turn(i + 1)
@@ -205,7 +221,9 @@ func _scenario_bactericide_treats_bacterial() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_BACTERICIDE, Vector2i(2, 2)), grid, 0
+	)
 	if tc.treatment_state.get_effect(Vector2i(2, 2), &"bactericide") == null:
 		fail("Bactericide: effect should be active")
 
@@ -215,8 +233,12 @@ func _scenario_protectant_lowers_susceptibility() -> void:
 	var s: Dictionary = _make_setup()
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_PROTECTANT, Vector2i(2, 2)), grid, 0)
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_PROTECTANT, Vector2i(2, 2)), grid, 0
+	)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	_haz_check(mods.hazard_mult, 0.6, "Protectant: hazard *= 0.6")
 	_haz_check(mods.gamma_scale, 1.0, "Protectant: recovery unchanged")
 
@@ -226,12 +248,16 @@ func _scenario_protectant_wears_off() -> void:
 	var s: Dictionary = _make_setup()
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_PROTECTANT, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_PROTECTANT, Vector2i(2, 2)), grid, 0
+	)
 	for i: int in range(4):
 		tc.advance_turn(i + 1)
 	if tc.treatment_state.get_effect(Vector2i(2, 2), &"protectant") != null:
 		fail("Protectant wears off: should expire after 4 turns")
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	_haz_check(mods.hazard_mult, 1.0, "Protectant wears off: hazard returns to 1.0")
 
 
@@ -242,8 +268,12 @@ func _scenario_enhancer_raises_resilience() -> void:
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_TUNGRO)
 	var before: float = grid.get_cell(Vector2i(2, 2)).infected_fraction
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, Vector2i(2, 2)), grid, 0)
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, Vector2i(2, 2)), grid, 0
+	)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	_haz_check(mods.hazard_mult, 0.85, "Enhancer: hazard *= 0.85")
 	_haz_check(mods.gamma_scale, 1.0, "Enhancer: recovery unchanged")
 	if grid.get_cell(Vector2i(2, 2)).infected_fraction != before:
@@ -256,10 +286,14 @@ func _scenario_repeated_enhancer_diminishing() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	var target: Vector2i = Vector2i(2, 2)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0
+	)
 	var p1: float = tc.treatment_state.get_effect(target, &"enhancer").potency
 	tc.treatment_state.set_cooldown(&"enhancer", 0)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, target), grid, 0
+	)
 	var p2: float = tc.treatment_state.get_effect(target, &"enhancer").potency
 	_haz_check(p2 / p1, 0.7, "Repeated enhancer: potency ratio should be 0.7")
 
@@ -270,13 +304,17 @@ func _scenario_same_treatment_no_stack() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
 	var p1: float = tc.treatment_state.get_effect(Vector2i(2, 2), &"fungicide").potency
 	# Advance 1 turn (effect has 2 remaining)
 	tc.advance_turn(1)
 	tc.treatment_state.set_cooldown(&"fungicide", 0)
 	# Second application: refreshes duration, keeps max potency
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 1)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 1
+	)
 	var e: TreatmentEffect = tc.treatment_state.get_effect(Vector2i(2, 2), &"fungicide")
 	if e.remaining_turns != 3:
 		fail("No stack: remaining turns should be refreshed to 3, got %d" % e.remaining_turns)
@@ -290,10 +328,16 @@ func _scenario_different_treatments_combine() -> void:
 	var tc: TreatmentController = s["tc"]
 	var grid: FieldGridState = s["grid"]
 	_infect(grid, Vector2i(2, 2), SimulationEnums.DiseaseId.RICE_BLAST)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(2, 2)), grid, 0
+	)
 	tc.treatment_state.set_cooldown(&"enhancer", 0)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, Vector2i(2, 2)), grid, 0)
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_ENHANCER, Vector2i(2, 2)), grid, 0
+	)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	# 0.5 (fungicide) * 0.85 (enhancer) = 0.425
 	_haz_check(mods.hazard_mult, 0.425, "Combine: hazard = product of both effects")
 
@@ -307,7 +351,9 @@ func _scenario_overusing_fungicide_weakens() -> void:
 	# Use past threshold (threshold=2)
 	for i: int in range(4):
 		tc.treatment_state.set_cooldown(&"fungicide", 0)
-		tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i)
+		tc.commit_treatment(
+			_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i
+		)
 	var e: TreatmentEffect = tc.treatment_state.get_effect(Vector2i(0, 0), &"fungicide")
 	if e == null:
 		fail("Overuse: effect should exist")
@@ -328,11 +374,15 @@ func _scenario_protectant_counts_toward_resistance() -> void:
 	_infect(grid, Vector2i(0, 0), SimulationEnums.DiseaseId.RICE_BLAST)
 	for i: int in range(2):
 		tc.treatment_state.set_cooldown(&"fungicide", 0)
-		tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i)
+		tc.commit_treatment(
+			_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i
+		)
 	var before: int = tc.treatment_state.usage_count(TreatmentData.ResistanceGroup.FUNGICIDE, 10, 1)
 	# Apply protectant (same group)
 	tc.treatment_state.set_cooldown(&"protectant", 0)
-	tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_PROTECTANT, Vector2i(1, 1)), grid, 1)
+	tc.commit_treatment(
+		_make_action(SimulationEnums.FieldActionKind.APPLY_PROTECTANT, Vector2i(1, 1)), grid, 1
+	)
 	var after: int = tc.treatment_state.usage_count(TreatmentData.ResistanceGroup.FUNGICIDE, 10, 1)
 	if after <= before:
 		fail("Protectant resistance: usage count should increase, %d -> %d" % [before, after])
@@ -347,7 +397,9 @@ func _scenario_resistance_decays() -> void:
 	# Build up resistance
 	for i: int in range(4):
 		tc.treatment_state.set_cooldown(&"fungicide", 0)
-		tc.commit_treatment(_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i)
+		tc.commit_treatment(
+			_make_action(SimulationEnums.FieldActionKind.APPLY_FUNGICIDE, Vector2i(0, 0)), grid, i
+		)
 	# Advance enough turns for usage to expire (window=10)
 	for i: int in range(11):
 		tc.advance_turn(4 + i + 1)

@@ -5,7 +5,10 @@ enum MeasurementMode { TIMING, MEMORY }
 const LOG_PREFIX := "MOBILE_BENCHMARK"
 const ACK_TIMEOUT_MS := 120000
 const WORKLOAD_MS := 30000
-const TIMINGS_HEADER := "run_id,scenario_id,model,grid_width,grid_height,planted_plot_count,initial_infected_plot_count,simulation_seed,repetition_number,elapsed_us"
+const TIMINGS_HEADER := (
+	"run_id,scenario_id,model,grid_width,grid_height,planted_plot_count,"
+	+ "initial_infected_plot_count,simulation_seed,repetition_number,elapsed_us"
+)
 const DEFAULT_FIELDS := [
 	preload("res://src/data/benchmark/presets/9_center.tres"),
 	preload("res://src/data/benchmark/presets/9_distributed.tres"),
@@ -36,11 +39,14 @@ func _ready() -> void:
 	_started_ms = Time.get_ticks_msec()
 	_run_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	_output_dir = _get_external_files_directory() if OS.has_feature("android") else "user://"
-	_event("STARTUP", {
-		"pid": OS.get_process_id(),
-		"godot_version": Engine.get_version_info().string,
-		"mode": MeasurementMode.find_key(measurement_mode),
-	})
+	_event(
+		"STARTUP",
+		{
+			"pid": OS.get_process_id(),
+			"godot_version": Engine.get_version_info().string,
+			"mode": MeasurementMode.find_key(measurement_mode),
+		}
+	)
 	if _output_dir.is_empty():
 		_finish("Android app-specific external files directory is unavailable.")
 		return
@@ -80,7 +86,7 @@ func _ready() -> void:
 		if not timings.store_line(TIMINGS_HEADER):
 			timings.close()
 			_finish("Could not write the timing CSV header.")
-			return
+			return  # gdlint: ignore=max-returns
 		timings.flush()
 		_event("TIMINGS_READY", {"timings_path": _timings_path})
 
@@ -92,10 +98,19 @@ func _ready() -> void:
 			if not errors.is_empty():
 				failure = "; ".join(errors)
 				break
-			_event("SCENARIO", {"scenario_id": scenario.id, "model": scenario.model_name,
-				"width": scenario.field.width, "height": scenario.field.height,
-				"planted": scenario.planted_count, "infected": scenario.infected_count,
-				"warmup_count": settings.warmup_count, "timed_count": settings.timed_count})
+			_event(
+				"SCENARIO",
+				{
+					"scenario_id": scenario.id,
+					"model": scenario.model_name,
+					"width": scenario.field.width,
+					"height": scenario.field.height,
+					"planted": scenario.planted_count,
+					"infected": scenario.infected_count,
+					"warmup_count": settings.warmup_count,
+					"timed_count": settings.timed_count
+				}
+			)
 			if measurement_mode == MeasurementMode.TIMING:
 				failure = _run_timing(scenario, timings)
 			else:
@@ -131,8 +146,15 @@ func _run_timing(scenario: BenchmarkScenario, timings: FileAccess) -> String:
 	if not successful:
 		return "Turn failed for %s: %s" % [scenario.id, scenario.last_error]
 	var stats: Vector2 = BenchmarkScenario.statistics(scenario.durations)
-	_event("TIMING_RESULT", {"scenario_id": scenario.id, "count": scenario.durations.size(),
-		"median_us": stats.x, "p95_us": stats.y})
+	_event(
+		"TIMING_RESULT",
+		{
+			"scenario_id": scenario.id,
+			"count": scenario.durations.size(),
+			"median_us": stats.x,
+			"p95_us": stats.y
+		}
+	)
 	return ""
 
 
@@ -154,8 +176,9 @@ func _run_memory(scenario: BenchmarkScenario) -> String:
 func _baseline(phase: String, scenario_id: String) -> bool:
 	var token: String = "%s-%s-%s" % [_run_id, phase, scenario_id]
 	var path: String = _output_dir.path_join("%s.ack" % _run_id)
-	_event("BASELINE", {"phase": phase, "scenario_id": scenario_id, "ack_path": path,
-		"token": token})
+	_event(
+		"BASELINE", {"phase": phase, "scenario_id": scenario_id, "ack_path": path, "token": token}
+	)
 	var deadline: int = Time.get_ticks_msec() + ACK_TIMEOUT_MS
 	while Time.get_ticks_msec() < deadline:
 		await get_tree().create_timer(0.1).timeout
@@ -168,8 +191,14 @@ func _baseline(phase: String, scenario_id: String) -> bool:
 func _finish(failure: String) -> void:
 	if not failure.is_empty():
 		push_error("%s %s" % [LOG_PREFIX, failure])
-	_event("COMPLETE", {"status": "complete" if failure.is_empty() else "incomplete",
-		"error": failure, "timings_path": _timings_path})
+	_event(
+		"COMPLETE",
+		{
+			"status": "complete" if failure.is_empty() else "incomplete",
+			"error": failure,
+			"timings_path": _timings_path
+		}
+	)
 
 
 func _event(name: String, payload: Dictionary) -> void:

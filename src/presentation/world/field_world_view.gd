@@ -1,4 +1,4 @@
-class_name FieldWorldView
+class_name FieldWorldView  # gdlint: ignore=max-public-methods
 extends Node2D
 ## Converts input to logical intent and renders detached snapshots.
 
@@ -7,6 +7,13 @@ signal camera_view_changed
 signal cells_selected(coordinates: Array[Vector2i], action_kind: int)
 signal cleaning_station_tapped
 signal crop_recovery_rendered
+
+## Path to the standalone fence TileSet resource; loaded at runtime if the scene's
+## inline tile set lacks a valid atlas source (Godot does not serialize TileSetAtlasSource
+## children inside inline scene sub-resources).
+const FENCE_TILESET_PATH: String = "res://src/presentation/world/fence_tile_set.tres"
+
+const MAX_GROWTH_BURSTS: int = 4
 
 @export var terrain_layer: TileMapLayer
 ## Runtime-generated backdrop only. Never assign an authored scenery layer here.
@@ -24,10 +31,6 @@ signal crop_recovery_rendered
 @export var fence_layer: TileMapLayer
 ## Single fence atlas tile reference shared by the map layer and HUD button icon.
 @export var fence_visual: FenceVisual
-## Path to the standalone fence TileSet resource; loaded at runtime if the scene's
-## inline tile set lacks a valid atlas source (Godot does not serialize TileSetAtlasSource
-## children inside inline scene sub-resources).
-const FENCE_TILESET_PATH: String = "res://src/presentation/world/fence_tile_set.tres"
 @export var camera: Camera2D
 @export var farmer_agent: FarmerAgent
 @export var selection_overlay: FieldSelectionOverlay
@@ -40,12 +43,15 @@ const FENCE_TILESET_PATH: String = "res://src/presentation/world/fence_tile_set.
 @export_range(1.01, 2.0) var wheel_zoom_factor: float = 1.15
 @export var tap_drag_threshold: float = 10.0
 @export var grass_overlay_layer: TileMapLayer
-@export var animated_grass_source_id: int = 1       # The Source ID of your animated strip in the TileSet
-@export var grass_tuft_atlas_coords: Vector2i = Vector2i(0, 0) # Coordinate of the first frame (usually 0,0)
+@export var animated_grass_source_id: int = 1  # The Source ID of your animated strip in the TileSet
+# Coordinate of the first frame (usually 0,0)
+@export var grass_tuft_atlas_coords: Vector2i = Vector2i(0, 0)
 @export_range(0.0, 1.0) var tuft_spawn_chance: float = 0.25
 
 var min_zoom: float = 1.0
 var max_zoom: float = 2.5
+
+var last_error: String = ""
 var _default_camera_center: Vector2 = Vector2.ZERO
 var _touches: Dictionary[int, Vector2] = {}
 var _tap_index: int = -1
@@ -57,8 +63,6 @@ var _mouse_dragged: bool = false
 var _ui_controls: Array[Control] = []
 var _blocked_touches: Dictionary[int, bool] = {}
 var _gesture_blocked: bool = false
-
-var last_error: String = ""
 var _snapshot: FieldGridState = null
 var _input_enabled: bool = false
 var _tool_active: bool = false
@@ -71,6 +75,8 @@ var _selection_last: Vector2 = Vector2.ZERO
 var _middle_pan: bool = false
 var _infection_alerts: Node2D
 var _overhead_clouds: Sprite2D
+var _growth_emitters: Array[CPUParticles2D] = []
+var _carried_crop_source := Vector2i(-1, -1)
 
 
 func _ready() -> void:
@@ -81,6 +87,7 @@ func _ready() -> void:
 	add_child(_infection_alerts)
 	set_process_unhandled_input(_input_enabled)
 
+
 func validate_configuration() -> PackedStringArray:
 	var errors: PackedStringArray = _validate_terrain_configuration()
 	if camera == null:
@@ -89,7 +96,10 @@ func validate_configuration() -> PackedStringArray:
 		errors.append("World: assign crop_overlay.")
 	elif crop_overlay.terrain_layer != terrain_layer:
 		errors.append("CropOverlay: assign the same terrain_layer as World.")
-	if cleaning_station_tap_shape != null and not cleaning_station_tap_shape.shape is RectangleShape2D:
+	if (
+		cleaning_station_tap_shape != null
+		and not cleaning_station_tap_shape.shape is RectangleShape2D
+	):
 		errors.append("World: assign a rectangle shape for the cleaning station tap region.")
 	return errors
 
@@ -164,7 +174,9 @@ func render_grid(grid_state: FieldGridState) -> bool:
 		for x: int in range(grid_state.width):
 			var cell: FieldCellState = grid_state.get_cell(Vector2i(x, y))
 			var visual: TerrainTileVisual = visual_map.get_visual(cell.terrain_type)
-			terrain_layer.set_cell(cell.coordinates, visual.source_id, visual.atlas_coords, visual.alternative_tile)
+			terrain_layer.set_cell(
+				cell.coordinates, visual.source_id, visual.atlas_coords, visual.alternative_tile
+			)
 	_render_cosmetic_border(grid_state)
 	_render_grass_overlay(grid_state)
 	render_fences(grid_state)
@@ -176,7 +188,11 @@ func render_grid(grid_state: FieldGridState) -> bool:
 
 ## Optional decoration only: use an independent, repeatable random stream.
 func _render_grass_overlay(grid_state: FieldGridState) -> void:
-	if grass_overlay_layer == null or grass_overlay_layer == terrain_layer or grass_overlay_layer == crop_layer:
+	if (
+		grass_overlay_layer == null
+		or grass_overlay_layer == terrain_layer
+		or grass_overlay_layer == crop_layer
+	):
 		return
 	grass_overlay_layer.clear()
 	var tiles: TileSet = grass_overlay_layer.tile_set
@@ -192,13 +208,14 @@ func _render_grass_overlay(grid_state: FieldGridState) -> void:
 			var cell: FieldCellState = grid_state.get_cell(Vector2i(x, y))
 			# Consume one value per coordinate so digging never relocates other tufts.
 			var spawn: bool = decoration_rng.randf() < tuft_spawn_chance
-			if cell.terrain_type == SimulationEnums.TerrainType.GRASS and not cell.has_fence and spawn:
-				grass_overlay_layer.set_cell(cell.coordinates, animated_grass_source_id, grass_tuft_atlas_coords)
-
-
-const MAX_GROWTH_BURSTS: int = 4
-var _growth_emitters: Array[CPUParticles2D] = []
-var _carried_crop_source := Vector2i(-1, -1)
+			if (
+				cell.terrain_type == SimulationEnums.TerrainType.GRASS
+				and not cell.has_fence
+				and spawn
+			):
+				grass_overlay_layer.set_cell(
+					cell.coordinates, animated_grass_source_id, grass_tuft_atlas_coords
+				)
 
 
 func set_carried_crop_source(coordinates: Vector2i, crops: CropDatabase) -> void:
@@ -214,7 +231,9 @@ func set_carried_crop_source(coordinates: Vector2i, crops: CropDatabase) -> void
 		_render_crop_presentation(_snapshot, crops)
 
 
-func refresh_crops(snapshot: FieldGridState, crops: CropDatabase, celebrate_growth: bool = false) -> void:
+func refresh_crops(
+	snapshot: FieldGridState, crops: CropDatabase, celebrate_growth: bool = false
+) -> void:
 	var previous: FieldGridState = _snapshot if celebrate_growth else null
 	_snapshot = snapshot
 	_render_crop_presentation(snapshot, crops, previous)
@@ -228,7 +247,9 @@ func refresh_after_turn(snapshot: FieldGridState, crops: CropDatabase) -> void:
 	_render_crop_presentation(snapshot, crops, previous)
 
 
-func _render_crop_presentation(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
+func _render_crop_presentation(
+	snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null
+) -> bool:
 	var rendered: bool = render_crops(snapshot, crops, previous)
 	if crop_overlay != null:
 		crop_overlay.show_snapshot(snapshot, crops, _carried_crop_source)
@@ -248,7 +269,7 @@ static func get_growth_stage(elapsed: int, duration: int) -> int:
 func validate_crop_visuals(crops: CropDatabase) -> PackedStringArray:
 	var errors: PackedStringArray = PackedStringArray()
 	if crop_layer == null:
-		return errors # Legacy/debug-only scenes remain usable.
+		return errors  # Legacy/debug-only scenes remain usable.
 	if crop_layer.tile_set == null or crops == null:
 		errors.append("Crops: assign a TileSet and crop catalog.")
 		return errors
@@ -257,58 +278,102 @@ func validate_crop_visuals(crops: CropDatabase) -> PackedStringArray:
 			errors.append("Crops: catalog contains a null crop.")
 			continue
 		if crop.growth_stage_source_ids.size() != 4 or crop.growth_stage_atlas_coords.size() != 4:
-			errors.append("%s: both growth visual arrays must contain four entries." % crop.display_name)
+			errors.append(
+				"%s: both growth visual arrays must contain four entries." % crop.display_name
+			)
 			continue
 		if crop.growth_ticks < 1:
 			errors.append("%s: growth_ticks must be positive." % crop.display_name)
 		for stage: int in range(4):
 			var source_id: int = crop.growth_stage_source_ids[stage]
 			if not crop_layer.tile_set.has_source(source_id):
-				errors.append("%s stage %d: missing source %d." % [crop.display_name, stage, source_id])
+				errors.append(
+					"%s stage %d: missing source %d." % [crop.display_name, stage, source_id]
+				)
 				continue
-			var atlas: TileSetAtlasSource = crop_layer.tile_set.get_source(source_id) as TileSetAtlasSource
+			var atlas: TileSetAtlasSource = (
+				crop_layer.tile_set.get_source(source_id) as TileSetAtlasSource
+			)
 			if atlas == null or not atlas.has_tile(crop.growth_stage_atlas_coords[stage]):
 				errors.append("%s stage %d: missing atlas tile." % [crop.display_name, stage])
 		if crop.disease_stage_source_ids.size() != 4 or crop.disease_stage_atlas_coords.size() != 4:
-			errors.append("%s: disease visual arrays must contain four entries." % crop.display_name)
+			errors.append(
+				"%s: disease visual arrays must contain four entries." % crop.display_name
+			)
 		else:
 			for stage: int in range(4):
 				var disease_source_id: int = crop.disease_stage_source_ids[stage]
 				if disease_source_id < 0:
 					continue
 				if not crop_layer.tile_set.has_source(disease_source_id):
-					errors.append("%s disease stage %d: missing source %d." % [crop.display_name, stage, disease_source_id])
+					errors.append(
+						(
+							"%s disease stage %d: missing source %d."
+							% [crop.display_name, stage, disease_source_id]
+						)
+					)
 					continue
-				var disease_atlas: TileSetAtlasSource = crop_layer.tile_set.get_source(disease_source_id) as TileSetAtlasSource
-				if disease_atlas == null or not disease_atlas.has_tile(crop.disease_stage_atlas_coords[stage]):
-					errors.append("%s disease stage %d: missing atlas tile." % [crop.display_name, stage])
+				var disease_atlas: TileSetAtlasSource = (
+					crop_layer.tile_set.get_source(disease_source_id) as TileSetAtlasSource
+				)
+				if (
+					disease_atlas == null
+					or not disease_atlas.has_tile(crop.disease_stage_atlas_coords[stage])
+				):
+					errors.append(
+						"%s disease stage %d: missing atlas tile." % [crop.display_name, stage]
+					)
 		var seen_disease_ids: Array[int] = []
 		for visual_set: DiseaseVisualSet in crop.disease_visuals:
 			if visual_set == null:
 				errors.append("%s: disease_visuals contains a null entry." % crop.display_name)
 				continue
 			if seen_disease_ids.has(visual_set.disease_id):
-				errors.append("%s disease %d: duplicate disease visual set." % [crop.display_name, visual_set.disease_id])
+				errors.append(
+					(
+						"%s disease %d: duplicate disease visual set."
+						% [crop.display_name, visual_set.disease_id]
+					)
+				)
 				continue
 			seen_disease_ids.append(visual_set.disease_id)
 			if visual_set.stage_source_ids.size() != 4 or visual_set.stage_atlas_coords.size() != 4:
-				errors.append("%s disease %d: visual arrays must contain four entries." % [crop.display_name, visual_set.disease_id])
+				errors.append(
+					(
+						"%s disease %d: visual arrays must contain four entries."
+						% [crop.display_name, visual_set.disease_id]
+					)
+				)
 				continue
 			for stage: int in range(4):
 				var vs_source_id: int = visual_set.stage_source_ids[stage]
 				if vs_source_id < 0:
 					continue
 				if not crop_layer.tile_set.has_source(vs_source_id):
-					errors.append("%s disease %d stage %d: missing source %d." % [crop.display_name, visual_set.disease_id, stage, vs_source_id])
+					errors.append(
+						(
+							"%s disease %d stage %d: missing source %d."
+							% [crop.display_name, visual_set.disease_id, stage, vs_source_id]
+						)
+					)
 					continue
-				var vs_atlas: TileSetAtlasSource = crop_layer.tile_set.get_source(vs_source_id) as TileSetAtlasSource
+				var vs_atlas: TileSetAtlasSource = (
+					crop_layer.tile_set.get_source(vs_source_id) as TileSetAtlasSource
+				)
 				if vs_atlas == null or not vs_atlas.has_tile(visual_set.stage_atlas_coords[stage]):
-					errors.append("%s disease %d stage %d: missing atlas tile." % [crop.display_name, visual_set.disease_id, stage])
+					errors.append(
+						(
+							"%s disease %d stage %d: missing atlas tile."
+							% [crop.display_name, visual_set.disease_id, stage]
+						)
+					)
 	return errors
 
 
 ## Validate before drawing, erase vacant cells, then refresh occupied tiles.
-func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null) -> bool:
+func render_crops(
+	snapshot: FieldGridState, crops: CropDatabase, previous: FieldGridState = null
+) -> bool:
 	if _infection_alerts != null:
 		_infection_alerts.show_snapshot(snapshot, crops, _carried_crop_source)
 	_align_layer(crop_layer)
@@ -342,10 +407,19 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 			var crop: CropData = crops.get_crop(cell.crop_type)
 			var stage: int = get_growth_stage(cell.growth_elapsed_ticks, crop.growth_ticks)
 			var recovered: bool = _is_recovered(cell)
-			if previous != null and (bursts < MAX_GROWTH_BURSTS or (recovered and not new_recovery)):
+			if (
+				previous != null
+				and (bursts < MAX_GROWTH_BURSTS or (recovered and not new_recovery))
+			):
 				var old_cell: FieldCellState = previous.get_cell(cell.coordinates)
 				if old_cell != null and old_cell.has_crop and old_cell.crop_type == cell.crop_type:
-					if bursts < MAX_GROWTH_BURSTS and get_growth_stage(old_cell.growth_elapsed_ticks, crop.growth_ticks) < stage:
+					if (
+						bursts < MAX_GROWTH_BURSTS
+						and (
+							get_growth_stage(old_cell.growth_elapsed_ticks, crop.growth_ticks)
+							< stage
+						)
+					):
 						play_crop_burst(cell.coordinates, bursts)
 						bursts += 1
 					if recovered and old_cell.has_active_disease and not _is_recovered(old_cell):
@@ -357,7 +431,11 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 				if disease_visual != null:
 					source_id = disease_visual[0]
 					atlas_coords = disease_visual[1]
-			if crop_layer.get_cell_source_id(cell.coordinates) != source_id or crop_layer.get_cell_atlas_coords(cell.coordinates) != atlas_coords or crop_layer.get_cell_alternative_tile(cell.coordinates) != 0:
+			if (
+				crop_layer.get_cell_source_id(cell.coordinates) != source_id
+				or crop_layer.get_cell_atlas_coords(cell.coordinates) != atlas_coords
+				or crop_layer.get_cell_alternative_tile(cell.coordinates) != 0
+			):
 				crop_layer.set_cell(cell.coordinates, source_id, atlas_coords)
 	last_error = ""
 	if new_recovery:
@@ -366,7 +444,10 @@ func render_crops(snapshot: FieldGridState, crops: CropDatabase, previous: Field
 
 
 static func _is_recovered(cell: FieldCellState) -> bool:
-	return cell.removed_outcome == SimulationEnums.RemovedOutcome.RECOVERED_IMMUNE or cell.recovered_immune_fraction == 1.0
+	return (
+		cell.removed_outcome == SimulationEnums.RemovedOutcome.RECOVERED_IMMUNE
+		or cell.recovered_immune_fraction == 1.0
+	)
 
 
 func play_crop_burst(coordinates: Vector2i, index: int = 0) -> void:
@@ -389,7 +470,9 @@ func play_crop_burst(coordinates: Vector2i, index: int = 0) -> void:
 		add_child(emitter)
 		_growth_emitters.append(emitter)
 	var burst: CPUParticles2D = _growth_emitters[index]
-	burst.global_position = crop_layer.to_global(crop_layer.map_to_local(coordinates)) + Vector2(0.0, -28.0)
+	burst.global_position = (
+		crop_layer.to_global(crop_layer.map_to_local(coordinates)) + Vector2(0.0, -28.0)
+	)
 	burst.restart()
 
 
@@ -402,7 +485,12 @@ func _align_layer(layer: TileMapLayer) -> void:
 		return
 	var ground: TileSet = terrain_layer.tile_set
 	var tiles: TileSet = layer.tile_set
-	if tiles.tile_size != ground.tile_size or tiles.tile_shape != ground.tile_shape or tiles.tile_layout != ground.tile_layout or tiles.tile_offset_axis != ground.tile_offset_axis:
+	if (
+		tiles.tile_size != ground.tile_size
+		or tiles.tile_shape != ground.tile_shape
+		or tiles.tile_layout != ground.tile_layout
+		or tiles.tile_offset_axis != ground.tile_offset_axis
+	):
 		tiles = tiles.duplicate() as TileSet
 		tiles.tile_shape = ground.tile_shape
 		tiles.tile_layout = ground.tile_layout
@@ -412,14 +500,25 @@ func _align_layer(layer: TileMapLayer) -> void:
 	layer.global_transform = terrain_layer.global_transform
 
 
-## Optional fence overlay. Draws the connection-mapped tile on every fenced cell and erases the rest.
+## Optional fence overlay. Draws the connection-mapped tile on every fenced cell and erases the
+## rest.
 ## Uses FieldGridQueries.fence_connections to pick the correct atlas tile per mask.
 ## Falls back to the legacy single tile when tile_mapping is empty.
 ## Null-safe; never clears a layer that belongs to terrain, crops, grass or background.
 func render_fences(snapshot: FieldGridState) -> void:
 	if fence_layer == null or fence_visual == null or snapshot == null:
 		return
-	if fence_layer in [terrain_layer, crop_layer, grass_overlay_layer, background_fill_layer, background_terrain_layer, background_decorations]:
+	if (
+		fence_layer
+		in [
+			terrain_layer,
+			crop_layer,
+			grass_overlay_layer,
+			background_fill_layer,
+			background_terrain_layer,
+			background_decorations
+		]
+	):
 		return
 	_ensure_fence_tile_set()
 	_align_layer(fence_layer)
@@ -434,12 +533,19 @@ func render_fences(snapshot: FieldGridState) -> void:
 				continue
 			if fence_visual.tile_mapping.is_empty():
 				# Legacy fallback: single tile for all masks.
-				fence_layer.set_cell(cell.coordinates, fence_visual.source_id, fence_visual.atlas_coords, fence_visual.alternative_tile)
+				fence_layer.set_cell(
+					cell.coordinates,
+					fence_visual.source_id,
+					fence_visual.atlas_coords,
+					fence_visual.alternative_tile
+				)
 			else:
 				var mask: int = FieldGridQueries.fence_connections(snapshot, cell.coordinates)
 				var entry: Array = fence_visual.get_tile_for_mask(mask)
 				if entry.size() >= 3:
-					fence_layer.set_cell(cell.coordinates, int(entry[0]), entry[1] as Vector2i, int(entry[2]))
+					fence_layer.set_cell(
+						cell.coordinates, int(entry[0]), entry[1] as Vector2i, int(entry[2])
+					)
 
 
 ## Loads the fence TileSet from its standalone .tres when the scene's inline tile set
@@ -526,7 +632,12 @@ func get_cell_at_viewport_position(viewport_position: Vector2) -> Vector2i:
 
 
 func frame_field() -> void:
-	if _snapshot == null or camera == null or terrain_layer == null or terrain_layer.tile_set == null:
+	if (
+		_snapshot == null
+		or camera == null
+		or terrain_layer == null
+		or terrain_layer.tile_set == null
+	):
 		return
 	var bounds: Rect2 = Rect2()
 	var has_bounds: bool = false
@@ -537,8 +648,10 @@ func frame_field() -> void:
 			var center: Vector2 = terrain_layer.map_to_local(cell.coordinates)
 			# Use the playable diamond, not transparent atlas padding or border cells.
 			var corners: Array[Vector2] = [
-				center + Vector2(-half_tile.x, 0.0), center + Vector2(half_tile.x, 0.0),
-				center + Vector2(0.0, -half_tile.y), center + Vector2(0.0, half_tile.y),
+				center + Vector2(-half_tile.x, 0.0),
+				center + Vector2(half_tile.x, 0.0),
+				center + Vector2(0.0, -half_tile.y),
+				center + Vector2(0.0, half_tile.y),
 			]
 			for corner: Vector2 in corners:
 				var point: Vector2 = terrain_layer.to_global(corner)
@@ -556,13 +669,14 @@ func frame_field() -> void:
 		maxf(1.0, viewport_size.x - margin * 2.0),
 		maxf(1.0, viewport_size.y - reserved - margin * 2.0)
 	)
-	var zoom_factor: float = maxf(0.001, minf(
-		available.x / maxf(bounds.size.x, 1.0),
-		available.y / maxf(bounds.size.y, 1.0)
-	))
+	var zoom_factor: float = maxf(
+		0.001, minf(available.x / maxf(bounds.size.x, 1.0), available.y / maxf(bounds.size.y, 1.0))
+	)
 	camera.zoom = Vector2(zoom_factor, zoom_factor)
 	# The bottom HUD occupies screen space: move the camera DOWN to lift the field.
-	_default_camera_center = bounds.get_center() + Vector2(0.0, reserved * 0.5 / zoom_factor) + camera_center_offset
+	_default_camera_center = (
+		bounds.get_center() + Vector2(0.0, reserved * 0.5 / zoom_factor) + camera_center_offset
+	)
 	camera.global_position = _default_camera_center
 	if _overhead_clouds != null:
 		_overhead_clouds.cover_overview(_default_camera_center, viewport_size / zoom_factor)
@@ -575,11 +689,22 @@ func frame_field() -> void:
 	camera.force_update_scroll()
 	camera_view_changed.emit()
 
+
 func _render_cosmetic_border(grid_state: FieldGridState) -> void:
 	if background_fill_layer == null:
 		return
-	if background_fill_layer in [terrain_layer, crop_layer, grass_overlay_layer, fence_layer, background_terrain_layer, background_decorations]:
-		return # A misassigned generated layer must never erase gameplay or artwork.
+	if (
+		background_fill_layer
+		in [
+			terrain_layer,
+			crop_layer,
+			grass_overlay_layer,
+			fence_layer,
+			background_terrain_layer,
+			background_decorations
+		]
+	):
+		return  # A misassigned generated layer must never erase gameplay or artwork.
 	background_fill_layer.clear()
 	if not automatic_background_enabled:
 		return
@@ -599,7 +724,9 @@ func _render_cosmetic_border(grid_state: FieldGridState) -> void:
 	if camera != null and min_zoom > 0.0:
 		var half_view: Vector2 = get_viewport_rect().size * 0.5 / min_zoom
 		for direction: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			var corner: Vector2i = terrain_layer.local_to_map(terrain_layer.to_local(_default_camera_center + half_view * direction))
+			var corner: Vector2i = terrain_layer.local_to_map(
+				terrain_layer.to_local(_default_camera_center + half_view * direction)
+			)
 			minimum = minimum.min(corner - Vector2i(2, 2))
 			maximum = maximum.max(corner + Vector2i(3, 3))
 	for y: int in range(minimum.y, maximum.y):
@@ -608,11 +735,21 @@ func _render_cosmetic_border(grid_state: FieldGridState) -> void:
 
 			# Only paint if this coordinate is OUTSIDE our actual playable farm grid
 			if not grid_state.is_in_bounds(coords):
-				if background_terrain_layer != null and background_terrain_layer.is_visible_in_tree():
-					var authored_coords: Vector2i = background_terrain_layer.local_to_map(background_terrain_layer.to_local(terrain_layer.to_global(terrain_layer.map_to_local(coords))))
+				if (
+					background_terrain_layer != null
+					and background_terrain_layer.is_visible_in_tree()
+				):
+					var authored_coords: Vector2i = background_terrain_layer.local_to_map(
+						background_terrain_layer.to_local(
+							terrain_layer.to_global(terrain_layer.map_to_local(coords))
+						)
+					)
 					if background_terrain_layer.get_cell_source_id(authored_coords) >= 0:
 						continue
-				background_fill_layer.set_cell(coords, visual.source_id, visual.atlas_coords, visual.alternative_tile)
+				background_fill_layer.set_cell(
+					coords, visual.source_id, visual.atlas_coords, visual.alternative_tile
+				)
+
 
 ## The visible rectangle always remains inside the original overview footprint.
 func clamp_camera_position() -> void:
@@ -622,18 +759,26 @@ func clamp_camera_position() -> void:
 		camera.global_position = _default_camera_center
 		camera.force_update_scroll()
 		return
-	var extent: Vector2 = get_viewport_rect().size * 0.5 * maxf(0.0, 1.0 / min_zoom - 1.0 / camera.zoom.x)
-	camera.global_position = camera.global_position.clamp(_default_camera_center - extent, _default_camera_center + extent)
+	var extent: Vector2 = (
+		get_viewport_rect().size * 0.5 * maxf(0.0, 1.0 / min_zoom - 1.0 / camera.zoom.x)
+	)
+	camera.global_position = camera.global_position.clamp(
+		_default_camera_center - extent, _default_camera_center + extent
+	)
 	camera.force_update_scroll()
 
 
 func apply_zoom_ratio(ratio: float, focal_position: Vector2 = Vector2.INF) -> void:
 	if camera == null or not is_finite(ratio) or ratio <= 0.0:
 		return
-	var focal: Vector2 = get_viewport_rect().size * 0.5 if focal_position == Vector2.INF else focal_position
+	var focal: Vector2 = (
+		get_viewport_rect().size * 0.5 if focal_position == Vector2.INF else focal_position
+	)
 	var old_zoom: float = camera.zoom.x
 	var zoom_value: float = clampf(old_zoom * ratio, min_zoom, max_zoom)
-	camera.global_position += (focal - get_viewport_rect().size * 0.5) * (1.0 / old_zoom - 1.0 / zoom_value)
+	camera.global_position += (
+		(focal - get_viewport_rect().size * 0.5) * (1.0 / old_zoom - 1.0 / zoom_value)
+	)
 	camera.zoom = Vector2.ONE * zoom_value
 	clamp_camera_position()
 	camera_view_changed.emit()
@@ -709,8 +854,13 @@ func _is_over_ui(screen_pos: Vector2) -> bool:
 	for control: Control in _ui_controls:
 		if not is_instance_valid(control) or not control.is_visible_in_tree():
 			continue
-		var local: Vector2 = control.get_global_transform_with_canvas().affine_inverse() * screen_pos
-		if Rect2(Vector2.ZERO, control.size).has_point(local) and not _is_clipped_at(control, screen_pos):
+		var local: Vector2 = (
+			control.get_global_transform_with_canvas().affine_inverse() * screen_pos
+		)
+		if (
+			Rect2(Vector2.ZERO, control.size).has_point(local)
+			and not _is_clipped_at(control, screen_pos)
+		):
 			return true
 	return false
 
@@ -719,7 +869,9 @@ func _is_clipped_at(control: Control, screen_pos: Vector2) -> bool:
 	var ancestor: Control = control.get_parent_control()
 	while ancestor != null:
 		if ancestor.clip_contents:
-			var local: Vector2 = ancestor.get_global_transform_with_canvas().affine_inverse() * screen_pos
+			var local: Vector2 = (
+				ancestor.get_global_transform_with_canvas().affine_inverse() * screen_pos
+			)
 			if not Rect2(Vector2.ZERO, ancestor.size).has_point(local):
 				return true
 		ancestor = ancestor.get_parent_control()
@@ -729,7 +881,10 @@ func _is_clipped_at(control: Control, screen_pos: Vector2) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _input_enabled or terrain_layer == null:
 		return
-	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_MIDDLE:
+	if (
+		event is InputEventMouseButton
+		and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_MIDDLE
+	):
 		var middle: InputEventMouseButton = event as InputEventMouseButton
 		_cancel_selection()
 		_mouse_down = false
@@ -739,7 +894,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and _middle_pan:
 		var middle_motion: InputEventMouseMotion = event as InputEventMouseMotion
-		if _is_over_ui(middle_motion.position) or not (middle_motion.button_mask & MOUSE_BUTTON_MASK_MIDDLE):
+		if (
+			_is_over_ui(middle_motion.position)
+			or not (middle_motion.button_mask & MOUSE_BUTTON_MASK_MIDDLE)
+		):
 			_reset_touch_gesture()
 			return
 		pan_camera(middle_motion.position - _mouse_last)
@@ -774,10 +932,20 @@ func _unhandled_input(event: InputEvent) -> void:
 				_gesture_blocked = true
 				_tap_index = -1
 		else:
-			var finish_selection: bool = _selecting and not touch.canceled and not _gesture_blocked and touch.index == _tap_index and _touches.size() == 1
-			var is_tap: bool = (not touch.canceled and not _gesture_blocked
-				and touch.index == _tap_index and _touches.size() == 1
-				and touch.position.distance_to(_tap_origin) <= tap_drag_threshold)
+			var finish_selection: bool = (
+				_selecting
+				and not touch.canceled
+				and not _gesture_blocked
+				and touch.index == _tap_index
+				and _touches.size() == 1
+			)
+			var is_tap: bool = (
+				not touch.canceled
+				and not _gesture_blocked
+				and touch.index == _tap_index
+				and _touches.size() == 1
+				and touch.position.distance_to(_tap_origin) <= tap_drag_threshold
+			)
 			_touches.erase(touch.index)
 			_tap_index = -1
 			if _touches.is_empty():
@@ -834,7 +1002,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_reset_touch_gesture()
 			return
 		if mouse.pressed and mouse.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			apply_zoom_ratio(wheel_zoom_factor if mouse.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / wheel_zoom_factor, mouse.position)
+			apply_zoom_ratio(
+				(
+					wheel_zoom_factor
+					if mouse.button_index == MOUSE_BUTTON_WHEEL_UP
+					else 1.0 / wheel_zoom_factor
+				),
+				mouse.position
+			)
 		elif mouse.button_index == MOUSE_BUTTON_LEFT:
 			if mouse.pressed:
 				_mouse_down = true
@@ -844,7 +1019,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _tool_active:
 					_begin_selection(mouse.position)
 			else:
-				var is_click: bool = _mouse_down and not _mouse_dragged and mouse.position.distance_to(_mouse_origin) <= tap_drag_threshold
+				var is_click: bool = (
+					_mouse_down
+					and not _mouse_dragged
+					and mouse.position.distance_to(_mouse_origin) <= tap_drag_threshold
+				)
 				_mouse_down = false
 				if is_click and _emit_cleaning_station_tap(_mouse_origin, mouse.position):
 					_cancel_selection()
@@ -862,7 +1041,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _is_over_ui(motion.position) or not (motion.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			_reset_touch_gesture()
-			return
+			return  # gdlint: ignore=max-returns
 		if motion.position.distance_to(_mouse_origin) > tap_drag_threshold:
 			_mouse_dragged = true
 		if _tool_active and _selecting:
@@ -890,8 +1069,13 @@ func _emit_cleaning_station_tap(origin: Vector2, release: Vector2) -> bool:
 	if shape == null:
 		return false
 	var region := Rect2(-shape.size * 0.5, shape.size)
-	var to_local_space: Transform2D = cleaning_station_tap_shape.get_global_transform_with_canvas().affine_inverse()
-	if not region.has_point(to_local_space * origin) or not region.has_point(to_local_space * release):
+	var to_local_space: Transform2D = (
+		cleaning_station_tap_shape.get_global_transform_with_canvas().affine_inverse()
+	)
+	if (
+		not region.has_point(to_local_space * origin)
+		or not region.has_point(to_local_space * release)
+	):
 		return false
 	cleaning_station_tapped.emit()
 	return true
@@ -912,7 +1096,12 @@ func begin_toolbar_drag() -> void:
 
 func preview_toolbar_tool(position: Vector2) -> void:
 	var coordinates: Vector2i = get_cell_at_viewport_position(position)
-	if not _input_enabled or not _tool_active or _is_over_ui(position) or not _eligible.has(coordinates):
+	if (
+		not _input_enabled
+		or not _tool_active
+		or _is_over_ui(position)
+		or not _eligible.has(coordinates)
+	):
 		if not _selection.is_empty():
 			_cancel_selection()
 		return
@@ -933,7 +1122,12 @@ func cancel_toolbar_drag() -> void:
 
 ## Presenter supplies eligibility from Logic. Changing modes cancels the gesture;
 ## refreshing eligibility while the farmer works must not cancel an active drag.
-func configure_tool(active: bool, multi_select: bool, eligible: Dictionary[Vector2i, int], mode_changed: bool = false) -> void:
+func configure_tool(
+	active: bool,
+	multi_select: bool,
+	eligible: Dictionary[Vector2i, int],
+	mode_changed: bool = false
+) -> void:
 	if mode_changed:
 		_reset_touch_gesture()
 	_tool_active = active
@@ -959,8 +1153,12 @@ func _begin_selection(screen_position: Vector2) -> void:
 
 func _extend_selection(screen_position: Vector2) -> void:
 	# Sample in terrain-local pixels so fast drags do not skip narrow diamonds.
-	var local_from: Vector2 = terrain_layer.get_global_transform_with_canvas().affine_inverse() * _selection_last
-	var local_to: Vector2 = terrain_layer.get_global_transform_with_canvas().affine_inverse() * screen_position
+	var local_from: Vector2 = (
+		terrain_layer.get_global_transform_with_canvas().affine_inverse() * _selection_last
+	)
+	var local_to: Vector2 = (
+		terrain_layer.get_global_transform_with_canvas().affine_inverse() * screen_position
+	)
 	var step_size: float = maxf(1.0, float(terrain_layer.tile_set.tile_size.y) * 0.15)
 	var steps: int = maxi(1, ceili(local_from.distance_to(local_to) / step_size))
 	for step: int in range(1, steps + 1):
@@ -978,7 +1176,7 @@ func _select_at(screen_position: Vector2) -> void:
 	if _selection_kind < 0:
 		_selection_kind = kind
 	if kind != _selection_kind:
-		return # Shovel gesture stays removal OR digging until release.
+		return  # Shovel gesture stays removal OR digging until release.
 	_selection.append(coords)
 	if selection_overlay != null:
 		selection_overlay.selected = _selection.duplicate()
@@ -1019,3 +1217,4 @@ func standing_point(coordinates: Vector2i, from_global: Vector2) -> Vector2:
 			best_distance = distance
 			best = candidate
 	return best
+# gdlint: ignore=max-file-lines

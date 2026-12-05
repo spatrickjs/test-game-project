@@ -22,6 +22,7 @@ func _initialize() -> void:
 
 # --- validate() ----------------------------------------------------------
 
+
 func _test_validate_defaults() -> void:
 	var state := SettingsState.new()
 	_check(state.validate().is_empty(), "Default state validates clean")
@@ -79,6 +80,7 @@ func _test_validate_does_not_mutate() -> void:
 
 # --- copy() --------------------------------------------------------------
 
+
 func _test_copy_preserves_values() -> void:
 	var original := SettingsState.new()
 	original.master_volume = 0.3
@@ -92,7 +94,10 @@ func _test_copy_preserves_values() -> void:
 	_check(copy.master_volume == 0.3, "Copy preserves master_volume")
 	_check(copy.music_volume == 0.6, "Copy preserves music_volume")
 	_check(copy.sfx_volume == 0.9, "Copy preserves sfx_volume")
-	_check(copy.graphics_quality == NavigationEnums.GraphicsQuality.HIGH, "Copy preserves graphics_quality")
+	_check(
+		copy.graphics_quality == NavigationEnums.GraphicsQuality.HIGH,
+		"Copy preserves graphics_quality"
+	)
 	_check(copy.fullscreen == true, "Copy preserves fullscreen")
 	_check(copy.vsync == false, "Copy preserves vsync")
 	_check(copy.difficulty == NavigationEnums.Difficulty.HARD, "Copy preserves difficulty")
@@ -111,8 +116,14 @@ func _test_copy_independence() -> void:
 	copy.difficulty = NavigationEnums.Difficulty.EASY
 	copy.fullscreen = true
 	_check(original.master_volume == 0.4, "Original master_volume unchanged after copy mutation")
-	_check(original.graphics_quality == NavigationEnums.GraphicsQuality.HIGH, "Original graphics_quality unchanged after copy mutation")
-	_check(original.difficulty == NavigationEnums.Difficulty.HARD, "Original difficulty unchanged after copy mutation")
+	_check(
+		original.graphics_quality == NavigationEnums.GraphicsQuality.HIGH,
+		"Original graphics_quality unchanged after copy mutation"
+	)
+	_check(
+		original.difficulty == NavigationEnums.Difficulty.HARD,
+		"Original difficulty unchanged after copy mutation"
+	)
 	_check(original.fullscreen == false, "Original fullscreen unchanged after copy mutation")
 
 	# Mutating the original must not affect the copy.
@@ -123,6 +134,7 @@ func _test_copy_independence() -> void:
 
 
 # --- equals() ------------------------------------------------------------
+
 
 func _test_equals_identical() -> void:
 	var a := SettingsState.new()
@@ -204,6 +216,7 @@ func _test_equals_null() -> void:
 
 
 # --- Helpers -------------------------------------------------------------
+
 
 func _check(condition: bool, label: String) -> void:
 	if not condition:

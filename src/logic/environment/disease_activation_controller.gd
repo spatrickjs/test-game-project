@@ -2,7 +2,10 @@ class_name DiseaseActivationController
 extends Node
 ## Plans against detached snapshots. Only a successful full turn commits history.
 
-signal introduction_committed(disease_id: SimulationEnums.DiseaseId, coordinates: Vector2i, completed_turn: int)
+signal introduction_committed(
+	disease_id: SimulationEnums.DiseaseId, coordinates: Vector2i, completed_turn: int
+)
+
 
 class Result:
 	extends RefCounted
@@ -10,14 +13,17 @@ class Result:
 	var request: DiseaseActivationRequest
 	var errors: PackedStringArray = PackedStringArray()
 
+
 @export var policy: DiseaseActivationPolicy
 @export var debug_introductions: bool = true
 var last_summary: String = ""
 var _state: DiseaseActivationState
 
+
 func reset_session() -> void:
 	_state = _initial_state()
 	last_summary = ""
+
 
 func _initial_state() -> DiseaseActivationState:
 	var state: DiseaseActivationState = DiseaseActivationState.new()
@@ -31,11 +37,19 @@ func _initial_state() -> DiseaseActivationState:
 	state.rng_state = random.state
 	return state
 
+
 func get_state_snapshot() -> DiseaseActivationState:
 	return _initial_state() if _state == null else _state.copy()
 
+
 ## Reads the staged grid and returns a proposal without changing the grid or controller state.
-func evaluate(grid: FieldGridState, diseases: DiseaseDatabase, completed_turn: int, active_filter: int = -1, allow_introduction: bool = true) -> Result:
+func evaluate(
+	grid: FieldGridState,
+	diseases: DiseaseDatabase,
+	completed_turn: int,
+	active_filter: int = -1,
+	allow_introduction: bool = true
+) -> Result:
 	var result: Result = Result.new()
 	result.next_state = get_state_snapshot()
 	if policy == null:
@@ -56,7 +70,11 @@ func evaluate(grid: FieldGridState, diseases: DiseaseDatabase, completed_turn: i
 	if result.next_state.cooldown_remaining > 0:
 		result.next_state.cooldown_remaining -= 1
 		return result
-	if not allow_introduction or completed_turn < policy.first_eligible_turn or result.next_state.introductions_committed >= policy.max_introductions_per_session:
+	if (
+		not allow_introduction
+		or completed_turn < policy.first_eligible_turn
+		or result.next_state.introductions_committed >= policy.max_introductions_per_session
+	):
 		return result
 	# Track which disease identities are already active on each crop. Retained
 	# identities (including recovered crops) count. A disease may be reseeded on
@@ -105,7 +123,9 @@ func evaluate(grid: FieldGridState, diseases: DiseaseDatabase, completed_turn: i
 	random.state = result.next_state.rng_state
 	# No per-session sticky selection: each eligible turn draws a fresh disease
 	# from the eligible set, so a session can feature more than one disease.
-	var chosen_id: SimulationEnums.DiseaseId = eligible_ids[random.randi_range(0, eligible_ids.size() - 1)]
+	var chosen_id: SimulationEnums.DiseaseId = eligible_ids[random.randi_range(
+		0, eligible_ids.size() - 1
+	)]
 	var succeeds: bool = policy.chance_per_eligible_turn >= 1.0
 	if policy.chance_per_eligible_turn > 0.0 and policy.chance_per_eligible_turn < 1.0:
 		succeeds = random.randf() < policy.chance_per_eligible_turn
@@ -117,20 +137,39 @@ func evaluate(grid: FieldGridState, diseases: DiseaseDatabase, completed_turn: i
 		result.next_state.introductions_committed += 1
 		result.next_state.cooldown_remaining = policy.cooldown_turns
 	result.next_state.rng_state = random.state
-	return result
+	return result  # gdlint: ignore=max-returns
+
 
 static func is_eligible(cell: FieldCellState, disease: DiseaseData) -> bool:
-	return cell != null and disease != null and cell.has_crop and cell.soil != null and cell.crop_type == disease.target_crop and cell.validate().is_empty() and not cell.has_active_disease and cell.susceptible_fraction == 1.0 and cell.exposed_fraction == 0.0 and cell.infected_fraction == 0.0 and cell.recovered_immune_fraction == 0.0 and cell.dead_fraction == 0.0
+	return (
+		cell != null
+		and disease != null
+		and cell.has_crop
+		and cell.soil != null
+		and cell.crop_type == disease.target_crop
+		and cell.validate().is_empty()
+		and not cell.has_active_disease
+		and cell.susceptible_fraction == 1.0
+		and cell.exposed_fraction == 0.0
+		and cell.infected_fraction == 0.0
+		and cell.recovered_immune_fraction == 0.0
+		and cell.dead_fraction == 0.0
+	)
+
 
 ## Called by FarmingController after field validation and commit, without emitting.
 func commit_state(next_state: DiseaseActivationState) -> void:
 	_state = next_state.copy()
 
+
 ## Called only after the turn clock has committed as well.
 func report_committed(request: DiseaseActivationRequest, completed_turn: int) -> void:
 	if request == null:
 		return
-	last_summary = "Game introduction turn %d: disease %d at %s." % [completed_turn, request.disease_id, request.coordinates]
+	last_summary = (
+		"Game introduction turn %d: disease %d at %s."
+		% [completed_turn, request.disease_id, request.coordinates]
+	)
 	if debug_introductions:
 		print(last_summary)
 	introduction_committed.emit(request.disease_id, request.coordinates, completed_turn)

@@ -1,6 +1,7 @@
 class_name NavigationEnums
 extends RefCounted
-## Shared identifiers for scene management and navigation. Preserve numeric values for future save compatibility.
+## Shared identifiers for scene management and navigation. Preserve numeric values for future save
+## compatibility.
 
 enum Screen {
 	MAIN_MENU = 0,

@@ -7,13 +7,25 @@ const MATURE_HEIGHT_RATIO: float = 2.8
 const PADDING: int = 4
 
 
-static func normalize(source: Image, tile_size: Vector2i, stage: int, shared_height: float = -1.0, artwork_scale: float = 1.0) -> Image:
+static func normalize(
+	source: Image,
+	tile_size: Vector2i,
+	stage: int,
+	shared_height: float = -1.0,
+	artwork_scale: float = 1.0
+) -> Image:
 	return normalize_strip([source], tile_size, stage, shared_height, artwork_scale)
 
 
 ## Normalizes 1 or more animation frames into a horizontal sprite strip using a
 ## locked union bounding box so roots never jitter or shift between frames.
-static func normalize_strip(frames: Array[Image], tile_size: Vector2i, stage: int, shared_height: float = -1.0, artwork_scale: float = 1.0) -> Image:
+static func normalize_strip(
+	frames: Array[Image],
+	tile_size: Vector2i,
+	stage: int,
+	shared_height: float = -1.0,
+	artwork_scale: float = 1.0
+) -> Image:
 	var prepared: Array[Image] = []
 	for frame: Image in frames:
 		var cleaned: Image = prepare_frame(frame)
@@ -57,7 +69,13 @@ static func shared_strip_mature_height(stage_frames: Array, tile_size: Vector2i)
 	return height
 
 
-static func normalize_prepared_strip(cleaned_frames: Array[Image], tile_size: Vector2i, stage: int, shared_height: float = -1.0, artwork_scale: float = 1.0) -> Image:
+static func normalize_prepared_strip(
+	cleaned_frames: Array[Image],
+	tile_size: Vector2i,
+	stage: int,
+	shared_height: float = -1.0,
+	artwork_scale: float = 1.0
+) -> Image:
 	if cleaned_frames.is_empty() or stage < 0 or stage > 3 or tile_size.x < 1 or tile_size.y < 1:
 		return null
 	var union_bounds: Rect2i = prepared_union_bounds(cleaned_frames)
@@ -65,15 +83,23 @@ static func normalize_prepared_strip(cleaned_frames: Array[Image], tile_size: Ve
 		return null
 	var max_width: int = maxi(2, int(round(float(tile_size.x) * 0.95)))
 	var mature_height: float = float(tile_size.y) * MATURE_HEIGHT_RATIO
-	var target_height: float = minf(mature_height, shared_height) if shared_height > 0.0 else mature_height
-	var scale_factor: float = minf(float(max_width) / union_bounds.size.x, target_height / union_bounds.size.y) * STAGE_SCALE[stage] * artwork_scale
+	var target_height: float = (
+		minf(mature_height, shared_height) if shared_height > 0.0 else mature_height
+	)
+	var scale_factor: float = (
+		minf(float(max_width) / union_bounds.size.x, target_height / union_bounds.size.y)
+		* STAGE_SCALE[stage]
+		* artwork_scale
+	)
 
 	var width: int = maxi(2, int(floor(float(union_bounds.size.x) * scale_factor / 2.0)) * 2)
 	var height: int = maxi(2, int(floor(float(union_bounds.size.y) * scale_factor / 2.0)) * 2)
 
 	var cell_width: int = int(ceil(float(max_width + PADDING * 2) / 2.0)) * 2
 	var cell_height: int = int(ceil((mature_height + PADDING * 2) / 2.0)) * 2
-	var strip_canvas: Image = Image.create(cell_width * cleaned_frames.size(), cell_height, false, Image.FORMAT_RGBA8)
+	var strip_canvas: Image = Image.create(
+		cell_width * cleaned_frames.size(), cell_height, false, Image.FORMAT_RGBA8
+	)
 	strip_canvas.fill(Color.TRANSPARENT)
 
 	for idx: int in range(cleaned_frames.size()):
@@ -82,7 +108,9 @@ static func normalize_prepared_strip(cleaned_frames: Array[Image], tile_size: Ve
 		trimmed.resize(width, height, Image.INTERPOLATE_LANCZOS)
 		var dest_x: int = idx * cell_width + int(cell_width / 2.0) - int(width / 2.0)
 		var dest_y: int = cell_height - PADDING - height
-		strip_canvas.blit_rect(trimmed, Rect2i(Vector2i.ZERO, Vector2i(width, height)), Vector2i(dest_x, dest_y))
+		strip_canvas.blit_rect(
+			trimmed, Rect2i(Vector2i.ZERO, Vector2i(width, height)), Vector2i(dest_x, dest_y)
+		)
 
 	return strip_canvas
 
@@ -117,7 +145,11 @@ static func _visible_art(source: Image) -> Image:
 	var longest: int = maxi(working.get_width(), working.get_height())
 	if longest > 1024:
 		var ratio: float = 1024.0 / float(longest)
-		working.resize(maxi(1, int(working.get_width() * ratio)), maxi(1, int(working.get_height() * ratio)), Image.INTERPOLATE_LANCZOS)
+		working.resize(
+			maxi(1, int(working.get_width() * ratio)),
+			maxi(1, int(working.get_height() * ratio)),
+			Image.INTERPOLATE_LANCZOS
+		)
 	var width: int = working.get_width()
 	var height: int = working.get_height()
 	var data: PackedByteArray = working.get_data()
@@ -161,10 +193,14 @@ static func _visible_art(source: Image) -> Image:
 ## Anchor the stem base, not the moving canopy's bounding-box center.
 static func root_origin(normalized: Image, cell_width: int = -1) -> Vector2i:
 	var target_width: int = cell_width if cell_width > 0 else normalized.get_width()
-	var first_cell: Image = normalized.get_region(Rect2i(0, 0, target_width, normalized.get_height()))
+	var first_cell: Image = normalized.get_region(
+		Rect2i(0, 0, target_width, normalized.get_height())
+	)
 	var used: Rect2i = first_cell.get_used_rect()
 	var foot_height: int = mini(4, used.size.y)
-	var foot: Image = first_cell.get_region(Rect2i(0, used.end.y - foot_height, target_width, foot_height))
+	var foot: Image = first_cell.get_region(
+		Rect2i(0, used.end.y - foot_height, target_width, foot_height)
+	)
 	var base: Rect2i = foot.get_used_rect()
 	return Vector2i(
 		base.position.x + int(base.size.x / 2.0) - int(target_width / 2.0),

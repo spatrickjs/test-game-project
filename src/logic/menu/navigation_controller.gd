@@ -6,11 +6,11 @@ extends Node
 ## mutates current_screen directly. Tab switches and save actions stay on Settings.
 
 signal screen_changed(screen: NavigationEnums.Screen)
-signal unsaved_exit_requested()
+signal unsaved_exit_requested
 
 var current_screen: NavigationEnums.Screen = NavigationEnums.Screen.MAIN_MENU
-var _has_unsaved_settings: bool = false
 var last_error: String = ""
+var _has_unsaved_settings: bool = false
 
 
 ## Requests a transition to the target screen. Returns true when the transition
@@ -20,15 +20,20 @@ var last_error: String = ""
 ## dialog. The actual transition happens once confirm_discard() resolves it.
 func request_transition(target: NavigationEnums.Screen) -> bool:
 	if not _is_valid_transition(current_screen, target):
-		last_error = "Transition from %s to %s is not allowed." % [
-			NavigationEnums.Screen.find_key(current_screen),
-			NavigationEnums.Screen.find_key(target),
-		]
+		last_error = (
+			"Transition from %s to %s is not allowed."
+			% [
+				NavigationEnums.Screen.find_key(current_screen),
+				NavigationEnums.Screen.find_key(target),
+			]
+		)
 		return false
 	# Defer leaving Settings until the player decides whether to discard unsaved work.
-	if current_screen == NavigationEnums.Screen.SETTINGS \
-			and target == NavigationEnums.Screen.MAIN_MENU \
-			and _has_unsaved_settings:
+	if (
+		current_screen == NavigationEnums.Screen.SETTINGS
+		and target == NavigationEnums.Screen.MAIN_MENU
+		and _has_unsaved_settings
+	):
 		unsaved_exit_requested.emit()
 		last_error = ""
 		return false
@@ -67,19 +72,19 @@ func cancel_discard() -> void:
 func _is_valid_transition(from: NavigationEnums.Screen, to: NavigationEnums.Screen) -> bool:
 	match from:
 		NavigationEnums.Screen.MAIN_MENU:
-			return to == NavigationEnums.Screen.SETTINGS \
-				or to == NavigationEnums.Screen.ABOUT_US \
-				or to == NavigationEnums.Screen.PLAY_MENU \
+			return (
+				to == NavigationEnums.Screen.SETTINGS
+				or to == NavigationEnums.Screen.ABOUT_US
+				or to == NavigationEnums.Screen.PLAY_MENU
 				or to == NavigationEnums.Screen.EXIT_DIALOG
+			)
 		NavigationEnums.Screen.SETTINGS:
 			# Self-transition covers tab switches and save actions that stay on Settings.
-			return to == NavigationEnums.Screen.MAIN_MENU \
-				or to == NavigationEnums.Screen.SETTINGS
+			return to == NavigationEnums.Screen.MAIN_MENU or to == NavigationEnums.Screen.SETTINGS
 		NavigationEnums.Screen.ABOUT_US:
 			return to == NavigationEnums.Screen.MAIN_MENU
 		NavigationEnums.Screen.PLAY_MENU:
-			return to == NavigationEnums.Screen.MAIN_MENU \
-				or to == NavigationEnums.Screen.GAME_SCENE
+			return to == NavigationEnums.Screen.MAIN_MENU or to == NavigationEnums.Screen.GAME_SCENE
 		NavigationEnums.Screen.EXIT_DIALOG:
 			return to == NavigationEnums.Screen.MAIN_MENU
 		_:

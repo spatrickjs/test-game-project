@@ -8,6 +8,7 @@ extends Node2D
 @export var shadow_color: Color = Color(0.04, 0.06, 0.04, 0.24)
 var _occupied: Array[Vector2i] = []
 
+
 func show_snapshot(snapshot: FieldGridState, carried_source: Vector2i = Vector2i(-1, -1)) -> void:
 	var occupied: Array[Vector2i] = []
 	if snapshot != null:
@@ -19,6 +20,7 @@ func show_snapshot(snapshot: FieldGridState, carried_source: Vector2i = Vector2i
 	if occupied != _occupied:
 		_occupied = occupied
 		queue_redraw()
+
 
 func _draw() -> void:
 	if terrain_layer == null:

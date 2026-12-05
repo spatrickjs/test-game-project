@@ -2,31 +2,43 @@ extends SceneTree
 const GameplayFixture = preload("res://tests/logic/gameplay_test_fixture.gd")
 const QueueDriver = preload("res://tests/logic/queued_action_test_driver.gd")
 
+
 class RejectedTurn:
 	extends SimulationController
+
 	func process_turn(_grid_state: FieldGridState, _diseases: DiseaseDatabase) -> bool:
 		last_error = "Deliberate failure after weather and growth"
 		return false
+
 
 var _failures: PackedStringArray = PackedStringArray()
 var _changes: int = 0
 var _turns: int = 0
 
+
 func _initialize() -> void:
 	_run.call_deferred()
 
+
 func _run() -> void:
-	_check(is_equal_approx(SoilMoistureModel.next_moisture(0.5, 0.1, 0.02, 2.0), 0.68), "Pure rainfall/evaporation formula")
+	_check(
+		is_equal_approx(SoilMoistureModel.next_moisture(0.5, 0.1, 0.02, 2.0), 0.68),
+		"Pure rainfall/evaporation formula"
+	)
 	_check(SoilMoistureModel.next_moisture(0.9, 1.0, 0.0, 2.0) == 1.0, "Moisture upper clamp")
 	_check(SoilMoistureModel.next_moisture(0.1, 0.0, 1.0, 1.0) == 0.0, "Moisture lower clamp")
 	_check(is_nan(SoilMoistureModel.next_moisture(NAN, 0.0, 0.0, 1.0)), "Invalid moisture rejected")
 	var farming: FarmingController = FarmingController.new()
 	farming.crop_database = load("res://src/data/databases/crop_database.tres") as CropDatabase
-	farming.terrain_database = load("res://src/data/databases/terrain_database.tres") as TerrainDatabase
+	farming.terrain_database = (
+		load("res://src/data/databases/terrain_database.tres") as TerrainDatabase
+	)
 	farming.initial_soil = SoilState.new()
 	farming.initial_abiotic = AbioticState.new()
 	farming.field_size = Vector2i(3, 1)
-	farming.terrain_bands = [SimulationEnums.TerrainType.DRY_SOIL, SimulationEnums.TerrainType.GRASS]
+	farming.terrain_bands = [
+		SimulationEnums.TerrainType.DRY_SOIL, SimulationEnums.TerrainType.GRASS
+	]
 	_check(farming.initialize_field(), "Initialize weather fixture")
 	var weather: WeatherManager = WeatherManager.new()
 	var tools: SoilToolController = SoilToolController.new()
@@ -40,22 +52,45 @@ func _run() -> void:
 	weather.evaporation_per_turn = 0.02
 	_check(turns.advance_turn(), "Next Turn invokes weather")
 	var snapshot: FieldGridState = farming.get_grid_snapshot()
-	_check(is_equal_approx(snapshot.get_cell(Vector2i.ZERO).soil.moisture, 0.58), "Inspector rates applied")
-	_check(is_equal_approx(snapshot.get_cell(Vector2i(1, 0)).soil.moisture, 0.58), "All soil tiles update, including empty tiles")
+	_check(
+		is_equal_approx(snapshot.get_cell(Vector2i.ZERO).soil.moisture, 0.58),
+		"Inspector rates applied"
+	)
+	_check(
+		is_equal_approx(snapshot.get_cell(Vector2i(1, 0)).soil.moisture, 0.58),
+		"All soil tiles update, including empty tiles"
+	)
 	_check(snapshot.get_cell(Vector2i(2, 0)).soil == null, "Grass remains soil-free")
-	_check(snapshot.abiotic_state.temperature_celsius == 25.0 and snapshot.abiotic_state.relative_humidity == 0.5, "Hydration weather does not overwrite shared ambient state")
+	_check(
+		(
+			snapshot.abiotic_state.temperature_celsius == 25.0
+			and snapshot.abiotic_state.relative_humidity == 0.5
+		),
+		"Hydration weather does not overwrite shared ambient state"
+	)
 	_check(_turns == 1 and _changes == 0, "Weather uses one completed-turn notification")
 	weather.rainfall_per_turn = 0.2
 	_check(turns.advance_turn(), "Runtime Inspector change accepted")
-	_check(is_equal_approx(farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture, 0.76), "New rates take effect next turn")
+	_check(
+		is_equal_approx(farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture, 0.76),
+		"New rates take effect next turn"
+	)
 	weather.enabled = false
 	_check(turns.advance_turn(), "Disabled weather still allows turns")
-	_check(is_equal_approx(farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture, 0.76), "Disabled weather preserves moisture")
+	_check(
+		is_equal_approx(farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture, 0.76),
+		"Disabled weather preserves moisture"
+	)
 	weather.enabled = true
 	weather.source_mode = WeatherManager.SourceMode.CSV
 	var clock_before: int = turns.turn_index
-	_check(not turns.advance_turn() and turns.turn_index == clock_before, "Unsupported source rejected without advancing clock")
-	_check(turns.last_error.contains("not implemented"), "External source hook has explicit diagnostic")
+	_check(
+		not turns.advance_turn() and turns.turn_index == clock_before,
+		"Unsupported source rejected without advancing clock"
+	)
+	_check(
+		turns.last_error.contains("not implemented"), "External source hook has explicit diagnostic"
+	)
 	weather.source_mode = WeatherManager.SourceMode.INSPECTOR
 	weather.rainfall_per_turn = NAN
 	_check(not turns.advance_turn(), "Invalid weather rejected")
@@ -65,11 +100,17 @@ func _run() -> void:
 	weather.ambient_humidity = 0.0
 	var sample: FieldGridState = farming.get_grid_snapshot()
 	_check(weather.apply_to_grid(sample, 0), "Temperature/humidity response evaluated")
-	_check(is_equal_approx(sample.get_cell(Vector2i.ZERO).soil.moisture, 0.70), "Warm/dry evaporation uses configured factors")
+	_check(
+		is_equal_approx(sample.get_cell(Vector2i.ZERO).soil.moisture, 0.70),
+		"Warm/dry evaporation uses configured factors"
+	)
 	weather.maximum_evaporation_factor = 1.0
 	sample = farming.get_grid_snapshot()
 	_check(weather.apply_to_grid(sample, 0), "Evaporation factor cap evaluated")
-	_check(is_equal_approx(sample.get_cell(Vector2i.ZERO).soil.moisture, 0.74), "Inspector factor cap applied")
+	_check(
+		is_equal_approx(sample.get_cell(Vector2i.ZERO).soil.moisture, 0.74),
+		"Inspector factor cap applied"
+	)
 	weather.base_temperature_celsius = 25.0
 	weather.ambient_humidity = 0.5
 	weather.maximum_evaporation_factor = 3.0
@@ -80,13 +121,28 @@ func _run() -> void:
 	weather.temperature_amplitude = 0.0
 	var first: FieldGridState = farming.get_grid_snapshot()
 	var repeat: FieldGridState = farming.get_grid_snapshot()
-	_check(weather.apply_to_grid(first, 1) and weather.apply_to_grid(repeat, 5), "Cycle evaluations succeed")
-	_check(is_equal_approx(first.get_cell(Vector2i.ZERO).soil.moisture, 0.89) and first.get_cell(Vector2i.ZERO).soil.moisture == repeat.get_cell(Vector2i.ZERO).soil.moisture, "Weather repeats deterministically by turn index")
+	_check(
+		weather.apply_to_grid(first, 1) and weather.apply_to_grid(repeat, 5),
+		"Cycle evaluations succeed"
+	)
+	_check(
+		(
+			is_equal_approx(first.get_cell(Vector2i.ZERO).soil.moisture, 0.89)
+			and (
+				first.get_cell(Vector2i.ZERO).soil.moisture
+				== repeat.get_cell(Vector2i.ZERO).soil.moisture
+			)
+		),
+		"Weather repeats deterministically by turn index"
+	)
 	# Weather occurs before growth; a severe dry-out immediately stalls this crop.
 	weather.fluctuations_enabled = false
 	weather.rainfall_per_turn = 0.0
 	weather.evaporation_per_turn = 1.0
-	_check(farming.try_plant(Vector2i.ZERO, SimulationEnums.CropType.SUGARCANE), "Plant hydration fixture")
+	_check(
+		farming.try_plant(Vector2i.ZERO, SimulationEnums.CropType.SUGARCANE),
+		"Plant hydration fixture"
+	)
 	var before: FieldCellState = farming.get_grid_snapshot().get_cell(Vector2i.ZERO)
 	var previous_simulation: SimulationController = turns.simulation_controller
 	turns.simulation_controller = RejectedTurn.new()
@@ -94,54 +150,118 @@ func _run() -> void:
 	var summary_before_failure: String = weather.last_moisture_summary
 	_check(not turns.advance_turn(), "Later processing failure rejects weather turn")
 	var after: FieldCellState = farming.get_grid_snapshot().get_cell(Vector2i.ZERO)
-	_check(after.soil.moisture == before.soil.moisture and after.vitality == before.vitality and after.yield_quality_loss == before.yield_quality_loss and after.growth_remainder == before.growth_remainder and turns.turn_index == clock_before, "Weather, lifecycle and clock fully roll back")
-	_check(weather.last_moisture_summary == summary_before_failure, "Failed turn emits no committed-weather diagnostic")
+	_check(
+		(
+			after.soil.moisture == before.soil.moisture
+			and after.vitality == before.vitality
+			and after.yield_quality_loss == before.yield_quality_loss
+			and after.growth_remainder == before.growth_remainder
+			and turns.turn_index == clock_before
+		),
+		"Weather, lifecycle and clock fully roll back"
+	)
+	_check(
+		weather.last_moisture_summary == summary_before_failure,
+		"Failed turn emits no committed-weather diagnostic"
+	)
 	turns.simulation_controller = previous_simulation
 	_check(turns.advance_turn(), "Weather/growth turn succeeds")
 	after = farming.get_grid_snapshot().get_cell(Vector2i.ZERO)
-	_check(after.soil.moisture == 0.0 and after.growth_elapsed_ticks == 0 and after.vitality < 1.0, "Moisture change precedes growth")
+	_check(
+		after.soil.moisture == 0.0 and after.growth_elapsed_ticks == 0 and after.vitality < 1.0,
+		"Moisture change precedes growth"
+	)
 	# Tools are local, bounded, transactional, and do not advance turns.
 	_changes = 0
 	clock_before = turns.turn_index
 	tools.water_infusion_amount = 0.25
 	_check(tools.water(Vector2i.ZERO), "Water occupied tile")
 	after = farming.get_grid_snapshot().get_cell(Vector2i.ZERO)
-	_check(is_equal_approx(after.soil.moisture, 0.25) and after.vitality < 1.0 and after.growth_elapsed_ticks == 0, "Water modifies soil without repairing crop state")
-	_check(_changes == 1 and turns.turn_index == clock_before, "One action notification and no time advance")
+	_check(
+		(
+			is_equal_approx(after.soil.moisture, 0.25)
+			and after.vitality < 1.0
+			and after.growth_elapsed_ticks == 0
+		),
+		"Water modifies soil without repairing crop state"
+	)
+	_check(
+		_changes == 1 and turns.turn_index == clock_before,
+		"One action notification and no time advance"
+	)
 	tools.nitrogen_boost_amount = 0.2
 	tools.potassium_boost_amount = 0.3
 	_check(tools.fertilize(Vector2i(1, 0)), "Fertilize empty soil")
 	after = farming.get_grid_snapshot().get_cell(Vector2i(1, 0))
-	_check(is_equal_approx(after.soil.nitrogen, 0.7) and is_equal_approx(after.soil.potassium, 0.8) and after.soil.phosphorus == 0.5 and after.soil.soil_ph == 7.0, "Independent N/K additions preserve other metrics")
-	_check(farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.nitrogen == 0.5, "Neighbor soil remains independent")
+	_check(
+		(
+			is_equal_approx(after.soil.nitrogen, 0.7)
+			and is_equal_approx(after.soil.potassium, 0.8)
+			and after.soil.phosphorus == 0.5
+			and after.soil.soil_ph == 7.0
+		),
+		"Independent N/K additions preserve other metrics"
+	)
+	_check(
+		farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.nitrogen == 0.5,
+		"Neighbor soil remains independent"
+	)
 	for action: int in range(6):
-		_check(tools.water(Vector2i.ZERO) and tools.fertilize(Vector2i(1, 0)), "Repeated actions succeed")
-	_check(farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture == 1.0 and farming.get_grid_snapshot().get_cell(Vector2i(1, 0)).soil.nitrogen == 1.0 and farming.get_grid_snapshot().get_cell(Vector2i(1, 0)).soil.potassium == 1.0, "Repeated actions saturate at one")
+		_check(
+			tools.water(Vector2i.ZERO) and tools.fertilize(Vector2i(1, 0)),
+			"Repeated actions succeed"
+		)
+	_check(
+		(
+			farming.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture == 1.0
+			and farming.get_grid_snapshot().get_cell(Vector2i(1, 0)).soil.nitrogen == 1.0
+			and farming.get_grid_snapshot().get_cell(Vector2i(1, 0)).soil.potassium == 1.0
+		),
+		"Repeated actions saturate at one"
+	)
 	var changes_before: int = _changes
-	_check(tools.water(Vector2i.ZERO) and _changes == changes_before, "Saturated no-op emits no change")
-	_check(not tools.water(Vector2i(2, 0)) and not tools.fertilize(Vector2i(-1, 0)), "No-soil and out-of-bounds rejected")
+	_check(
+		tools.water(Vector2i.ZERO) and _changes == changes_before, "Saturated no-op emits no change"
+	)
+	_check(
+		not tools.water(Vector2i(2, 0)) and not tools.fertilize(Vector2i(-1, 0)),
+		"No-soil and out-of-bounds rejected"
+	)
 	tools.water_infusion_amount = -0.1
-	_check(not tools.water(Vector2i.ZERO) and _changes == changes_before, "Invalid tool configuration rejected without mutation")
+	_check(
+		not tools.water(Vector2i.ZERO) and _changes == changes_before,
+		"Invalid tool configuration rejected without mutation"
+	)
 	tools.free()
 	turns.free()
 	weather.free()
 	farming.free()
 	# Fresh saved scene: service references and real HUD input.
 	root.size = Vector2i(1280, 720)
-	var scene: FieldPrototypePresenter = (load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
+	var scene: FieldPrototypePresenter = (
+		(load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
+	)
 	GameplayFixture.prepare(scene, true)
 	root.add_child(scene)
 	GameplayFixture.start(scene)
 	for frame: int in range(5):
 		await process_frame
-	_check(scene.soil_tool_controller != null and scene.turn_controller.weather_manager != null, "Saved services wired")
-	_check(scene.water_button != null and scene.fertilize_button != null, "Saved tool buttons wired")
+	_check(
+		scene.soil_tool_controller != null and scene.turn_controller.weather_manager != null,
+		"Saved services wired"
+	)
+	_check(
+		scene.water_button != null and scene.fertilize_button != null, "Saved tool buttons wired"
+	)
 	var saved_weather: WeatherManager = scene.turn_controller.weather_manager
 	var weather_grid: FieldGridState = scene.farming_controller.get_grid_snapshot()
 	var initial_moisture: float = weather_grid.get_cell(Vector2i.ZERO).soil.moisture
 	for turn: int in range(1, 9):
 		_check(saved_weather.apply_to_grid(weather_grid, turn), "Temporary weather cycle applies")
-	_check(weather_grid.get_cell(Vector2i.ZERO).soil.moisture < initial_moisture - 0.2, "Saved weather preset dries soil across eight turns")
+	_check(
+		weather_grid.get_cell(Vector2i.ZERO).soil.moisture < initial_moisture - 0.2,
+		"Saved weather preset dries soil across eight turns"
+	)
 	weather_grid = null
 	# Explicit balanced fixture for the native button arithmetic below.
 	saved_weather.base_temperature_celsius = 25.0
@@ -150,31 +270,81 @@ func _run() -> void:
 	saved_weather.evaporation_per_turn = 0.02
 	saved_weather.fluctuations_enabled = false
 	_click(scene.next_turn_button.get_global_rect().get_center())
-	_check(scene.turn_controller.turn_index == 1 and scene.turn_controller.weather_manager.last_moisture_summary.contains("No net change"), "Native balanced turn reports weather invocation")
-	_check(is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture, 0.5), "Balanced defaults preserve moisture intentionally")
+	_check(
+		(
+			scene.turn_controller.turn_index == 1
+			and scene.turn_controller.weather_manager.last_moisture_summary.contains(
+				"No net change"
+			)
+		),
+		"Native balanced turn reports weather invocation"
+	)
+	_check(
+		is_equal_approx(
+			scene.farming_controller.get_grid_snapshot().get_cell(Vector2i.ZERO).soil.moisture, 0.5
+		),
+		"Balanced defaults preserve moisture intentionally"
+	)
 	var target: Vector2i = Vector2i.ZERO
-	var point: Vector2 = scene.world_view.terrain_layer.get_global_transform_with_canvas() * scene.world_view.terrain_layer.map_to_local(target)
+	var point: Vector2 = (
+		scene.world_view.terrain_layer.get_global_transform_with_canvas()
+		* scene.world_view.terrain_layer.map_to_local(target)
+	)
 	_click(scene.water_button.get_global_rect().get_center())
 	_click(point)
 	_check(QueueDriver.finish(scene), "Water queue completes")
-	_check(is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.6), "Native Water button and tile action")
+	_check(
+		is_equal_approx(
+			scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.6
+		),
+		"Native Water button and tile action"
+	)
 	var bag_button: Button = scene.get_node("HUD/BagDrawer/BagButton") as Button
 	_click(bag_button.get_global_transform_with_canvas() * (bag_button.size * 0.5))
 	await create_timer(0.2).timeout
 	_check(scene.fertilize_button.is_visible_in_tree(), "Bag opens to show Fertilize")
-	_click(scene.fertilize_button.get_global_transform_with_canvas() * (scene.fertilize_button.size * 0.5))
+	_click(
+		(
+			scene.fertilize_button.get_global_transform_with_canvas()
+			* (scene.fertilize_button.size * 0.5)
+		)
+	)
 	_click(point)
 	_check(QueueDriver.finish(scene), "Fertilize queue completes")
-	_check(is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(target).soil.nitrogen, 0.6), "Native Fertilize button and tile action")
+	_check(
+		is_equal_approx(
+			scene.farming_controller.get_grid_snapshot().get_cell(target).soil.nitrogen, 0.6
+		),
+		"Native Fertilize button and tile action"
+	)
 	scene.turn_controller.weather_manager.rainfall_per_turn = 0.1
 	scene.turn_controller.weather_manager.evaporation_per_turn = 0.0
 	_click(scene.next_turn_button.get_global_rect().get_center())
-	_check(scene.turn_controller.turn_index == 2 and is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.7), "Native Next Turn invokes configured weather")
-	_check(scene.turn_controller.weather_manager.last_moisture_summary.contains("Weather turn 2:"), "Wetting diagnostic matches committed clock")
+	_check(
+		(
+			scene.turn_controller.turn_index == 2
+			and is_equal_approx(
+				scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.7
+			)
+		),
+		"Native Next Turn invokes configured weather"
+	)
+	_check(
+		scene.turn_controller.weather_manager.last_moisture_summary.contains("Weather turn 2:"),
+		"Wetting diagnostic matches committed clock"
+	)
 	scene.turn_controller.weather_manager.rainfall_per_turn = 0.0
 	scene.turn_controller.weather_manager.evaporation_per_turn = 0.05
 	_click(scene.next_turn_button.get_global_rect().get_center())
-	_check(scene.turn_controller.turn_index == 3 and is_equal_approx(scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.65), "Native Next Turn also invokes drying settings")
+	_check(
+		(
+			scene.turn_controller.turn_index == 3
+			and is_equal_approx(
+				scene.farming_controller.get_grid_snapshot().get_cell(target).soil.moisture, 0.65
+			)
+		),
+		"Native Next Turn also invokes drying settings"
+	)
 	await GameplayFixture.drain_field_audio(scene)
 	scene.queue_free()
 	await process_frame
@@ -186,6 +356,7 @@ func _run() -> void:
 			printerr("FAIL: " + failure)
 		quit(1)
 
+
 func _click(screen_pos: Vector2) -> void:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.position = screen_pos
@@ -195,6 +366,7 @@ func _click(screen_pos: Vector2) -> void:
 	event = event.duplicate() as InputEventMouseButton
 	event.pressed = false
 	root.push_input(event, true)
+
 
 func _check(condition: bool, label: String) -> void:
 	if not condition:

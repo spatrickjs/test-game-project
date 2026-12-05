@@ -4,7 +4,7 @@ extends SceneTree
 ## Mask bit constants: N=1, E=2, S=4, W=8.
 const GameplayFixture = preload("res://tests/logic/gameplay_test_fixture.gd")
 const QueueDriver = preload("res://tests/logic/queued_action_test_driver.gd")
-const Kind = SimulationEnums.FieldActionKind
+const KIND = SimulationEnums.FieldActionKind
 
 const N: int = FieldGridQueries.FENCE_BIT_N  # 1
 const E: int = FieldGridQueries.FENCE_BIT_E  # 2
@@ -23,7 +23,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.size = Vector2i(1280, 720)
-	_scene = (load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
+	_scene = (
+		(load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
+	)
 	GameplayFixture.prepare(_scene, false)
 	_scene.farming_controller.terrain_bands = [SimulationEnums.TerrainType.GRASS]
 	root.add_child(_scene)
@@ -59,7 +61,7 @@ func _run() -> void:
 	# Need at least 3 columns: col 1 is center, col 0/2 are neighbors.
 	_check(snap.width >= 3, "grid wide enough for neighbor tests")
 	var center: Vector2i = Vector2i(1, gy)
-	var left: Vector2i  = Vector2i(0, gy)
+	var left: Vector2i = Vector2i(0, gy)
 	var right: Vector2i = Vector2i(2, gy)
 
 	# Fence center only → mask 0 (post).
@@ -83,7 +85,7 @@ func _run() -> void:
 	# ------------------------------------------------------------------
 	await _remove_fence(center)
 	# Left and right cells should now have mask 0 (post, no connections).
-	_check_atlas(left,  0, "left post after center removed → mask 0")
+	_check_atlas(left, 0, "left post after center removed → mask 0")
 	_check_atlas(right, 0, "right post after center removed → mask 0")
 
 	# ------------------------------------------------------------------
@@ -159,6 +161,7 @@ func _test_cross_transitions(c: Vector2i) -> void:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 func _action(kind: SimulationEnums.FieldActionKind, target: Vector2i) -> FieldAction:
 	var a: FieldAction = FieldAction.new()
 	a.kind = kind
@@ -172,7 +175,7 @@ func _place_fence(coords: Vector2i) -> void:
 	var cell: FieldCellState = snap.get_cell(coords)
 	if cell != null and cell.has_fence:
 		return  # Already fenced; skip.
-	if _farming.enqueue_action(_action(Kind.FENCE, coords)):
+	if _farming.enqueue_action(_action(KIND.FENCE, coords)):
 		QueueDriver.finish(_scene)
 	await process_frame
 
@@ -182,7 +185,7 @@ func _remove_fence(coords: Vector2i) -> void:
 	var cell: FieldCellState = snap.get_cell(coords)
 	if cell == null or not cell.has_fence:
 		return  # Not fenced; skip.
-	if _farming.enqueue_action(_action(Kind.REMOVE_FENCE, coords)):
+	if _farming.enqueue_action(_action(KIND.REMOVE_FENCE, coords)):
 		QueueDriver.finish(_scene)
 	await process_frame
 
@@ -208,13 +211,24 @@ func _check_atlas(coords: Vector2i, expected_mask: int, label: String) -> void:
 	var actual_alternative: int = _world.fence_layer.get_cell_alternative_tile(coords)
 	_check(
 		actual_source == expected_source_id and actual_coords == expected_coords,
-		label + " [mask %d: expected source=%d coords=%s, got source=%d coords=%s]" % [
-			expected_mask, expected_source_id, str(expected_coords),
-			actual_source, str(actual_coords)
-		]
+		(
+			label
+			+ (
+				" [mask %d: expected source=%d coords=%s, got source=%d coords=%s]"
+				% [
+					expected_mask,
+					expected_source_id,
+					str(expected_coords),
+					actual_source,
+					str(actual_coords)
+				]
+			)
+		)
 	)
-	_check(actual_alternative == expected_alternative,
-		"%s [expected alternative %d, got %d]" % [label, expected_alternative, actual_alternative])
+	_check(
+		actual_alternative == expected_alternative,
+		"%s [expected alternative %d, got %d]" % [label, expected_alternative, actual_alternative]
+	)
 
 
 func _check(condition: bool, label: String) -> void:

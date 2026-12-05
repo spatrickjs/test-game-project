@@ -3,8 +3,10 @@ extends SceneTree
 
 var _failures: PackedStringArray = PackedStringArray()
 
+
 func _initialize() -> void:
 	_run.call_deferred()
+
 
 func _run() -> void:
 	var crop := CropData.new()
@@ -15,7 +17,10 @@ func _run() -> void:
 	harvest.quality_multiplier = 1.0
 
 	var r := ScoringModel.evaluate(harvest, crop)
-	_check(r.errors.is_empty() and r.base_score == 150 and is_equal_approx(r.score, 150.0), "Perfect harvest awards full base score")
+	_check(
+		r.errors.is_empty() and r.base_score == 150 and is_equal_approx(r.score, 150.0),
+		"Perfect harvest awards full base score"
+	)
 
 	harvest.quality_multiplier = 0.5
 	r = ScoringModel.evaluate(harvest, crop)
@@ -38,7 +43,9 @@ func _run() -> void:
 	_check(not ScoringModel.evaluate(harvest, null).errors.is_empty(), "Null crop rejected")
 
 	crop.base_score = -1
-	_check(not ScoringModel.evaluate(harvest, crop).errors.is_empty(), "Negative base score rejected")
+	_check(
+		not ScoringModel.evaluate(harvest, crop).errors.is_empty(), "Negative base score rejected"
+	)
 
 	if _failures.is_empty():
 		print("SCORING_MODEL_PASS")
@@ -47,6 +54,7 @@ func _run() -> void:
 		for failure in _failures:
 			printerr("FAIL: " + failure)
 		quit(1)
+
 
 func _check(condition: bool, label: String) -> void:
 	if not condition:

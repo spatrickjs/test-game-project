@@ -12,8 +12,14 @@ var source_visited: bool = false
 var target_revision: int = 0
 var source_revision: int = 0
 
+
 func stop_coordinates() -> Vector2i:
-	return source if kind == SimulationEnums.FieldActionKind.MOVE_CROP and not source_visited else target
+	return (
+		source
+		if kind == SimulationEnums.FieldActionKind.MOVE_CROP and not source_visited
+		else target
+	)
+
 
 func copy() -> FieldAction:
 	var result: FieldAction = FieldAction.new()

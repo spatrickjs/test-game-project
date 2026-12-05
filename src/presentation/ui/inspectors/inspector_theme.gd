@@ -20,7 +20,11 @@ static func apply(view: Control, bars: Array[ProgressBar]) -> void:
 		elif state == "pressed":
 			color = Color("d4b478")
 		theme.set_stylebox(state, "Button", box(color, Color("b48a4c"), 10))
-		theme.set_color("font_color" if state == "normal" else "font_%s_color" % state, "Button", Color("49372a"))
+		theme.set_color(
+			"font_color" if state == "normal" else "font_%s_color" % state,
+			"Button",
+			Color("49372a")
+		)
 	var line := StyleBoxLine.new()
 	line.color = Color("ddcba6")
 	line.thickness = 1
@@ -33,7 +37,14 @@ static func apply(view: Control, bars: Array[ProgressBar]) -> void:
 		theme.set_stylebox(state, "VScrollBar", box(Color("b48a4c"), Color("b48a4c"), 4))
 	view.theme = theme
 	_style_children(view)
-	var colors: Array[Color] = [Color("75934e"), Color("7096a0"), Color("d6a348"), Color("bd6251"), Color("648d74"), Color("8d8178")]
+	var colors: Array[Color] = [
+		Color("75934e"),
+		Color("7096a0"),
+		Color("d6a348"),
+		Color("bd6251"),
+		Color("648d74"),
+		Color("8d8178")
+	]
 	for index: int in range(bars.size()):
 		var bar: ProgressBar = bars[index]
 		if bar == null:

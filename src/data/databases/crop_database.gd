@@ -30,7 +30,9 @@ func validate() -> PackedStringArray:
 			errors.append("crops[%d]: entry must not be null." % index)
 			continue
 		if seen_types.has(crop.crop_type):
-			errors.append("crops[%d]: duplicate crop_type registration %d." % [index, crop.crop_type])
+			errors.append(
+				"crops[%d]: duplicate crop_type registration %d." % [index, crop.crop_type]
+			)
 		else:
 			seen_types.append(crop.crop_type)
 		for error: String in crop.validate():

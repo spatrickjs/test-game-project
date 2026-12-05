@@ -37,8 +37,10 @@ func initialize(grid_width: int, grid_height: int, environment: AbioticState) ->
 
 func is_in_bounds(coordinates: Vector2i) -> bool:
 	return (
-		coordinates.x >= 0 and coordinates.y >= 0
-		and coordinates.x < width and coordinates.y < height
+		coordinates.x >= 0
+		and coordinates.y >= 0
+		and coordinates.x < width
+		and coordinates.y < height
 	)
 
 
@@ -102,13 +104,17 @@ func validate() -> PackedStringArray:
 			errors.append("cells[%d]: coordinates are outside the grid." % index)
 		var cell_id: int = cell.get_instance_id()
 		if seen_cells.has(cell_id):
-			errors.append("cells[%d]: shares a cell instance with cells[%d]." % [index, seen_cells[cell_id]])
+			errors.append(
+				"cells[%d]: shares a cell instance with cells[%d]." % [index, seen_cells[cell_id]]
+			)
 		else:
 			seen_cells[cell_id] = index
 		if cell.soil != null:
 			var soil_id: int = cell.soil.get_instance_id()
 			if seen_soils.has(soil_id):
-				errors.append("cells[%d]: shares soil with cells[%d]." % [index, seen_soils[soil_id]])
+				errors.append(
+					"cells[%d]: shares soil with cells[%d]." % [index, seen_soils[soil_id]]
+				)
 			else:
 				seen_soils[soil_id] = index
 		for error: String in cell.validate():

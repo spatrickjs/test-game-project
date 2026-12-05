@@ -2,8 +2,10 @@
 extends EditorScript
 ## Adds editable native lighting without rebuilding terrain or crop resources.
 
+
 func _run() -> void:
 	await run_setup()
+
 
 func run_setup() -> int:
 	var tree: SceneTree = EditorInterface.get_base_control().get_tree()
@@ -24,7 +26,10 @@ func run_setup() -> int:
 		return 0
 	var lighting: Node2D = Node2D.new()
 	lighting.name = "Lighting"
-	lighting.editor_description = "Adjust Ambient color, Sunlight color/energy, and SoftLight texture/scale/position. World only; HUD uses its own canvas."
+	lighting.editor_description = (
+		"Adjust Ambient color, Sunlight color/energy, and SoftLight texture/scale/position. "
+		+ "World only; HUD uses its own canvas."
+	)
 	world.add_child(lighting)
 	lighting.owner = scene
 	var ambient: CanvasModulate = CanvasModulate.new()
@@ -47,7 +52,9 @@ func run_setup() -> int:
 	light.shadow_enabled = false
 	var gradient: Gradient = Gradient.new()
 	gradient.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
-	gradient.colors = PackedColorArray([Color.WHITE, Color(0.8, 0.8, 0.8), Color(0.28, 0.28, 0.28), Color.BLACK])
+	gradient.colors = PackedColorArray(
+		[Color.WHITE, Color(0.8, 0.8, 0.8), Color(0.28, 0.28, 0.28), Color.BLACK]
+	)
 	gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.width = 512
@@ -61,7 +68,9 @@ func run_setup() -> int:
 	lighting.add_child(light)
 	light.owner = scene
 	var terrain: TileMapLayer = world.get_node("Terrain") as TileMapLayer
-	light.global_position = terrain.to_global(terrain.map_to_local(Vector2i(4, 4))) + Vector2(-350, -250)
+	light.global_position = (
+		terrain.to_global(terrain.map_to_local(Vector2i(4, 4))) + Vector2(-350, -250)
+	)
 	var uid: int = ResourceLoader.get_resource_uid(path)
 	EditorInterface.mark_scene_as_unsaved()
 	EditorInterface.save_scene_as(path, false)

@@ -6,7 +6,12 @@ var failures: int = 0
 class BrokenModel:
 	extends SimulationController
 
-	func _evaluate_cell(cell: FieldCellState, disease: DiseaseData, neighbors: Array[FieldCellState], environment: AbioticState) -> FieldCellState:
+	func _evaluate_cell(
+		cell: FieldCellState,
+		disease: DiseaseData,
+		neighbors: Array[FieldCellState],
+		environment: AbioticState
+	) -> FieldCellState:
 		var next: FieldCellState = super._evaluate_cell(cell, disease, neighbors, environment)
 		rng.randf()
 		if cell.coordinates.x == 1:
@@ -26,8 +31,14 @@ func _initialize() -> void:
 	var middle: FieldCellState = grid.get_cell(Vector2i(1, 0))
 	check(is_equal_approx(middle.infected_fraction, 1.0 - exp(-1.0)), "SIR bounded infection flux")
 	check(grid.get_cell(Vector2i(2, 0)).infected_fraction == 0.0, "No same-turn infection chain")
-	check(is_equal_approx(middle.recovered_immune_fraction, 0.0), "New infection cannot recover this turn")
-	check(is_equal_approx(grid.get_cell(Vector2i.ZERO).infected_fraction, exp(-1.0)), "Removal uses old I")
+	check(
+		is_equal_approx(middle.recovered_immune_fraction, 0.0),
+		"New infection cannot recover this turn"
+	)
+	check(
+		is_equal_approx(grid.get_cell(Vector2i.ZERO).infected_fraction, exp(-1.0)),
+		"Removal uses old I"
+	)
 	_check_fractions(grid)
 
 	# A reflected field must reflect the continuous outcome (no directional bias).
@@ -36,7 +47,10 @@ func _initialize() -> void:
 	_infect(left.get_cell(Vector2i.ZERO))
 	_infect(right.get_cell(Vector2i(4, 0)))
 	for tick: int in range(8):
-		check(engine.process_turn(left, database) and engine.process_turn(right, database), "Mirror turns")
+		check(
+			engine.process_turn(left, database) and engine.process_turn(right, database),
+			"Mirror turns"
+		)
 		for x: int in range(5):
 			var a: Array[float] = CompartmentMath.fractions(left.get_cell(Vector2i(x, 0)))
 			var b: Array[float] = CompartmentMath.fractions(right.get_cell(Vector2i(4 - x, 0)))
@@ -52,12 +66,18 @@ func _initialize() -> void:
 	check(middle.exposed_fraction > 0.0 and middle.infected_fraction == 0.0, "SEIR latent delay")
 	var prior_e: float = middle.exposed_fraction
 	check(engine.process_turn(grid, database), "SEIR incubation")
-	check(is_equal_approx(middle.infected_fraction, prior_e * (1.0 - exp(-2.0))), "SEIR incubation uses old E")
+	check(
+		is_equal_approx(middle.infected_fraction, prior_e * (1.0 - exp(-2.0))),
+		"SEIR incubation uses old E"
+	)
 	engine.algorithm_override = SimulationEnums.SimulationAlgorithm.SPATIAL_SIR
 	var before: Array[float] = CompartmentMath.fractions(middle)
 	var rng_before: int = engine.rng.state
 	check(not engine.process_turn(grid, database), "Reject SEIR -> SIR with E")
-	check(before == CompartmentMath.fractions(middle) and engine.rng.state == rng_before, "Rejection is atomic")
+	check(
+		before == CompartmentMath.fractions(middle) and engine.rng.state == rng_before,
+		"Rejection is atomic"
+	)
 	engine.algorithm_override = SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR
 	check(not engine.process_turn(grid, database), "Reject E entering CA")
 
@@ -77,7 +97,10 @@ func _initialize() -> void:
 		engine.algorithm_override = algorithm
 		check(engine.process_turn(grid, database), "Compatible runtime switch")
 		check(grid.get_cell(Vector2i.ZERO).infected_fraction == 1.0, "Switch preserves fractions")
-	check(grid.get_cell(Vector2i.ZERO).sir_state == SimulationEnums.SIRState.I, "CA syncs categorical state")
+	check(
+		grid.get_cell(Vector2i.ZERO).sir_state == SimulationEnums.SIRState.I,
+		"CA syncs categorical state"
+	)
 
 	# Disease default and explicit override are both honored.
 	engine.algorithm_override = -1
@@ -109,11 +132,17 @@ func _initialize() -> void:
 	var reversed_catalog: DiseaseDatabase = DiseaseDatabase.new()
 	reversed_catalog.diseases.assign([other, disease])
 	for tick: int in range(40):
-		check(ca_a.process_turn(left, database) and ca_b.process_turn(right, reversed_catalog), "Seeded CA turn")
+		check(
+			ca_a.process_turn(left, database) and ca_b.process_turn(right, reversed_catalog),
+			"Seeded CA turn"
+		)
 		for x: int in range(12):
 			var a: FieldCellState = left.get_cell(Vector2i(x, 0))
 			var b: FieldCellState = right.get_cell(Vector2i(x, 0))
-			check(CompartmentMath.fractions(a) == CompartmentMath.fractions(b), "Seed and catalog-order reproducibility")
+			check(
+				CompartmentMath.fractions(a) == CompartmentMath.fractions(b),
+				"Seed and catalog-order reproducibility"
+			)
 			check(CompartmentMath.one_hot_index(a) >= 0, "CA stays one-hot")
 		check(ca_a.rng.state == ca_b.rng.state, "Identical draw sequence")
 	_check_fractions(left)
@@ -127,13 +156,25 @@ func _initialize() -> void:
 	_infect(grid.get_cell(Vector2i.ZERO))
 	check(ca_a.process_turn(grid, database), "Certain CA removal")
 	check(grid.get_cell(Vector2i.ZERO).dead_fraction == 1.0, "Certain mortality")
-	check(ca_a.process_turn(grid, database) and grid.get_cell(Vector2i.ZERO).dead_fraction == 1.0, "Dead is absorbing")
+	check(
+		ca_a.process_turn(grid, database) and grid.get_cell(Vector2i.ZERO).dead_fraction == 1.0,
+		"Dead is absorbing"
+	)
 	disease.mortality_probability = 0.0
 	grid = _grid(1)
 	_infect(grid.get_cell(Vector2i.ZERO))
 	check(ca_a.process_turn(grid, database), "CA recovery")
-	check(grid.get_cell(Vector2i.ZERO).recovered_immune_fraction == 1.0, "No same-tick recovery and waning")
-	check(ca_a.process_turn(grid, database) and grid.get_cell(Vector2i.ZERO).susceptible_fraction == 1.0, "CA immunity wanes next turn")
+	check(
+		grid.get_cell(Vector2i.ZERO).recovered_immune_fraction == 1.0,
+		"No same-tick recovery and waning"
+	)
+	check(
+		(
+			ca_a.process_turn(grid, database)
+			and grid.get_cell(Vector2i.ZERO).susceptible_fraction == 1.0
+		),
+		"CA immunity wanes next turn"
+	)
 
 	# High-rate continuous runs conserve mass without negative compartments.
 	for algorithm: int in [0, 1]:
@@ -172,7 +213,10 @@ func _initialize() -> void:
 	grid = _grid(2)
 	_infect(grid.get_cell(Vector2i.ZERO))
 	check(engine.process_turn(grid, database), "Decay turn")
-	check(is_equal_approx(grid.get_cell(Vector2i(1, 0)).infected_fraction, 1.0 - exp(-exp(-1.0))), "Exponential spatial kernel")
+	check(
+		is_equal_approx(grid.get_cell(Vector2i(1, 0)).infected_fraction, 1.0 - exp(-exp(-1.0))),
+		"Exponential spatial kernel"
+	)
 	grid = _grid(3)
 	grid.get_cell(Vector2i(1, 0)).has_crop = false
 	grid.get_cell(Vector2i(1, 0)).reset_crop_state()
@@ -193,7 +237,13 @@ func _initialize() -> void:
 	_infect(grid.get_cell(Vector2i.ZERO))
 	var initial_rng: int = broken.rng.state
 	check(not broken.process_turn(grid, database), "Invalid staged result rejects entire turn")
-	check(grid.get_cell(Vector2i.ZERO).infected_fraction == 1.0 and grid.get_cell(Vector2i(1, 0)).susceptible_fraction == 1.0, "No staged cell commits after failure")
+	check(
+		(
+			grid.get_cell(Vector2i.ZERO).infected_fraction == 1.0
+			and grid.get_cell(Vector2i(1, 0)).susceptible_fraction == 1.0
+		),
+		"No staged cell commits after failure"
+	)
 	check(broken.rng.state == initial_rng, "Failed evaluation restores RNG state")
 	_check_vector_spread()
 	_check_insecticide_vector_spread()
@@ -203,12 +253,20 @@ func _initialize() -> void:
 
 
 func _check_vector_spread() -> void:
-	var catalog: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	var catalog: DiseaseDatabase = (
+		load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	)
 	var vector_entries: int = 0
 	for entry: DiseaseData in catalog.diseases:
 		if entry.is_vector_borne:
 			vector_entries += 1
-			check(entry.dispersal_radius == 3 and entry.neighborhood_type == SimulationEnums.NeighborhoodType.MOORE_8, "Authored vector neighborhood: %s" % entry.display_name)
+			check(
+				(
+					entry.dispersal_radius == 3
+					and entry.neighborhood_type == SimulationEnums.NeighborhoodType.MOORE_8
+				),
+				"Authored vector neighborhood: %s" % entry.display_name
+			)
 	check(vector_entries == 2, "Two authored vector entries")
 
 	var database: DiseaseDatabase = _database()
@@ -226,8 +284,13 @@ func _check_vector_spread() -> void:
 	near.reset_crop_state()
 	check(engine.process_turn(grid, database), "Nearby vector spread turn")
 	check(near.infected_fraction > 0.0, "Vector spreads across one empty plot without a jump")
-	check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "Failed jump contributes no pressure")
-	check(not grid.get_cell(Vector2i(4, 0)).has_active_disease, "No same-turn relay outside source range")
+	check(
+		not grid.get_cell(Vector2i(3, 0)).has_active_disease, "Failed jump contributes no pressure"
+	)
+	check(
+		not grid.get_cell(Vector2i(4, 0)).has_active_disease,
+		"No same-turn relay outside source range"
+	)
 	var gap: FieldCellState = grid.get_cell(Vector2i(1, 0))
 	check(not gap.has_crop and not gap.has_active_disease, "Empty soil gap stays uninfected")
 
@@ -239,22 +302,33 @@ func _check_vector_spread() -> void:
 		check(engine.process_turn(grid, database), "Vector jump turn for model %d" % algorithm)
 		var target: FieldCellState = grid.get_cell(Vector2i(3, 0))
 		if algorithm == SimulationEnums.SimulationAlgorithm.SPATIAL_SEIR:
-			check(target.exposed_fraction > 0.0 and target.infected_fraction == 0.0, "Vector jump exposes under SEIR")
+			check(
+				target.exposed_fraction > 0.0 and target.infected_fraction == 0.0,
+				"Vector jump exposes under SEIR"
+			)
 		else:
 			check(target.infected_fraction > 0.0, "Vector jump infects under SIR/CA")
-		check(not grid.get_cell(Vector2i(4, 0)).has_active_disease, "Vector jump cannot reach four tiles")
+		check(
+			not grid.get_cell(Vector2i(4, 0)).has_active_disease,
+			"Vector jump cannot reach four tiles"
+		)
 
 	engine.algorithm_override = SimulationEnums.SimulationAlgorithm.SPATIAL_SIR
 	for fence_x: int in [1, 2]:
 		grid = _vector_gap(4)
 		_fence_tile(grid.get_cell(Vector2i(fence_x, 0)))
 		check(engine.process_turn(grid, database), "Fenced vector jump turn")
-		check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "Either intervening fence blocks a jump")
+		check(
+			not grid.get_cell(Vector2i(3, 0)).has_active_disease,
+			"Either intervening fence blocks a jump"
+		)
 	grid = _grid(3)
 	_infect(grid.get_cell(Vector2i.ZERO))
 	_fence_tile(grid.get_cell(Vector2i(1, 0)))
 	check(engine.process_turn(grid, database), "Fenced short spread turn")
-	check(not grid.get_cell(Vector2i(2, 0)).has_active_disease, "Straight fence blocks nearby spread")
+	check(
+		not grid.get_cell(Vector2i(2, 0)).has_active_disease, "Straight fence blocks nearby spread"
+	)
 
 	disease.neighborhood_type = SimulationEnums.NeighborhoodType.MOORE_8
 	for distance: int in [2, 3]:
@@ -268,7 +342,9 @@ func _check_vector_spread() -> void:
 		check(engine.process_turn(grid, database), "Open diagonal spread turn")
 		check(grid.get_cell(diagonal).has_active_disease, "Open diagonal is eligible")
 		check(engine.process_turn(blocked, database), "Fenced diagonal spread turn")
-		check(not blocked.get_cell(diagonal).has_active_disease, "Fence corner blocks diagonal spread")
+		check(
+			not blocked.get_cell(diagonal).has_active_disease, "Fence corner blocks diagonal spread"
+		)
 
 	grid = _vector_gap(4)
 	grid.get_cell(Vector2i(3, 0)).crop_type = SimulationEnums.CropType.RICE
@@ -277,12 +353,17 @@ func _check_vector_spread() -> void:
 	grid = _vector_gap(4)
 	CompartmentMath.set_one_hot(grid.get_cell(Vector2i.ZERO), 0)
 	check(engine.process_turn(grid, database), "Noninfectious source turn")
-	check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "A jump requires an infectious source")
+	check(
+		not grid.get_cell(Vector2i(3, 0)).has_active_disease, "A jump requires an infectious source"
+	)
 	disease.is_vector_borne = false
 	disease.dispersal_radius = 1
 	grid = _vector_gap(4)
 	check(engine.process_turn(grid, database), "Non-vector control turn")
-	check(not grid.get_cell(Vector2i(3, 0)).has_active_disease, "Non-vector control keeps its configured radius")
+	check(
+		not grid.get_cell(Vector2i(3, 0)).has_active_disease,
+		"Non-vector control keeps its configured radius"
+	)
 
 	disease.is_vector_borne = true
 	disease.dispersal_radius = 3
@@ -299,7 +380,13 @@ func _check_vector_spread() -> void:
 		var replay: FieldGridState = grid.copy()
 		check(engine.process_turn(grid, database), "Seeded vector jump turn")
 		check(repeated.process_turn(replay, database), "Repeated vector jump turn")
-		check(grid.get_cell(Vector2i(3, 0)).has_active_disease == replay.get_cell(Vector2i(3, 0)).has_active_disease, "Seeded jump repeats on turn %d" % turn)
+		check(
+			(
+				grid.get_cell(Vector2i(3, 0)).has_active_disease
+				== replay.get_cell(Vector2i(3, 0)).has_active_disease
+			),
+			"Seeded jump repeats on turn %d" % turn
+		)
 	check(engine.rng.state == rng_before, "Vector jump does not consume model RNG")
 
 	var broken: BrokenModel = BrokenModel.new()
@@ -309,7 +396,10 @@ func _check_vector_spread() -> void:
 	_plant_test_crop(grid.get_cell(Vector2i(4, 0)))
 	_infect(grid.get_cell(Vector2i(4, 0)))
 	check(not broken.process_turn(grid, database), "Failed evaluation after an eligible jump")
-	check(broken.jump_turn_index == 0 and not grid.get_cell(Vector2i(1, 0)).has_active_disease, "Failed turn preserves jump sequence and target state")
+	check(
+		broken.jump_turn_index == 0 and not grid.get_cell(Vector2i(1, 0)).has_active_disease,
+		"Failed turn preserves jump sequence and target state"
+	)
 
 
 func _check_insecticide_vector_spread() -> void:
@@ -323,7 +413,9 @@ func _check_insecticide_vector_spread() -> void:
 	engine.debug_infections = false
 	engine.rng.seed = 417
 	engine.long_range_jump_chance = 1.0
-	engine.treatment_config = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	engine.treatment_config = (
+		load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	)
 	engine.treatment_state = TreatmentState.new()
 	var initial: FieldGridState = _vector_gap(4)
 	_plant_test_crop(initial.get_cell(Vector2i(2, 0)))
@@ -339,13 +431,25 @@ func _check_insecticide_vector_spread() -> void:
 		check(engine.process_turn(treated, database), "Insecticide vector turn")
 		var nearby: float = treated.get_cell(Vector2i(2, 0)).infected_fraction
 		check(is_equal_approx(nearby, 1.0 - exp(-0.5)), "Insecticide halves nearby pressure")
-		check(treated.get_cell(Vector2i.ZERO).infected_fraction == 1.0, "Insecticide preserves existing infection")
+		check(
+			treated.get_cell(Vector2i.ZERO).infected_fraction == 1.0,
+			"Insecticide preserves existing infection"
+		)
 		distant_infections += int(treated.get_cell(Vector2i(3, 0)).has_active_disease)
-	check(distant_infections > 0 and distant_infections < 48, "Insecticide lowers the seeded jump chance without blocking every jump")
+	check(
+		distant_infections > 0 and distant_infections < 48,
+		"Insecticide lowers the seeded jump chance without blocking every jump"
+	)
 	engine.treatment_state.advance_turn(1, 1)
 	var expired: FieldGridState = initial.copy()
 	check(engine.process_turn(expired, database), "Vector turn after insecticide expires")
-	check(expired.get_cell(Vector2i(2, 0)).infected_fraction == untreated.get_cell(Vector2i(2, 0)).infected_fraction, "Expiry restores nearby pressure")
+	check(
+		(
+			expired.get_cell(Vector2i(2, 0)).infected_fraction
+			== untreated.get_cell(Vector2i(2, 0)).infected_fraction
+		),
+		"Expiry restores nearby pressure"
+	)
 	check(expired.get_cell(Vector2i(3, 0)).has_active_disease, "Expiry restores jump chance")
 
 

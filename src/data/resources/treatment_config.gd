@@ -58,7 +58,11 @@ func validate() -> PackedStringArray:
 		errors.append("vector_growth_rate must be nonnegative.")
 	if is_nan(rebound_factor) or rebound_factor < 0.0:
 		errors.append("rebound_factor must be nonnegative.")
-	if is_nan(beneficial_index_recovery_step) or beneficial_index_recovery_step < 0.0 or beneficial_index_recovery_step > 1.0:
+	if (
+		is_nan(beneficial_index_recovery_step)
+		or beneficial_index_recovery_step < 0.0
+		or beneficial_index_recovery_step > 1.0
+	):
 		errors.append("beneficial_index_recovery_step must be in [0.0, 1.0].")
 	var seen_ids: Array[StringName] = []
 	for index: int in range(treatments.size()):

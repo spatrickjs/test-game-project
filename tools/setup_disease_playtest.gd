@@ -25,7 +25,12 @@ func run_setup() -> int:
 	if ResourceLoader.exists(DISEASE_PATH):
 		disease = load(DISEASE_PATH) as DiseaseData
 	else:
-		if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DISEASE_PATH.get_base_dir())) != OK:
+		if (
+			DirAccess.make_dir_recursive_absolute(
+				ProjectSettings.globalize_path(DISEASE_PATH.get_base_dir())
+			)
+			!= OK
+		):
 			return _fail("Could not create disease resource directory.")
 		disease = DiseaseData.new()
 		disease.disease_id = SimulationEnums.DiseaseId.RICE_BLAST
@@ -42,11 +47,17 @@ func run_setup() -> int:
 		disease.transmission_modifier_profile = TransmissionModifierProfile.new()
 		disease.transmission_modifier_profile.temperature_enabled = true
 		disease.transmission_modifier_profile.humidity_sensitivity = 0.5
-		disease.set_meta("calibration", "Illustrative playtest parameters; not empirically calibrated.")
+		disease.set_meta(
+			"calibration", "Illustrative playtest parameters; not empirically calibrated."
+		)
 		if ResourceSaver.save(disease, DISEASE_PATH) != OK:
 			return _fail("Could not save disease.")
 		disease.take_over_path(DISEASE_PATH)
-	if disease == null or not (_validation_copy(disease) as DiseaseData).validate().is_empty() or disease.disease_id != SimulationEnums.DiseaseId.RICE_BLAST:
+	if (
+		disease == null
+		or not (_validation_copy(disease) as DiseaseData).validate().is_empty()
+		or disease.disease_id != SimulationEnums.DiseaseId.RICE_BLAST
+	):
 		return _fail("Existing rice_blast resource is invalid; left unchanged.")
 	var database: DiseaseDatabase = null
 	if ResourceLoader.exists(DATABASE_PATH):
@@ -57,15 +68,26 @@ func run_setup() -> int:
 		if ResourceSaver.save(database, DATABASE_PATH) != OK:
 			return _fail("Could not save catalog.")
 		database.take_over_path(DATABASE_PATH)
-	var checked_database: DiseaseDatabase = _validation_copy(database) as DiseaseDatabase if database != null else null
-	if checked_database == null or not checked_database.validate().is_empty() or checked_database.get_disease(SimulationEnums.DiseaseId.RICE_BLAST) == null:
+	var checked_database: DiseaseDatabase = (
+		_validation_copy(database) as DiseaseDatabase if database != null else null
+	)
+	if (
+		checked_database == null
+		or not checked_database.validate().is_empty()
+		or checked_database.get_disease(SimulationEnums.DiseaseId.RICE_BLAST) == null
+	):
 		return _fail("Existing catalog must contain valid Rice Blast; left unchanged.")
 	var baker: EditorScript = Baker.new() as EditorScript
 	baker._run()
 	var inspector: Node = scene.get("tile_inspector") as Node
 	var turns: Node = scene.get("turn_controller") as Node
 	var selector: OptionButton = scene.get("algorithm_selector") as OptionButton
-	if inspector == null or turns == null or selector == null or inspector.get("seed_infection_button") == null:
+	if (
+		inspector == null
+		or turns == null
+		or selector == null
+		or inspector.get("seed_infection_button") == null
+	):
 		return _fail("UI bake failed; scene was not saved.")
 	turns.set("disease_database", database)
 	inspector.set("disease_database", database)
@@ -77,7 +99,7 @@ func run_setup() -> int:
 	if ResourceLoader.get_resource_uid(SCENE_PATH) != uid_before:
 		return _fail("Unexpected scene UID change.")
 	print("DISEASE_PLAYTEST_SETUP_PASS")
-	return 0
+	return 0  # gdlint: ignore=max-returns
 
 
 func _fail(message: String) -> int:
@@ -94,7 +116,10 @@ func _validation_copy(source: Resource) -> Resource:
 	var result: Resource = script.new() as Resource
 	for property: Dictionary in result.get_property_list():
 		var property_name: StringName = property["name"]
-		if property_name == &"script" or not (int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+		if (
+			property_name == &"script"
+			or not (int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE)
+		):
 			continue
 		var value: Variant = source.get(property_name)
 		if value is Resource:

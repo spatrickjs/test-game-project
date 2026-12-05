@@ -10,13 +10,14 @@ signal treatment_edited
 ## Cell classification during preview/commit.
 enum Classification { MATCH, MISMATCH, NOOP }
 
+
 ## Per-cell preview result.
 class CellPreview:
 	var cell: Vector2i = Vector2i.ZERO
 	var classification: int = Classification.MATCH
 
+
 var treatment_config: TreatmentConfig = null
-var _treatment_state: TreatmentState = TreatmentState.new()
 var treatment_state: TreatmentState:
 	get:
 		return _treatment_state
@@ -24,8 +25,6 @@ var treatment_state: TreatmentState:
 		_treatment_state = value
 		treatment_edited.emit()
 var disease_database: DiseaseDatabase = null
-## Available resource budget; -1 = unlimited (no resource system in current game).
-var _resource_budget: int = -1
 var resource_budget: int:
 	get:
 		return _resource_budget
@@ -34,6 +33,9 @@ var resource_budget: int:
 			_resource_budget = value
 			treatment_edited.emit()
 var last_error: String = ""
+var _treatment_state: TreatmentState = TreatmentState.new()
+## Available resource budget; -1 = unlimited (no resource system in current game).
+var _resource_budget: int = -1
 
 
 ## Maps a FieldActionKind to its treatment_id.
@@ -69,7 +71,9 @@ static func treatment_id_to_kind(treatment_id: StringName) -> int:
 
 
 ## Validation for enqueue: checks cooldown, cost, queue cap, bounds.
-func can_enqueue(treatment_id: StringName, target: Vector2i, grid: FieldGridState, queued_count: int) -> String:
+func can_enqueue(
+	treatment_id: StringName, target: Vector2i, grid: FieldGridState, queued_count: int
+) -> String:
 	if treatment_config == null:
 		return "Treatments are not configured."
 	var data: TreatmentData = treatment_config.get_data(treatment_id)
@@ -86,11 +90,14 @@ func can_enqueue(treatment_id: StringName, target: Vector2i, grid: FieldGridStat
 		return "Not enough resources for %s." % data.display_name
 	# Queue cap
 	if queued_count >= treatment_config.max_queued_per_turn:
-		return "Treatment queue is full (%d/%d)." % [queued_count, treatment_config.max_queued_per_turn]
+		return (
+			"Treatment queue is full (%d/%d)."
+			% [queued_count, treatment_config.max_queued_per_turn]
+		)
 	# Bounds check
 	if grid == null or not grid.is_in_bounds(target):
 		return "Choose a tile inside the field."
-	return ""
+	return ""  # gdlint: ignore=max-returns
 
 
 ## Classifies a single cell for a treatment.
@@ -122,7 +129,7 @@ func classify_cell(data: TreatmentData, cell: FieldCellState) -> int:
 			return Classification.NOOP
 		TreatmentData.AppliesTo.ANY:
 			return Classification.MATCH
-	return Classification.MISMATCH
+	return Classification.MISMATCH  # gdlint: ignore=max-returns
 
 
 ## Checks whether a crop can ever match, independent of current field conditions.
@@ -170,7 +177,9 @@ func _matches_disease(data: TreatmentData, disease: DiseaseData) -> bool:
 
 
 ## Previews the classification of each affected cell.
-func preview(treatment_id: StringName, target: Vector2i, grid: FieldGridState) -> Array[CellPreview]:
+func preview(
+	treatment_id: StringName, target: Vector2i, grid: FieldGridState
+) -> Array[CellPreview]:
 	var result: Array[CellPreview] = []
 	if treatment_config == null or grid == null:
 		return result
@@ -202,7 +211,9 @@ func action_error(action: FieldAction, grid: FieldGridState) -> String:
 ## Commits a treatment action when the farmer arrives. Re-validates, classifies,
 ## creates/refreshes effects, spends cost, starts cooldown, logs usage and mistakes.
 ## Returns true on success (even if all cells mismatch), false on re-validation failure.
-func commit_treatment(action: FieldAction, grid: FieldGridState, turn: int, notify_edit: bool = true) -> bool:
+func commit_treatment(
+	action: FieldAction, grid: FieldGridState, turn: int, notify_edit: bool = true
+) -> bool:
 	last_error = ""
 	if treatment_config == null or grid == null:
 		last_error = "Treatments are not configured."
@@ -275,11 +286,15 @@ func advance_turn(turn: int) -> void:
 
 
 ## Computes the potency for a treatment at a given target and turn.
-func _compute_potency(data: TreatmentData, target: Vector2i, grid: FieldGridState, turn: int) -> float:
+func _compute_potency(
+	data: TreatmentData, target: Vector2i, _grid: FieldGridState, turn: int
+) -> float:
 	if data.treatment_id == &"enhancer":
 		return TreatmentResolver.enhancer_potency(target, treatment_state, treatment_config, turn)
 	if data.resistance_group != TreatmentData.ResistanceGroup.NONE:
-		return TreatmentResolver.resistance_potency(data.resistance_group, treatment_state, treatment_config, turn)
+		return TreatmentResolver.resistance_potency(
+			data.resistance_group, treatment_state, treatment_config, turn
+		)
 	return 1.0
 
 
@@ -287,14 +302,18 @@ func _compute_potency(data: TreatmentData, target: Vector2i, grid: FieldGridStat
 func get_resistance_potency(resistance_group: int, turn: int) -> float:
 	if treatment_config == null or resistance_group == TreatmentData.ResistanceGroup.NONE:
 		return 1.0
-	return TreatmentResolver.resistance_potency(resistance_group, treatment_state, treatment_config, turn)
+	return TreatmentResolver.resistance_potency(
+		resistance_group, treatment_state, treatment_config, turn
+	)
 
 
 ## Returns the number of uses in the current window for a group (for UI display).
 func get_resistance_usage(resistance_group: int, turn: int) -> int:
 	if treatment_config == null or resistance_group == TreatmentData.ResistanceGroup.NONE:
 		return 0
-	return treatment_state.usage_count(resistance_group, treatment_config.resistance_window_turns, turn)
+	return treatment_state.usage_count(
+		resistance_group, treatment_config.resistance_window_turns, turn
+	)
 
 
 ## Returns the cooldown turns remaining for a treatment (for UI display).
@@ -303,10 +322,14 @@ func get_cooldown(treatment_id: StringName) -> int:
 
 
 ## Returns the affected cells for a treatment (area or single cell).
-func _affected_cells(data: TreatmentData, target: Vector2i, grid: FieldGridState) -> Array[Vector2i]:
+func _affected_cells(
+	data: TreatmentData, target: Vector2i, grid: FieldGridState
+) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	# Reactive treatments apply only to the selected infected crop.
-	var targets_infection: bool = data.applies_to == TreatmentData.AppliesTo.INFECTED or data.requires_vector_borne
+	var targets_infection: bool = (
+		data.applies_to == TreatmentData.AppliesTo.INFECTED or data.requires_vector_borne
+	)
 	if targets_infection or data.target_mode == TreatmentData.TargetMode.CELL_OR_AREA:
 		if grid.is_in_bounds(target):
 			result.append(target)

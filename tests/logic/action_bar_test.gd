@@ -1,7 +1,7 @@
 extends SceneTree
 const GameplayFixture = preload("res://tests/logic/gameplay_test_fixture.gd")
 const QueueDriver = preload("res://tests/logic/queued_action_test_driver.gd")
-const Kind = SimulationEnums.FieldActionKind
+const KIND = SimulationEnums.FieldActionKind
 
 var _failures: PackedStringArray = PackedStringArray()
 var _scene: FieldPrototypePresenter
@@ -15,8 +15,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.size = Vector2i(1280, 720)
-	_scene = (load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
-	_scene.farming_controller.terrain_bands = [SimulationEnums.TerrainType.DRY_SOIL, SimulationEnums.TerrainType.PADDY_MUD, SimulationEnums.TerrainType.GRASS]
+	_scene = (
+		(load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
+	)
+	_scene.farming_controller.terrain_bands = [
+		SimulationEnums.TerrainType.DRY_SOIL,
+		SimulationEnums.TerrainType.PADDY_MUD,
+		SimulationEnums.TerrainType.GRASS
+	]
 	GameplayFixture.prepare(_scene, true)
 	root.add_child(_scene)
 	GameplayFixture.start(_scene)
@@ -25,7 +31,7 @@ func _run() -> void:
 	_farming = _scene.farming_controller
 	_turn_controller = _scene.turn_controller
 	_scene.world_view.farmer_agent.set_process(false)
-	
+
 	_test_starts_full()
 	_test_swappable_maximum()
 	_test_invalid_maximum()
@@ -47,7 +53,7 @@ func _run() -> void:
 	_test_failed_end_turn_preserves()
 	_test_progression_schedules()
 	_test_session_configuration()
-	
+
 	await GameplayFixture.drain_field_audio(_scene)
 	_scene.free()
 	await process_frame
@@ -58,7 +64,9 @@ func _run() -> void:
 	quit(0 if _failures.is_empty() else 1)
 
 
-func _request(kind: SimulationEnums.FieldActionKind, coords: Vector2i, source: Vector2i = Vector2i(-1, -1)) -> FieldAction:
+func _request(
+	kind: SimulationEnums.FieldActionKind, coords: Vector2i, source: Vector2i = Vector2i(-1, -1)
+) -> FieldAction:
 	var action: FieldAction = FieldAction.new()
 	action.kind = kind
 	action.target = coords
@@ -73,7 +81,10 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _test_starts_full() -> void:
-	_check(_farming.get_max_actions() == 5 and _farming.get_actions_remaining() == 5, "R1: Action bar starts full at default maximum")
+	_check(
+		_farming.get_max_actions() == 5 and _farming.get_actions_remaining() == 5,
+		"R1: Action bar starts full at default maximum"
+	)
 
 
 func _test_swappable_maximum() -> void:
@@ -81,7 +92,9 @@ func _test_swappable_maximum() -> void:
 		_check(_farming.try_set_max_actions(max_val), "R2: Maximum set to %d" % max_val)
 		_check(_farming.get_max_actions() == max_val, "R2: Maximum is now %d" % max_val)
 		_farming.initialize_field()
-		_check(_farming.get_actions_remaining() == 5, "R2: New game clears the current-day override")
+		_check(
+			_farming.get_actions_remaining() == 5, "R2: New game clears the current-day override"
+		)
 
 
 func _test_invalid_maximum() -> void:
@@ -90,22 +103,33 @@ func _test_invalid_maximum() -> void:
 	for invalid: int in [0, -1]:
 		_check(not _farming.try_set_max_actions(invalid), "R3: Maximum %d rejected" % invalid)
 		_check(_farming.last_error != "", "R3: last_error set for invalid %d" % invalid)
-		_check(_farming.get_max_actions() == initial_max, "R3: Maximum unchanged after %d" % invalid)
-		_check(_farming.get_actions_remaining() == initial_remaining, "R3: Remaining unchanged after %d" % invalid)
+		_check(
+			_farming.get_max_actions() == initial_max, "R3: Maximum unchanged after %d" % invalid
+		)
+		_check(
+			_farming.get_actions_remaining() == initial_remaining,
+			"R3: Remaining unchanged after %d" % invalid
+		)
 
 
 func _test_raise_maximum() -> void:
 	_farming.adjust_actions_remaining(-3)
 	_check(_farming.get_actions_remaining() == 2, "Setup: remaining = 2")
 	_check(_farming.try_set_max_actions(8), "R4: Raise maximum")
-	_check(_farming.get_max_actions() == 8 and _farming.get_actions_remaining() == 2, "R4: Count kept when raising")
+	_check(
+		_farming.get_max_actions() == 8 and _farming.get_actions_remaining() == 2,
+		"R4: Count kept when raising"
+	)
 
 
 func _test_lower_maximum() -> void:
 	_farming.initialize_field()
 	_check(_farming.get_actions_remaining() == 5, "Setup: remaining = 5")
 	_check(_farming.try_set_max_actions(3), "R4: Lower maximum")
-	_check(_farming.get_max_actions() == 3 and _farming.get_actions_remaining() == 3, "R4: Count clamped when lowering")
+	_check(
+		_farming.get_max_actions() == 3 and _farming.get_actions_remaining() == 3,
+		"R4: Count clamped when lowering"
+	)
 
 
 func _test_lower_maximum_above_count() -> void:
@@ -113,28 +137,33 @@ func _test_lower_maximum_above_count() -> void:
 	_farming.adjust_actions_remaining(-3)
 	_check(_farming.get_actions_remaining() == 2, "Setup: remaining = 2")
 	_check(_farming.try_set_max_actions(3), "R4: Lower maximum to 3")
-	_check(_farming.get_max_actions() == 3 and _farming.get_actions_remaining() == 2, "R4: Count kept when above new max")
+	_check(
+		_farming.get_max_actions() == 3 and _farming.get_actions_remaining() == 2,
+		"R4: Count kept when above new max"
+	)
 
 
 func _test_each_action_consumes() -> void:
 	var test_cases: Array = [
-		{max = 5, action = Kind.PLANT, before = 5, after = 4},
-		{max = 5, action = Kind.WATER_SOIL, before = 4, after = 3},
-		{max = 5, action = Kind.HARVEST, before = 3, after = 2},
-		{max = 5, action = Kind.REMOVE_CROP, before = 2, after = 1},
-		{max = 5, action = Kind.PLANT, before = 1, after = 0},
+		{max = 5, action = KIND.PLANT, before = 5, after = 4},
+		{max = 5, action = KIND.WATER_SOIL, before = 4, after = 3},
+		{max = 5, action = KIND.HARVEST, before = 3, after = 2},
+		{max = 5, action = KIND.REMOVE_CROP, before = 2, after = 1},
+		{max = 5, action = KIND.PLANT, before = 1, after = 0},
 	]
 	for tc in test_cases:
 		_farming.initialize_field()
 		_turn_controller.reset_clock()
 		var target: Vector2i = Vector2i.ZERO
 		var action: FieldAction = _request(tc.action, target)
-		if tc.action == Kind.REMOVE_CROP or tc.action == Kind.HARVEST:
-			_check(_farming.try_plant(target, SimulationEnums.CropType.CORN), "Plant the crop fixture")
-		if tc.action == Kind.HARVEST:
+		if tc.action == KIND.REMOVE_CROP or tc.action == KIND.HARVEST:
+			_check(
+				_farming.try_plant(target, SimulationEnums.CropType.CORN), "Plant the crop fixture"
+			)
+		if tc.action == KIND.HARVEST:
 			for day: int in range(6):
 				_check(_turn_controller.advance_turn(), "Grow the harvest fixture")
-		elif tc.action == Kind.WATER_SOIL:
+		elif tc.action == KIND.WATER_SOIL:
 			action.additions = Vector3(0.1, 0.0, 0.0)
 		_farming.try_set_max_actions(tc.max)
 		_farming.reset_actions_remaining()
@@ -142,7 +171,10 @@ func _test_each_action_consumes() -> void:
 		_check(_farming.get_actions_remaining() == tc.before, "Setup: remaining = %d" % tc.before)
 		_check(_farming.enqueue_action(action), "Action enqueued: " + _farming.last_error)
 		_check(QueueDriver.finish(_scene), "Farmer arrives")
-		_check(_farming.get_actions_remaining() == tc.after, "R5: Consumed 1 action (max=%d, %d->%d)" % [tc.max, tc.before, tc.after])
+		_check(
+			_farming.get_actions_remaining() == tc.after,
+			"R5: Consumed 1 action (max=%d, %d->%d)" % [tc.max, tc.before, tc.after]
+		)
 
 
 func _test_empty_bar_rejects() -> void:
@@ -152,11 +184,14 @@ func _test_empty_bar_rejects() -> void:
 		_farming.adjust_actions_remaining(-max_val)
 		_check(_farming.get_actions_remaining() == 0, "Setup: bar empty")
 		var rng_before: int = _turn_controller.simulation_controller.rng.state
-		var action: FieldAction = _request(Kind.PLANT, Vector2i(0, 0))
+		var action: FieldAction = _request(KIND.PLANT, Vector2i(0, 0))
 		_check(not _farming.enqueue_action(action), "R6: Action rejected when bar empty")
 		_check(_farming.last_error != "", "R6: Error set for empty bar")
 		_check(_farming.get_actions_remaining() == 0, "R6: Bar unchanged")
-		_check(not _farming.get_grid_snapshot().get_cell(Vector2i.ZERO).has_crop, "R6: Plot remains empty")
+		_check(
+			not _farming.get_grid_snapshot().get_cell(Vector2i.ZERO).has_crop,
+			"R6: Plot remains empty"
+		)
 		_check(_turn_controller.simulation_controller.rng.state == rng_before, "R6: RNG unchanged")
 
 
@@ -164,7 +199,7 @@ func _test_invalid_action_no_consume() -> void:
 	_farming.initialize_field()
 	_farming.adjust_actions_remaining(-3)
 	_check(_farming.get_actions_remaining() == 2, "Setup: remaining = 2")
-	var action: FieldAction = _request(Kind.HARVEST, Vector2i(0, 0))
+	var action: FieldAction = _request(KIND.HARVEST, Vector2i(0, 0))
 	_check(not _farming.enqueue_action(action), "R7: Invalid action rejected (no crop to harvest)")
 	_check(_farming.get_actions_remaining() == 2, "R7: Count unchanged")
 
@@ -193,7 +228,7 @@ func _test_queued_action_consumes() -> void:
 	_check(_farming.get_actions_remaining() == 2, "Setup: remaining = 2")
 	var target: Vector2i = Vector2i(0, 0)
 	_farming.try_plant(target, SimulationEnums.CropType.CORN)
-	var action: FieldAction = _request(Kind.REMOVE_CROP, target)
+	var action: FieldAction = _request(KIND.REMOVE_CROP, target)
 	_check(_farming.enqueue_action(action), "Action enqueued")
 	_check(_farming.get_actions_remaining() == 2, "R9: Not consumed until commit")
 	_check(QueueDriver.finish(_scene), "Farmer arrives")
@@ -205,17 +240,23 @@ func _test_failed_commit_preserves() -> void:
 	_farming.adjust_actions_remaining(-3)
 	_check(_farming.get_actions_remaining() == 2, "Setup: remaining = 2")
 	var target: Vector2i = Vector2i(0, 0)
-	var action: FieldAction = _request(Kind.HARVEST, target)
+	var action: FieldAction = _request(KIND.HARVEST, target)
 	_farming.enqueue_action(action)
 	_check(QueueDriver.finish(_scene), "Farmer arrives")
-	_check(_farming.get_actions_remaining() == 2, "R9: Bar unchanged on failed commit (harvest immature crop)")
+	_check(
+		_farming.get_actions_remaining() == 2,
+		"R9: Bar unchanged on failed commit (harvest immature crop)"
+	)
 
 
 func _test_movement_no_consume() -> void:
 	_farming.initialize_field()
 	_check(_farming.get_actions_remaining() == 5, "Setup: bar full")
 	_farming.initialize_field()
-	_check(_farming.get_actions_remaining() == 5, "R10: Movement path untouched (not implemented in test)")
+	_check(
+		_farming.get_actions_remaining() == 5,
+		"R10: Movement path untouched (not implemented in test)"
+	)
 
 
 func _test_end_turn_resets() -> void:
@@ -234,7 +275,9 @@ func _test_end_turn_resets() -> void:
 		_farming.adjust_actions_remaining(tc.before - tc.max)
 		_check(_farming.get_actions_remaining() == tc.before, "Setup: remaining = %d" % tc.before)
 		_check(_turn_controller.advance_turn(), "R11: Turn advanced")
-		_check(_farming.get_actions_remaining() == 6, "R11: Day 2 refills to the scheduled allowance")
+		_check(
+			_farming.get_actions_remaining() == 6, "R11: Day 2 refills to the scheduled allowance"
+		)
 
 
 func _test_mid_turn_max_change() -> void:
@@ -255,7 +298,7 @@ func _test_available_after_reset() -> void:
 	_check(_turn_controller.advance_turn(), "Turn advanced")
 	_check(_farming.get_actions_remaining() == 6, "Reset: bar full for Day 2")
 	var target: Vector2i = Vector2i(0, 0)
-	var action: FieldAction = _request(Kind.PLANT, target)
+	var action: FieldAction = _request(KIND.PLANT, target)
 	_check(_farming.enqueue_action(action), "R11: Action available after reset")
 
 
@@ -272,19 +315,25 @@ func _test_failed_end_turn_preserves() -> void:
 	_farming.adjust_actions_remaining(-3)
 	_check(_farming.get_actions_remaining() == 2, "Setup: remaining = 2")
 	var target: Vector2i = Vector2i.ZERO
-	var action: FieldAction = _request(Kind.PLANT, target)
+	var action: FieldAction = _request(KIND.PLANT, target)
 	_check(_farming.enqueue_action(action), "Queue a valid action to block advance")
 	_check(not _turn_controller.advance_turn(), "R12: Turn rejected (pending actions)")
 	_check(_turn_controller.last_error != "", "R12: Error set")
 	_check(_farming.get_actions_remaining() == 2, "R12: Bar unchanged")
-	_check(not _farming.get_grid_snapshot().get_cell(target).has_crop, "R12: Pending crop remains unplanted")
+	_check(
+		not _farming.get_grid_snapshot().get_cell(target).has_crop,
+		"R12: Pending crop remains unplanted"
+	)
 
 
 func _expect_full_budget(allowance: int) -> void:
 	_check(_farming.get_max_actions() == allowance, "Scheduled allowance is %d" % allowance)
 	_check(_farming.get_actions_remaining() == allowance, "Refilled to %d" % allowance)
 	var label: Label = _scene.action_bar_view.action_bar_label
-	_check(label.text == "Actions left: %d / %d" % [allowance, allowance], "HUD reflects the full daily budget")
+	_check(
+		label.text == "Actions left: %d / %d" % [allowance, allowance],
+		"HUD reflects the full daily budget"
+	)
 
 
 func _test_progression_schedules() -> void:
@@ -311,12 +360,19 @@ func _test_progression_schedules() -> void:
 		if _turn_controller.turn_index == 16 and schedule.enabled:
 			for x: int in range(5):
 				for y: int in range(4):
-					var action: FieldAction = _request(Kind.FENCE, Vector2i(x, y))
-					_check(_farming.enqueue_action(action), "Queue one of the twenty Day 17 actions")
+					var action: FieldAction = _request(KIND.FENCE, Vector2i(x, y))
+					_check(
+						_farming.enqueue_action(action), "Queue one of the twenty Day 17 actions"
+					)
 					_check(QueueDriver.finish(_scene), "Commit a Day 17 action")
-			var extra_action: FieldAction = _request(Kind.FENCE, Vector2i(5, 0))
-			_check(not _farming.enqueue_action(extra_action), "Day 17 rejects a twenty-first action")
-			_check(_scene.action_bar_view.action_bar_label.text == "Actions left: 0 / 20", "HUD shows the exhausted capped budget")
+			var extra_action: FieldAction = _request(KIND.FENCE, Vector2i(5, 0))
+			_check(
+				not _farming.enqueue_action(extra_action), "Day 17 rejects a twenty-first action"
+			)
+			_check(
+				_scene.action_bar_view.action_bar_label.text == "Actions left: 0 / 20",
+				"HUD shows the exhausted capped budget"
+			)
 
 
 func _test_session_configuration() -> void:
@@ -332,7 +388,10 @@ func _test_session_configuration() -> void:
 	_turn_controller.simulation_controller = null
 	_check(not _turn_controller.advance_turn(), "Reject the day advance")
 	_check(_turn_controller.turn_index == 1, "Failed advance preserves the day")
-	_check(_scene.action_bar_view.action_bar_label.text == "Actions left: 4 / 10", "Failed advance preserves the override and spent points")
+	_check(
+		_scene.action_bar_view.action_bar_label.text == "Actions left: 4 / 10",
+		"Failed advance preserves the override and spent points"
+	)
 	_turn_controller.simulation_controller = simulation
 	_check(_turn_controller.advance_turn(), "Advance after clearing the failure")
 	_expect_full_budget(7)
@@ -348,7 +407,10 @@ func _test_session_configuration() -> void:
 	_scene._on_play_again_pressed()
 	var message: String = _scene.status_label.text
 	_check(_scene.status_label.is_visible_in_tree(), "Rejected configuration is visible in the HUD")
-	_check("Extra Actions" in message and "Growth Interval" in message and "Action Cap" in message, "Rejected configuration identifies its invalid Inspector fields")
+	_check(
+		"Extra Actions" in message and "Growth Interval" in message and "Action Cap" in message,
+		"Rejected configuration identifies its invalid Inspector fields"
+	)
 	_check(_turn_controller.turn_index == 0, "Restart with invalid edits still resets to Day 1")
 	_expect_full_budget(5)
 	_check(_turn_controller.advance_turn(), "Advance using the previous valid configuration")

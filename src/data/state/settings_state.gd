@@ -52,7 +52,7 @@ func equals(other: SettingsState) -> bool:
 		return false
 	if difficulty != other.difficulty:
 		return false
-	return true
+	return true  # gdlint: ignore=max-returns
 
 
 ## Deep-copies all settings values, including invalid values, without sharing state.
@@ -68,11 +68,7 @@ func copy() -> SettingsState:
 	return result
 
 
-func _validate_volume(
-	property_name: String,
-	value: float,
-	errors: PackedStringArray
-) -> void:
+func _validate_volume(property_name: String, value: float, errors: PackedStringArray) -> void:
 	if is_nan(value) or is_inf(value):
 		errors.append("%s must be finite." % property_name)
 	elif value < 0.0 or value > 1.0:

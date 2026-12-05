@@ -3,7 +3,7 @@ extends SceneTree
 ## Validates Requirement 9 (presentation) and shovel drag (Requirement 6.5).
 const GameplayFixture = preload("res://tests/logic/gameplay_test_fixture.gd")
 const QueueDriver = preload("res://tests/logic/queued_action_test_driver.gd")
-const Kind = SimulationEnums.FieldActionKind
+const KIND = SimulationEnums.FieldActionKind
 
 var _failures: PackedStringArray = PackedStringArray()
 var _scene: FieldPrototypePresenter
@@ -17,7 +17,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.size = Vector2i(1280, 720)
-	_scene = (load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
+	_scene = (
+		(load("res://field_prototype.tscn") as PackedScene).instantiate() as FieldPrototypePresenter
+	)
 	_scene.farming_controller.terrain_bands = [
 		SimulationEnums.TerrainType.DRY_SOIL,
 		SimulationEnums.TerrainType.PADDY_MUD,
@@ -46,8 +48,14 @@ func _run() -> void:
 	_check(_world.fence_layer != null, "FenceLayer assigned in scene")
 	_check(_world.fence_visual != null, "FenceVisual assigned in scene")
 	# Fence layer TileSet is independent of terrain and crop TileSets.
-	_check(_world.fence_layer.tile_set != _world.terrain_layer.tile_set, "Fence TileSet independent of terrain")
-	_check(_world.fence_layer.tile_set != _world.crop_layer.tile_set, "Fence TileSet independent of crops")
+	_check(
+		_world.fence_layer.tile_set != _world.terrain_layer.tile_set,
+		"Fence TileSet independent of terrain"
+	)
+	_check(
+		_world.fence_layer.tile_set != _world.crop_layer.tile_set,
+		"Fence TileSet independent of crops"
+	)
 
 	# validate_fence_visual reports no errors when configured.
 	var fv_errors: PackedStringArray = _world.validate_fence_visual()
@@ -67,31 +75,36 @@ func _run() -> void:
 	# Initially, no fence tiles.
 	_check(_world.fence_layer.get_used_cells().is_empty(), "FenceLayer starts empty")
 	# Queue a fence on dry soil and drive the farmer.
-	_check(_farming.enqueue_action(_action(Kind.FENCE, dry)), "Fence enqueued for presentation")
+	_check(_farming.enqueue_action(_action(KIND.FENCE, dry)), "Fence enqueued for presentation")
 	_check(QueueDriver.finish(_scene), "Fence farmer arrives")
 	await process_frame
 	_check(_world.fence_layer.get_cell_source_id(dry) >= 0, "FenceLayer draws tile on fenced cell")
 	_check(_world.grass_overlay_layer.get_cell_source_id(dry) == -1, "No grass tuft on fenced cell")
 
 	# Remove the fence.
-	_check(_farming.enqueue_action(_action(Kind.REMOVE_FENCE, dry)), "Remove fence enqueued")
+	_check(_farming.enqueue_action(_action(KIND.REMOVE_FENCE, dry)), "Remove fence enqueued")
 	_check(QueueDriver.finish(_scene), "Remove fence farmer arrives")
 	await process_frame
-	_check(_world.fence_layer.get_cell_source_id(dry) == -1, "FenceLayer erases tile on fence removal")
+	_check(
+		_world.fence_layer.get_cell_source_id(dry) == -1, "FenceLayer erases tile on fence removal"
+	)
 
 	# ------------------------------------------------------------------
 	# Inspector shows "Grass (fenced)".
 	# ------------------------------------------------------------------
 	# Fence dry soil (becomes grass).
-	_check(_farming.enqueue_action(_action(Kind.FENCE, dry)), "Fence for inspector test")
+	_check(_farming.enqueue_action(_action(KIND.FENCE, dry)), "Fence for inspector test")
 	_check(QueueDriver.finish(_scene), "Fence for inspector arrives")
 	await process_frame
 	_scene._on_cell_clicked(dry)
 	await process_frame
-	_check(_scene.tile_inspector.terrain_label.text.find("(fenced)") >= 0, "Inspector shows Grass (fenced)")
+	_check(
+		_scene.tile_inspector.terrain_label.text.find("(fenced)") >= 0,
+		"Inspector shows Grass (fenced)"
+	)
 	_scene.tile_inspector.clear_display()
 	# Remove the fence from dry so it can be reused later.
-	_check(_farming.enqueue_action(_action(Kind.REMOVE_FENCE, dry)), "Remove fence after inspector")
+	_check(_farming.enqueue_action(_action(KIND.REMOVE_FENCE, dry)), "Remove fence after inspector")
 	_check(QueueDriver.finish(_scene), "Remove fence after inspector arrives")
 	await process_frame
 
@@ -99,7 +112,10 @@ func _run() -> void:
 	# Fence button toggles tool mode.
 	# ------------------------------------------------------------------
 	_scene._on_fence_pressed()
-	_check(_scene._tool_mode == FieldPrototypePresenter.ToolMode.TOOL_FENCE, "Fence button sets TOOL_FENCE mode")
+	_check(
+		_scene._tool_mode == FieldPrototypePresenter.ToolMode.TOOL_FENCE,
+		"Fence button sets TOOL_FENCE mode"
+	)
 	_check(_scene.fence_button.button_pressed, "Fence button pressed in tool mode")
 	# Eligibility highlighting includes dry soil (not fenced).
 	_check(_world.selection_overlay.eligible.has(dry2), "Fence tool highlights eligible tiles")
@@ -125,9 +141,9 @@ func _run() -> void:
 	# Shovel drag from a fenced tile selects only fenced tiles.
 	# ------------------------------------------------------------------
 	# Fence two grass tiles.
-	_check(_farming.enqueue_action(_action(Kind.FENCE, grass)), "Fence grass1")
+	_check(_farming.enqueue_action(_action(KIND.FENCE, grass)), "Fence grass1")
 	_check(QueueDriver.finish(_scene), "Fence grass1 arrives")
-	_check(_farming.enqueue_action(_action(Kind.FENCE, grass2)), "Fence grass2")
+	_check(_farming.enqueue_action(_action(KIND.FENCE, grass2)), "Fence grass2")
 	_check(QueueDriver.finish(_scene), "Fence grass2 arrives")
 	await process_frame
 	# Plant a crop on dry2 soil for the mixed-context test (dry was used earlier).
@@ -139,15 +155,30 @@ func _run() -> void:
 	_mouse(grass, true)
 	_drag(grass2)
 	# Crop tile should not be selected (different kind).
-	_check(_world.selection_overlay.selected.has(grass) and _world.selection_overlay.selected.has(grass2), "Shovel drag selects fenced tiles")
-	_check(not _world.selection_overlay.selected.has(dry2), "Shovel drag from fenced tile does not select crop tile")
+	_check(
+		(
+			_world.selection_overlay.selected.has(grass)
+			and _world.selection_overlay.selected.has(grass2)
+		),
+		"Shovel drag selects fenced tiles"
+	)
+	_check(
+		not _world.selection_overlay.selected.has(dry2),
+		"Shovel drag from fenced tile does not select crop tile"
+	)
 	_mouse(grass2, false)
 	_check(not _farming.get_queued_coordinates().has(dry2), "Crop not queued by fenced drag")
 	_check(QueueDriver.finish(_scene), "Shovel drag (remove fence) completes")
 	await process_frame
 	# Fences removed.
-	_check(not _farming.get_grid_snapshot().get_cell(grass).has_fence, "Fence grass1 removed by shovel drag")
-	_check(not _farming.get_grid_snapshot().get_cell(grass2).has_fence, "Fence grass2 removed by shovel drag")
+	_check(
+		not _farming.get_grid_snapshot().get_cell(grass).has_fence,
+		"Fence grass1 removed by shovel drag"
+	)
+	_check(
+		not _farming.get_grid_snapshot().get_cell(grass2).has_fence,
+		"Fence grass2 removed by shovel drag"
+	)
 
 	# ------------------------------------------------------------------
 	# Unassigned fence layer or visual is safe (null-safe).
@@ -173,7 +204,7 @@ func _run() -> void:
 	# Play Again clears fences.
 	# ------------------------------------------------------------------
 	# Place a fence.
-	_check(_farming.enqueue_action(_action(Kind.FENCE, dry)), "Fence before play again")
+	_check(_farming.enqueue_action(_action(KIND.FENCE, dry)), "Fence before play again")
 	_check(QueueDriver.finish(_scene), "Fence before play again arrives")
 	await process_frame
 	_check(_farming.get_grid_snapshot().get_cell(dry).has_fence, "Fence present before Play Again")
@@ -197,6 +228,7 @@ func _run() -> void:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 func _action(kind: SimulationEnums.FieldActionKind, target: Vector2i) -> FieldAction:
 	var a: FieldAction = FieldAction.new()
 	a.kind = kind
@@ -206,7 +238,10 @@ func _action(kind: SimulationEnums.FieldActionKind, target: Vector2i) -> FieldAc
 
 
 func _point(coords: Vector2i) -> Vector2:
-	return _world.terrain_layer.get_global_transform_with_canvas() * _world.terrain_layer.map_to_local(coords)
+	return (
+		_world.terrain_layer.get_global_transform_with_canvas()
+		* _world.terrain_layer.map_to_local(coords)
+	)
 
 
 func _click_cell(coords: Vector2i) -> void:
