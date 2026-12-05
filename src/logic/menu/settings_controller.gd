@@ -9,17 +9,17 @@ extends Node
 ## stored as integers for forward-compatibility, matching simulation_enums.gd.
 
 signal dirty_changed(is_dirty: bool)
-signal saved()
+signal saved
 signal load_failed(reason: String)
 
 ## Working (potentially unsaved) values. Presentation reads via get_value.
 var state: SettingsState = SettingsState.new()
+
+var last_error: String = ""
 ## Last-persisted snapshot, used for dirty comparison and revert.
 var _saved_state: SettingsState = SettingsState.new()
 ## ConfigFile destination. Override for tests via set_config_path.
 var _config_path: String = "user://settings.cfg"
-
-var last_error: String = ""
 var _dirty: bool = false
 
 
@@ -106,22 +106,32 @@ func get_value(category: NavigationEnums.SettingsTab, key: String) -> Variant:
 	match category:
 		NavigationEnums.SettingsTab.SOUND:
 			match key:
-				"master_volume": return state.master_volume
-				"music_volume": return state.music_volume
-				"sfx_volume": return state.sfx_volume
+				"master_volume":
+					return state.master_volume
+				"music_volume":
+					return state.music_volume
+				"sfx_volume":
+					return state.sfx_volume
 		NavigationEnums.SettingsTab.GRAPHICS:
 			match key:
-				"graphics_quality": return state.graphics_quality
-				"fullscreen": return state.fullscreen
-				"vsync": return state.vsync
+				"graphics_quality":
+					return state.graphics_quality
+				"fullscreen":
+					return state.fullscreen
+				"vsync":
+					return state.vsync
 		NavigationEnums.SettingsTab.DIFFICULTY:
 			match key:
-				"difficulty": return state.difficulty
-	last_error = "Unknown setting %s/%s." % [
-		NavigationEnums.SettingsTab.find_key(category),
-		key,
-	]
-	return null
+				"difficulty":
+					return state.difficulty
+	last_error = (
+		"Unknown setting %s/%s."
+		% [
+			NavigationEnums.SettingsTab.find_key(category),
+			key,
+		]
+	)
+	return null  # gdlint: ignore=max-returns
 
 
 ## Allows tests to redirect persistence to a temp path without touching user://.
@@ -148,7 +158,9 @@ func _config_to_state(config: ConfigFile) -> SettingsState:
 	result.master_volume = float(config.get_value("sound", "master_volume", defaults.master_volume))
 	result.music_volume = float(config.get_value("sound", "music_volume", defaults.music_volume))
 	result.sfx_volume = float(config.get_value("sound", "sfx_volume", defaults.sfx_volume))
-	result.graphics_quality = int(config.get_value("graphics", "graphics_quality", defaults.graphics_quality))
+	result.graphics_quality = int(
+		config.get_value("graphics", "graphics_quality", defaults.graphics_quality)
+	)
 	result.fullscreen = bool(config.get_value("graphics", "fullscreen", defaults.fullscreen))
 	result.vsync = bool(config.get_value("graphics", "vsync", defaults.vsync))
 	result.difficulty = int(config.get_value("difficulty", "difficulty", defaults.difficulty))
@@ -159,10 +171,7 @@ func _config_to_state(config: ConfigFile) -> SettingsState:
 ## sets last_error when the category/key is unknown or the value type is wrong. Range
 ## and enum-value validity are checked separately by SettingsState.validate().
 func _apply_value(
-	target: SettingsState,
-	category: NavigationEnums.SettingsTab,
-	key: String,
-	value: Variant
+	target: SettingsState, category: NavigationEnums.SettingsTab, key: String, value: Variant
 ) -> bool:
 	match category:
 		NavigationEnums.SettingsTab.SOUND:
@@ -206,9 +215,11 @@ func _apply_value(
 				_:
 					return _reject_key(category, key)
 		_:
-			last_error = "Unknown settings category: %s." % NavigationEnums.SettingsTab.find_key(category)
+			last_error = (
+				"Unknown settings category: %s." % NavigationEnums.SettingsTab.find_key(category)
+			)
 			return false
-	return true
+	return true  # gdlint: ignore=max-returns
 
 
 ## Resets state and _saved_state to independent default instances and clears dirty.

@@ -2,6 +2,7 @@ extends SceneTree
 
 var _failures: PackedStringArray = PackedStringArray()
 
+
 func _initialize() -> void:
 	var view: FieldWorldView = FieldWorldView.new()
 	var grid: FieldGridState = FieldGridState.new()
@@ -35,7 +36,10 @@ func _initialize() -> void:
 	grid.get_cell(converted).soil = SoilState.new()
 	view._render_grass_overlay(grid)
 	first_cells.erase(converted)
-	_check(first_cells == overlay.get_used_cells(), "Conversion removes only its tuft without relocating others")
+	_check(
+		first_cells == overlay.get_used_cells(),
+		"Conversion removes only its tuft without relocating others"
+	)
 	view.tuft_spawn_chance = 0.0
 	view._render_grass_overlay(grid)
 	_check(overlay.get_used_cells().is_empty(), "Zero chance clears old decorations")
@@ -58,6 +62,7 @@ func _initialize() -> void:
 		for failure: String in _failures:
 			printerr("FAIL: " + failure)
 		quit(1)
+
 
 func _check(condition: bool, label: String) -> void:
 	if not condition:

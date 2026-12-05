@@ -5,7 +5,8 @@ signal closed
 
 const CAROUSEL_SCENE := preload("res://src/presentation/ui/encyclopedia/encyclopedia_carousel.tscn")
 
-@export_file("*.json") var content_path: String = "res://src/presentation/ui/encyclopedia/content.json"
+@export_file("*.json")
+var content_path: String = "res://src/presentation/ui/encyclopedia/content.json"
 @export var artwork: EncyclopediaArtwork
 
 @export var left_page: VBoxContainer
@@ -38,7 +39,9 @@ func configure(catalog: DiseaseDatabase) -> void:
 		return
 	var parser := JSON.new()
 	if parser.parse(FileAccess.get_file_as_string(content_path)) != OK:
-		_configuration_errors.append("%s line %d: %s" % [content_path, parser.get_error_line(), parser.get_error_message()])
+		_configuration_errors.append(
+			"%s line %d: %s" % [content_path, parser.get_error_line(), parser.get_error_message()]
+		)
 		return
 	_configuration_errors = EncyclopediaContent.new().validate(parser.data, catalog, artwork)
 	if _configuration_errors.is_empty():
@@ -90,7 +93,9 @@ func select_page(page_id: String) -> bool:
 		var is_disease: bool = page.kind == "disease"
 		if is_disease and not _discoveries.has(int(page.disease_id)):
 			return false
-		_title.text = _catalog.get_disease(int(page.disease_id)).display_name if is_disease else page.title
+		_title.text = (
+			_catalog.get_disease(int(page.disease_id)).display_name if is_disease else page.title
+		)
 		_tutorials.select(0 if is_disease else _tutorials.get_item_index(index + 1))
 		_profiles.select(_profiles.get_item_index(index + 1) if is_disease else 0)
 		_render_panel(left_page, page.panels.left)

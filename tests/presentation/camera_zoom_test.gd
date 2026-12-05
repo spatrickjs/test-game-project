@@ -4,8 +4,10 @@ const GameplayFixture = preload("res://tests/logic/gameplay_test_fixture.gd")
 var _failures: PackedStringArray = PackedStringArray()
 var _intents: int = 0
 
+
 func _initialize() -> void:
 	_run.call_deferred()
+
 
 func _run() -> void:
 	root.size = Vector2i(1280, 720)
@@ -36,9 +38,15 @@ func _run() -> void:
 	# Keep native viewport routing but hide controls for field-only gestures.
 	presenter.get_node("HUD").hide()
 	await process_frame
-	var point: Vector2 = view.terrain_layer.get_global_transform_with_canvas() * view.terrain_layer.map_to_local(Vector2i(4, 3))
+	var point: Vector2 = (
+		view.terrain_layer.get_global_transform_with_canvas()
+		* view.terrain_layer.map_to_local(Vector2i(4, 3))
+	)
 	_wheel(point, MOUSE_BUTTON_WHEEL_UP)
-	_check(is_equal_approx(view.camera.zoom.x, baseline * view.wheel_zoom_factor), "Native wheel zooms in")
+	_check(
+		is_equal_approx(view.camera.zoom.x, baseline * view.wheel_zoom_factor),
+		"Native wheel zooms in"
+	)
 	_wheel(point, MOUSE_BUTTON_WHEEL_DOWN)
 	_check(is_equal_approx(view.camera.zoom.x, baseline), "Native wheel zooms out")
 	for emulate: bool in [false, true]:
@@ -48,7 +56,9 @@ func _run() -> void:
 		_check(_intents == before, "Touch press never selects")
 		_touch(9, point + Vector2(100.0, 0.0), true)
 		_drag(9, point + Vector2(200.0, 0.0))
-		_check(is_equal_approx(view.camera.zoom.x, baseline * 2.0), "Pinch distance ratio doubles zoom")
+		_check(
+			is_equal_approx(view.camera.zoom.x, baseline * 2.0), "Pinch distance ratio doubles zoom"
+		)
 		_drag(9, point + Vector2(1000.0, 0.0))
 		_check(is_equal_approx(view.camera.zoom.x, view.max_zoom), "Pinch upper clamp")
 		_drag(9, point + Vector2(1.0, 0.0))
@@ -99,6 +109,7 @@ func _run() -> void:
 			printerr("FAIL: " + failure)
 		quit(1)
 
+
 func _touch(index: int, position: Vector2, pressed: bool, canceled: bool = false) -> void:
 	var event: InputEventScreenTouch = InputEventScreenTouch.new()
 	event.index = index
@@ -107,11 +118,13 @@ func _touch(index: int, position: Vector2, pressed: bool, canceled: bool = false
 	event.canceled = canceled
 	root.push_input(event, true)
 
+
 func _drag(index: int, position: Vector2) -> void:
 	var event: InputEventScreenDrag = InputEventScreenDrag.new()
 	event.index = index
 	event.position = position
 	root.push_input(event, true)
+
 
 func _wheel(position: Vector2, button: MouseButton) -> void:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
@@ -119,6 +132,7 @@ func _wheel(position: Vector2, button: MouseButton) -> void:
 	event.button_index = button
 	event.pressed = true
 	root.push_input(event, true)
+
 
 func _check(condition: bool, label: String) -> void:
 	if not condition:

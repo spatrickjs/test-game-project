@@ -12,10 +12,16 @@ func _start_in_game_scene() -> void:
 	if stream != null:
 		return
 	var scene: Node = get_tree().current_scene
-	if scene == null or scene.scene_file_path not in [
-		"res://src/presentation/menu/main_menu.tscn",
-		"res://field_prototype.tscn",
-	]:
+	if (
+		scene == null
+		or (
+			scene.scene_file_path
+			not in [
+				"res://src/presentation/menu/main_menu.tscn",
+				"res://field_prototype.tscn",
+			]
+		)
+	):
 		return
 	get_tree().scene_changed.disconnect(_start_in_game_scene)
 	playback_type = AudioServer.PLAYBACK_TYPE_STREAM

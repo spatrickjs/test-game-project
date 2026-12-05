@@ -39,7 +39,12 @@ func _initialize() -> void:
 		if model == SimulationEnums.SimulationAlgorithm.STOCHASTIC_CA_SIR:
 			run.warmup_seeds.assign(range(1000, 1010))
 			run.timed_seeds.assign(range(2000, 2100))
-		result = ResourceSaver.save(run, DIRECTORY.path_join("%s.tres" % SimulationEnums.SimulationAlgorithm.find_key(model).to_lower()))
+		result = ResourceSaver.save(
+			run,
+			DIRECTORY.path_join(
+				"%s.tres" % SimulationEnums.SimulationAlgorithm.find_key(model).to_lower()
+			)
+		)
 		if result != OK:
 			quit(result)
 			return

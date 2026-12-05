@@ -8,13 +8,16 @@ var selected: Array[Vector2i] = []
 var queued: Array[Vector2i] = []
 var _phase: float = 0.0
 
+
 func _ready() -> void:
 	# Draw above the terrain (0) and below the farmer and crops (2).
 	z_index = 1
 
+
 func _process(delta: float) -> void:
 	_phase = fmod(_phase + delta * 5.0, TAU)
 	queue_redraw()
+
 
 func diamond(coordinates: Vector2i) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
@@ -22,9 +25,15 @@ func diamond(coordinates: Vector2i) -> PackedVector2Array:
 		return points
 	var center: Vector2 = terrain_layer.map_to_local(coordinates)
 	var half_size: Vector2 = Vector2(terrain_layer.tile_set.tile_size) * 0.5
-	for offset: Vector2 in [Vector2(0, -half_size.y), Vector2(half_size.x, 0), Vector2(0, half_size.y), Vector2(-half_size.x, 0)]:
+	for offset: Vector2 in [
+		Vector2(0, -half_size.y),
+		Vector2(half_size.x, 0),
+		Vector2(0, half_size.y),
+		Vector2(-half_size.x, 0)
+	]:
 		points.append(to_local(terrain_layer.to_global(center + offset)))
 	return points
+
 
 func _draw() -> void:
 	for coords: Vector2i in eligible:
@@ -34,6 +43,7 @@ func _draw() -> void:
 		_draw_diamond(coords, Color(1.0, 0.75, 0.15, pulse * 0.5), Color(1.0, 0.8, 0.25, pulse))
 	for coords: Vector2i in selected:
 		_draw_diamond(coords, Color(0.4, 0.9, 1.0, pulse * 0.5), Color(0.5, 0.95, 1.0, pulse))
+
 
 func _draw_diamond(coords: Vector2i, fill: Color, outline: Color) -> void:
 	var points: PackedVector2Array = diamond(coords)

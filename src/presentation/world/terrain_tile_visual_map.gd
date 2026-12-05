@@ -40,6 +40,9 @@ func validate(tile_set: TileSet) -> PackedStringArray:
 		if not atlas.has_tile(entry.atlas_coords):
 			errors.append(prefix + "atlas_coords does not identify a tile.")
 			continue
-		if entry.alternative_tile < 0 or not atlas.has_alternative_tile(entry.atlas_coords, entry.alternative_tile):
+		if (
+			entry.alternative_tile < 0
+			or not atlas.has_alternative_tile(entry.atlas_coords, entry.alternative_tile)
+		):
 			errors.append(prefix + "alternative_tile does not exist.")
 	return errors

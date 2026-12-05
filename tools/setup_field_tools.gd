@@ -23,7 +23,11 @@ func run_setup() -> int:
 		return 1
 	var baker: EditorScript = Baker.new() as EditorScript
 	baker._run()
-	if scene.get("remove_button") == null or scene.get("transfer_button") == null or scene.get("harvest_button") == null:
+	if (
+		scene.get("remove_button") == null
+		or scene.get("transfer_button") == null
+		or scene.get("harvest_button") == null
+	):
 		push_error("Field tools could not be baked; scene not saved.")
 		return 1
 	var weather: Node = scene.get_node_or_null("WeatherManager")
@@ -111,11 +115,15 @@ func run_setup() -> int:
 ## Only initialize new layers. Reruns preserve authored tiles, resources and transforms.
 func _setup_background_layers(scene: Node, world: Node) -> void:
 	var terrain: TileMapLayer = world.get("terrain_layer") as TileMapLayer
-	var names: Array[StringName] = [&"AutomaticGrassBackground", &"BackgroundTerrain", &"BackgroundDecorations"]
-	var properties: Array[StringName] = [&"background_fill_layer", &"background_terrain_layer", &"background_decorations"]
+	var names: Array[StringName] = [
+		&"AutomaticGrassBackground", &"BackgroundTerrain", &"BackgroundDecorations"
+	]
+	var properties: Array[StringName] = [
+		&"background_fill_layer", &"background_terrain_layer", &"background_decorations"
+	]
 	for index: int in range(names.size()):
 		if index == 0 and not world.get("automatic_background_enabled"):
-			continue # Manual-world setup intentionally removes the unused fill node.
+			continue  # Manual-world setup intentionally removes the unused fill node.
 		var layer: TileMapLayer = world.get_node_or_null(NodePath(names[index])) as TileMapLayer
 		if layer == null:
 			layer = TileMapLayer.new()
@@ -125,7 +133,9 @@ func _setup_background_layers(scene: Node, world: Node) -> void:
 			layer.y_sort_enabled = true
 			# Give each editable layer its own TileSet so adding scenery cannot
 			# accidentally modify the playable terrain's tile definitions.
-			layer.tile_set = terrain.tile_set if index == 0 else terrain.tile_set.duplicate(true) as TileSet
+			layer.tile_set = (
+				terrain.tile_set if index == 0 else terrain.tile_set.duplicate(true) as TileSet
+			)
 			layer.collision_enabled = false
 			layer.navigation_enabled = false
 			world.add_child(layer)

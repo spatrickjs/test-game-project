@@ -3,6 +3,7 @@ extends RefCounted
 ## Pure harvest-scoring calculation; no UI or authoritative state dependencies.
 ## Mirrors the CropGrowthModel pattern: a static, side-effect-free evaluator.
 
+
 class Result:
 	extends RefCounted
 	var errors: PackedStringArray = PackedStringArray()

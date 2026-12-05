@@ -21,14 +21,29 @@ func _run() -> void:
 	var right := TileInspectorView.popup_rect(Vector2(1180, 350), bounds, desired, 16, [])
 	_check(left.position.x > 100, "Left tile opens right")
 	_check(right.end.x < 1180, "Right tile opens left")
-	for target: Vector2 in [Vector2(16, 16), Vector2(1264, 16), Vector2(16, 704), Vector2(1264, 704), Vector2(-400, 900), Vector2(1700, -200)]:
-		_check(bounds.encloses(TileInspectorView.popup_rect(target, bounds, desired, 16, [])), "Edge popup stays inside viewport")
+	for target: Vector2 in [
+		Vector2(16, 16),
+		Vector2(1264, 16),
+		Vector2(16, 704),
+		Vector2(1264, 704),
+		Vector2(-400, 900),
+		Vector2(1700, -200)
+	]:
+		_check(
+			bounds.encloses(TileInspectorView.popup_rect(target, bounds, desired, 16, [])),
+			"Edge popup stays inside viewport"
+		)
 	var obstruction := Rect2(600, 16, 320, 688)
-	var avoided := TileInspectorView.popup_rect(Vector2(580, 350), bounds, desired, 16, [obstruction])
+	var avoided := TileInspectorView.popup_rect(
+		Vector2(580, 350), bounds, desired, 16, [obstruction]
+	)
 	_check(not avoided.intersects(obstruction), "Popup chooses free side around HUD")
 	var narrow := Rect2(16, 16, 328, 608)
 	var bottom := TileInspectorView.popup_rect(Vector2(180, 300), narrow, desired, 16, [])
-	_check(narrow.encloses(bottom) and is_equal_approx(bottom.end.y, narrow.end.y), "Narrow viewport uses bottom panel")
+	_check(
+		narrow.encloses(bottom) and is_equal_approx(bottom.end.y, narrow.end.y),
+		"Narrow viewport uses bottom panel"
+	)
 	var view: TileInspectorView = Fixture.create()
 	root.add_child(view)
 	var grid := FieldGridState.new()
@@ -42,7 +57,10 @@ func _run() -> void:
 	view.display_cell(cell, crop)
 	view.place_near_tile(Vector2(100, 350), [])
 	await process_frame
-	_check(view.susceptible_bar.value == 75.0 and view.infected_bar.value == 25.0, "Bars retain exact snapshot values during animation")
+	_check(
+		view.susceptible_bar.value == 75.0 and view.infected_bar.value == 25.0,
+		"Bars retain exact snapshot values during animation"
+	)
 	_check(view.infected_label.text.contains("25.0%"), "Percentage remains readable in label")
 	_check(view.infected_bar.custom_minimum_size.y == 16.0, "Bars have consistent height")
 	var before: Vector2 = view.position
@@ -61,7 +79,10 @@ func _run() -> void:
 	_check(not view.visible, "Close control works through viewport input")
 	cell.has_crop = false
 	view.display_cell(cell, null)
-	_check(not view.infected_bar.visible and view.crop_name_label.text == "No crop", "Empty tile hides percentage bars")
+	_check(
+		not view.infected_bar.visible and view.crop_name_label.text == "No crop",
+		"Empty tile hides percentage bars"
+	)
 	view.clear_display()
 	view.free()
 	for failure: String in _failures:

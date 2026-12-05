@@ -1,0 +1,5 @@
+# GUT is vendored and is already excluded by pre-commit.
+# gdlint matches directory basenames, so use "gut" for addons/gut.
+excluded_directories:
+- .git
+- gut

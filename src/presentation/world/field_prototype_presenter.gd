@@ -3,7 +3,34 @@ extends Node
 ## Composition root: wires intents to Logic and displays detached state.
 ## Assign every reference below in the Inspector; no node paths are hardcoded.
 
+enum ToolMode {
+	INSPECT,
+	PLANT,
+	TOOL_REMOVE,
+	TOOL_TRANSFER,
+	TOOL_HARVEST,
+	TOOL_WATER,
+	TOOL_FERTILIZE,
+	TOOL_WATER_BUCKET,
+	TOOL_FUNGICIDE,
+	TOOL_BACTERICIDE,
+	TOOL_PROTECTANT,
+	TOOL_ENHANCER,
+	TOOL_FENCE,
+	TOOL_HOE,
+	TOOL_INSECTICIDE
+}
+
 const FieldAudio = preload("res://src/presentation/audio/field_audio.gd")
+const BAG_ITEM_IDS: Dictionary[ToolMode, StringName] = {
+	ToolMode.TOOL_FUNGICIDE: &"fungicide",
+	ToolMode.TOOL_BACTERICIDE: &"bactericide",
+	ToolMode.TOOL_PROTECTANT: &"protectant",
+	ToolMode.TOOL_ENHANCER: &"enhancer",
+	ToolMode.TOOL_INSECTICIDE: &"insecticide",
+	ToolMode.TOOL_FERTILIZE: &"fertilizer",
+	ToolMode.TOOL_FENCE: &"fence",
+}
 
 @export_group("Scene Components")
 @export var farming_controller: FarmingController
@@ -14,7 +41,6 @@ const FieldAudio = preload("res://src/presentation/audio/field_audio.gd")
 @export_group("HUD")
 @export var hud_panel: PanelContainer
 @export var turn_label: Label
-var _calendar_flip: Tween
 @export var selected_crop_label: Label
 @export var status_label: Label
 @export var action_bar_view: ActionBarView
@@ -74,18 +100,22 @@ var _calendar_flip: Tween
 		vignette_center = value
 		_update_vignette()
 @export_group("")
-var _vignette: CanvasLayer
-enum ToolMode { INSPECT, PLANT, TOOL_REMOVE, TOOL_TRANSFER, TOOL_HARVEST, TOOL_WATER, TOOL_FERTILIZE, TOOL_WATER_BUCKET, TOOL_FUNGICIDE, TOOL_BACTERICIDE, TOOL_PROTECTANT, TOOL_ENHANCER, TOOL_FENCE, TOOL_HOE, TOOL_INSECTICIDE }
+@export var playtest_disease_id: SimulationEnums.DiseaseId = SimulationEnums.DiseaseId.RICE_BLAST
+@export var _seed_drawer: SeedDrawer
+@export var _bag_drawer: SeedDrawer
+@export_group("Encyclopedia")
+@export var _book_button: Button
+@export var encyclopedia: EncyclopediaBook
+@export_group("Cleaning Station")
+@export var cleaning_station_standing_point: Marker2D
+@export_group("")
+@export var shop_catalog: ShopCatalog = ShopCatalog.new()
+@export var shop_panel: ShopPanel
 
-const BAG_ITEM_IDS: Dictionary[ToolMode, StringName] = {
-	ToolMode.TOOL_FUNGICIDE: &"fungicide", ToolMode.TOOL_BACTERICIDE: &"bactericide",
-	ToolMode.TOOL_PROTECTANT: &"protectant", ToolMode.TOOL_ENHANCER: &"enhancer",
-	ToolMode.TOOL_INSECTICIDE: &"insecticide", ToolMode.TOOL_FERTILIZE: &"fertilizer",
-	ToolMode.TOOL_FENCE: &"fence",
-}
+var _calendar_flip: Tween
+var _vignette: CanvasLayer
 var _tool_mode: ToolMode = ToolMode.INSPECT
 var _transfer_source: Vector2i = Vector2i(-1, -1)
-@export var playtest_disease_id: SimulationEnums.DiseaseId = SimulationEnums.DiseaseId.RICE_BLAST
 var _selected_crop: SimulationEnums.CropType = SimulationEnums.CropType.SUGARCANE
 var _running: bool = false
 var _planting_enabled: bool = false
@@ -98,15 +128,9 @@ var _end_overlay_score: Label
 var _end_overlay_breakdown: Label
 var _end_overlay_button: Button
 var _score_label: Label
-@export var _seed_drawer: SeedDrawer
-@export var _bag_drawer: SeedDrawer
-@export_group("Encyclopedia")
-@export var _book_button: Button
-@export var encyclopedia: EncyclopediaBook
-@export_group("Cleaning Station")
-@export var cleaning_station_standing_point: Marker2D
-@export_group("")
-@onready var _shop_button: Button = get_node_or_null("HUD/ShopButton") as Button
+var _water_splash: CPUParticles2D
+var _fertilizer_burst: CPUParticles2D
+
 var _held_tool_button: Button
 var _held_tool_pointer: int = -1
 var _held_tool_origin: Vector2
@@ -115,14 +139,13 @@ var _station_visit_id: int = -1
 var _walking_to_station: bool = false
 var _station_stop: Vector2i
 var _station_panel: CleaningStationPanel
-@export var shop_catalog: ShopCatalog = ShopCatalog.new()
-@export var shop_panel: ShopPanel
 var _bag_buttons: Dictionary[ToolMode, Button] = {}
 var _bag_counts: Dictionary[ToolMode, Label] = {}
 var _controls_enabled: bool = false
 
 var _audio: FieldAudio
 var _turn_recovery_rendered: bool = false
+@onready var _shop_button: Button = get_node_or_null("HUD/ShopButton") as Button
 
 
 func _ready() -> void:
@@ -145,7 +168,9 @@ func _ready() -> void:
 			game_state_manager.try_debit_harvest_points
 		)
 		farming_controller.shop_controller = shop
-		_connect_once(shop.purchase_completed, game_state_manager.publish_harvest_points_spent.unbind(2))
+		_connect_once(
+			shop.purchase_completed, game_state_manager.publish_harvest_points_spent.unbind(2)
+		)
 	_setup_bag_items()
 	_set_controls_enabled(false)
 	var crop_buttons: Array[Button] = [sugarcane_button, rice_button, corn_button]
@@ -163,7 +188,16 @@ func _ready() -> void:
 		button.toggle_mode = true
 		button.button_group = null
 		button.set_pressed_no_signal(false)
-	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, water_bucket_button, fence_button, hoe_button]:
+	for button: Button in [
+		remove_button,
+		transfer_button,
+		harvest_button,
+		water_button,
+		fertilize_button,
+		water_bucket_button,
+		fence_button,
+		hoe_button
+	]:
 		if button != null:
 			button.toggle_mode = true
 			button.set_pressed_no_signal(false)
@@ -181,7 +215,9 @@ func _ready() -> void:
 	farming_controller.game_state_manager = game_state_manager
 	if treatment_controller == null:
 		treatment_controller = TreatmentController.new()
-		treatment_controller.treatment_config = preload("res://src/data/treatments/treatment_config.tres")
+		treatment_controller.treatment_config = preload(
+			"res://src/data/treatments/treatment_config.tres"
+		)
 	treatment_controller.disease_database = turn_controller.disease_database
 	farming_controller.treatment_controller = treatment_controller
 	_setup_shop()
@@ -199,7 +235,9 @@ func _ready() -> void:
 
 func _update_vignette() -> void:
 	if is_instance_valid(_vignette):
-		_vignette.configure(vignette_strength, vignette_radius, vignette_softness, vignette_tint, vignette_center)
+		_vignette.configure(
+			vignette_strength, vignette_radius, vignette_softness, vignette_tint, vignette_center
+		)
 
 
 func _setup_shop() -> void:
@@ -215,8 +253,13 @@ func _setup_shop() -> void:
 		SimulationEnums.CropType.RICE: rice_button.icon,
 		SimulationEnums.CropType.CORN: corn_button.icon,
 	}
-	shop_panel.configure(shop_catalog, farming_controller.shop_controller, treatment_controller,
-		farming_controller.crop_database, crop_art)
+	shop_panel.configure(
+		shop_catalog,
+		farming_controller.shop_controller,
+		treatment_controller,
+		farming_controller.crop_database,
+		crop_art
+	)
 	var no_focus_border := StyleBoxEmpty.new()
 	_shop_button.add_theme_stylebox_override("focus", no_focus_border)
 	shop_panel.close_button.add_theme_stylebox_override("focus", no_focus_border)
@@ -256,9 +299,12 @@ func _setup_bag_items() -> void:
 	enhancer_button = _bag_treatment_button(tray, enhancer_button, &"enhancer")
 	insecticide_button = _bag_treatment_button(tray, insecticide_button, &"insecticide")
 	_bag_buttons = {
-		ToolMode.TOOL_FUNGICIDE: fungicide_button, ToolMode.TOOL_BACTERICIDE: bactericide_button,
-		ToolMode.TOOL_PROTECTANT: protectant_button, ToolMode.TOOL_ENHANCER: enhancer_button,
-		ToolMode.TOOL_INSECTICIDE: insecticide_button, ToolMode.TOOL_FERTILIZE: fertilize_button,
+		ToolMode.TOOL_FUNGICIDE: fungicide_button,
+		ToolMode.TOOL_BACTERICIDE: bactericide_button,
+		ToolMode.TOOL_PROTECTANT: protectant_button,
+		ToolMode.TOOL_ENHANCER: enhancer_button,
+		ToolMode.TOOL_INSECTICIDE: insecticide_button,
+		ToolMode.TOOL_FERTILIZE: fertilize_button,
 		ToolMode.TOOL_FENCE: fence_button,
 	}
 	for mode: ToolMode in _bag_buttons:
@@ -321,7 +367,15 @@ func _connect_once(source: Signal, callback: Callable) -> void:
 
 
 func _connect_signals() -> void:
-	for button: Button in [next_turn_button, undo_button, remove_button, hoe_button, sugarcane_button, rice_button, corn_button]:
+	for button: Button in [
+		next_turn_button,
+		undo_button,
+		remove_button,
+		hoe_button,
+		sugarcane_button,
+		rice_button,
+		corn_button
+	]:
 		if button != null:
 			world_view.register_ui_input_root(button)
 	if water_bucket_button != null:
@@ -383,7 +437,9 @@ func _connect_signals() -> void:
 		_connect_once(enhancer_button.pressed, _on_enhancer_pressed)
 	if insecticide_button != null:
 		world_view.register_ui_input_root(insecticide_button)
-		_connect_once(insecticide_button.pressed, _select_management_tool.bind(ToolMode.TOOL_INSECTICIDE))
+		_connect_once(
+			insecticide_button.pressed, _select_management_tool.bind(ToolMode.TOOL_INSECTICIDE)
+		)
 	_connect_once(sugarcane_button.pressed, _on_sugarcane_pressed)
 	_connect_once(rice_button.pressed, _on_rice_pressed)
 	_connect_once(corn_button.pressed, _on_corn_pressed)
@@ -419,7 +475,9 @@ func _validate_references() -> PackedStringArray:
 		errors.append("TurnController: assign the same FarmingController as Presenter.")
 	if world_view == null:
 		errors.append("Presenter: assign world_view.")
-	elif (world_view.cleaning_station_tap_shape == null) != (cleaning_station_standing_point == null):
+	elif (
+		(world_view.cleaning_station_tap_shape == null) != (cleaning_station_standing_point == null)
+	):
 		errors.append("Cleaning station: assign both the tap shape and the standing point.")
 	elif cleaning_station_standing_point != null and world_view.farmer_agent == null:
 		errors.append("Cleaning station: assign FarmerAgent.")
@@ -427,11 +485,22 @@ func _validate_references() -> PackedStringArray:
 		errors.append("Presenter: assign tile_inspector.")
 	else:
 		errors.append_array(tile_inspector.validate_configuration())
-	if hud_panel == null or turn_label == null or selected_crop_label == null or status_label == null:
+	if (
+		hud_panel == null
+		or turn_label == null
+		or selected_crop_label == null
+		or status_label == null
+	):
 		errors.append("Presenter: assign hud_panel and all three labels.")
 	if action_bar_view != null:
 		errors.append_array(action_bar_view.validate_configuration())
-	if sugarcane_button == null or rice_button == null or corn_button == null or next_turn_button == null or undo_button == null:
+	if (
+		sugarcane_button == null
+		or rice_button == null
+		or corn_button == null
+		or next_turn_button == null
+		or undo_button == null
+	):
 		errors.append("Presenter: assign all four buttons.")
 	return errors
 
@@ -448,11 +517,18 @@ func _on_field_initialized() -> void:
 	_running = true
 	_refresh_farmer_carriage()
 	if world_view.farmer_agent != null:
-		world_view.farmer_agent.global_position = world_view.standing_point(Vector2i.ZERO, world_view.terrain_layer.to_global(world_view.terrain_layer.map_to_local(Vector2i(-1, 0))))
+		world_view.farmer_agent.global_position = world_view.standing_point(
+			Vector2i.ZERO,
+			world_view.terrain_layer.to_global(
+				world_view.terrain_layer.map_to_local(Vector2i(-1, 0))
+			)
+		)
 	_enter_inspect_mode()
 	turn_label.text = "0"
 	if action_bar_view != null:
-		action_bar_view.set_counts(farming_controller.get_actions_remaining(), farming_controller.get_max_actions())
+		action_bar_view.set_counts(
+			farming_controller.get_actions_remaining(), farming_controller.get_max_actions()
+		)
 	_sync_algorithm_selector()
 	_update_score_display()
 	# Run again after the scene's first layout pass.
@@ -479,16 +555,38 @@ func _set_controls_enabled(enabled: bool) -> void:
 		world_view.set_cleaning_station_alert(false)
 		_reset_drawer_pointers()
 		_cancel_toolbar_drag()
-	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
+	for button: Button in [
+		remove_button,
+		transfer_button,
+		harvest_button,
+		water_button,
+		fertilize_button,
+		pause_button,
+		water_bucket_button,
+		fungicide_button,
+		bactericide_button,
+		protectant_button,
+		enhancer_button,
+		fence_button,
+		hoe_button
+	]:
 		if button != null:
 			button.disabled = not enabled
 	_refresh_bag_items()
-	next_turn_button.disabled = not enabled or _walking_to_station or farming_controller.has_pending_actions()
+	next_turn_button.disabled = (
+		not enabled or _walking_to_station or farming_controller.has_pending_actions()
+	)
 	_refresh_undo_button()
 	var catalog: CropDatabase = farming_controller.crop_database
-	sugarcane_button.disabled = not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.SUGARCANE)
-	rice_button.disabled = not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.RICE)
-	corn_button.disabled = not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.CORN)
+	sugarcane_button.disabled = (
+		not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.SUGARCANE)
+	)
+	rice_button.disabled = (
+		not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.RICE)
+	)
+	corn_button.disabled = (
+		not enabled or catalog == null or not catalog.has_crop(SimulationEnums.CropType.CORN)
+	)
 
 
 func _select_crop(crop_type: SimulationEnums.CropType, toggle: bool = true) -> void:
@@ -509,7 +607,10 @@ func _select_crop(crop_type: SimulationEnums.CropType, toggle: bool = true) -> v
 	tile_inspector.clear_display()
 	_update_crop_buttons()
 	selected_crop_label.text = "Plant: %s" % crop.display_name
-	status_label.text = "Drag a seed onto an eligible plot, or tap eligible plots to plant. Tap the seed again to cancel."
+	status_label.text = (
+		"Drag a seed onto an eligible plot, or tap eligible plots to plant. Tap the seed "
+		+ "again to cancel."
+	)
 
 
 func _enter_inspect_mode() -> void:
@@ -551,9 +652,15 @@ func _update_crop_buttons() -> void:
 		enhancer_button.set_pressed_no_signal(_tool_mode == ToolMode.TOOL_ENHANCER)
 	if insecticide_button != null:
 		insecticide_button.set_pressed_no_signal(_tool_mode == ToolMode.TOOL_INSECTICIDE)
-	sugarcane_button.set_pressed_no_signal(_planting_enabled and _selected_crop == SimulationEnums.CropType.SUGARCANE)
-	rice_button.set_pressed_no_signal(_planting_enabled and _selected_crop == SimulationEnums.CropType.RICE)
-	corn_button.set_pressed_no_signal(_planting_enabled and _selected_crop == SimulationEnums.CropType.CORN)
+	sugarcane_button.set_pressed_no_signal(
+		_planting_enabled and _selected_crop == SimulationEnums.CropType.SUGARCANE
+	)
+	rice_button.set_pressed_no_signal(
+		_planting_enabled and _selected_crop == SimulationEnums.CropType.RICE
+	)
+	corn_button.set_pressed_no_signal(
+		_planting_enabled and _selected_crop == SimulationEnums.CropType.CORN
+	)
 
 
 func _process(_delta: float) -> void:
@@ -571,11 +678,38 @@ func _position_inspector() -> void:
 	var tile_half_width: float = 0.0
 	if terrain.tile_set != null:
 		var half_size: Vector2 = Vector2(terrain.tile_set.tile_size) * 0.5
-		tile_half_width = absf(tile_transform.x.x) * half_size.x + absf(tile_transform.y.x) * half_size.y
+		tile_half_width = (
+			absf(tile_transform.x.x) * half_size.x + absf(tile_transform.y.x) * half_size.y
+		)
 	var obstacles: Array[Rect2] = []
-	for control: Control in [hud_panel, action_bar_view, pause_button, next_turn_button, undo_button, sugarcane_button, rice_button, corn_button, remove_button, transfer_button, harvest_button, water_button, fertilize_button, fence_button, hoe_button, water_bucket_button]:
+	for control: Control in [
+		hud_panel,
+		action_bar_view,
+		pause_button,
+		next_turn_button,
+		undo_button,
+		sugarcane_button,
+		rice_button,
+		corn_button,
+		remove_button,
+		transfer_button,
+		harvest_button,
+		water_button,
+		fertilize_button,
+		fence_button,
+		hoe_button,
+		water_bucket_button
+	]:
 		if control != null and control.is_visible_in_tree():
-			obstacles.append(canvas_inverse * (control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)))
+			obstacles.append(
+				(
+					canvas_inverse
+					* (
+						control.get_global_transform_with_canvas()
+						* Rect2(Vector2.ZERO, control.size)
+					)
+				)
+			)
 	tile_inspector.place_near_tile(target, obstacles, tile_half_width)
 
 
@@ -596,8 +730,20 @@ func _refresh_inspected_cell(snapshot: FieldGridState = null) -> void:
 		crop = farming_controller.crop_database.get_crop(cell.crop_type)
 	tile_inspector.display_cell(cell, crop)
 	_position_inspector()
-	var disease: DiseaseData = turn_controller.disease_database.get_disease(playtest_disease_id) if turn_controller.disease_database != null else null
-	tile_inspector.set_seed_available(cell.has_crop and disease != null and cell.crop_type == disease.target_crop and not cell.has_active_disease and cell.susceptible_fraction == 1.0)
+	var disease: DiseaseData = (
+		turn_controller.disease_database.get_disease(playtest_disease_id)
+		if turn_controller.disease_database != null
+		else null
+	)
+	tile_inspector.set_seed_available(
+		(
+			cell.has_crop
+			and disease != null
+			and cell.crop_type == disease.target_crop
+			and not cell.has_active_disease
+			and cell.susceptible_fraction == 1.0
+		)
+	)
 
 
 func _on_inspector_closed() -> void:
@@ -608,9 +754,19 @@ func _on_inspector_closed() -> void:
 
 
 func _on_seed_infection_requested() -> void:
-	if not _running or not game_state_manager.is_playing() or _planting_enabled or _inspected_coordinates.x < 0:
+	if (
+		not _running
+		or not game_state_manager.is_playing()
+		or _planting_enabled
+		or _inspected_coordinates.x < 0
+	):
 		return
-	if farming_controller.seed_infection(_inspected_coordinates, playtest_disease_id, turn_controller.disease_database, turn_controller.simulation_controller):
+	if farming_controller.seed_infection(
+		_inspected_coordinates,
+		playtest_disease_id,
+		turn_controller.disease_database,
+		turn_controller.simulation_controller
+	):
 		status_label.text = "Patient zero seeded. Next Turn advances disease spread."
 	else:
 		status_label.text = farming_controller.last_error
@@ -670,7 +826,9 @@ func _on_cell_changed(coordinates: Vector2i) -> void:
 	if coordinates == _inspected_coordinates:
 		_refresh_inspected_cell()
 	if _planting_enabled:
-		status_label.text = "Planted at (%d, %d). Next Turn advances growth." % [coordinates.x, coordinates.y]
+		status_label.text = (
+			"Planted at (%d, %d). Next Turn advances growth." % [coordinates.x, coordinates.y]
+		)
 
 
 func _on_planting_rejected(_coordinates: Vector2i, reason: String) -> void:
@@ -679,7 +837,12 @@ func _on_planting_rejected(_coordinates: Vector2i, reason: String) -> void:
 
 
 func _on_next_turn_pressed() -> void:
-	if _running and not _walking_to_station and game_state_manager.is_playing() and not turn_controller.advance_turn():
+	if (
+		_running
+		and not _walking_to_station
+		and game_state_manager.is_playing()
+		and not turn_controller.advance_turn()
+	):
 		status_label.text = turn_controller.last_error
 		_audio.play_cue(FieldAudio.REJECT)
 
@@ -795,13 +958,21 @@ func _select_management_tool(mode: ToolMode) -> void:
 		return
 	if BAG_ITEM_IDS.has(mode) and mode != ToolMode.TOOL_FERTILIZE:
 		var item: ShopItemData = shop_catalog.get_item(BAG_ITEM_IDS[mode])
-		var tname: String = item.display_name if item != null else String(BAG_ITEM_IDS[mode]).capitalize()
+		var tname: String = (
+			item.display_name if item != null else String(BAG_ITEM_IDS[mode]).capitalize()
+		)
 		selected_crop_label.text = "Tool: %s" % tname
 		status_label.text = "Choose a highlighted tile to apply %s." % tname.to_lower()
 		return
 	if mode in [ToolMode.TOOL_WATER, ToolMode.TOOL_FERTILIZE]:
-		selected_crop_label.text = "Tool: Water" if mode == ToolMode.TOOL_WATER else "Tool: Fertilize"
-		status_label.text = "Tap a soil tile, or drag the watering can onto it." if mode == ToolMode.TOOL_WATER else "Click a soil tile to apply the selected tool."
+		selected_crop_label.text = (
+			"Tool: Water" if mode == ToolMode.TOOL_WATER else "Tool: Fertilize"
+		)
+		status_label.text = (
+			"Tap a soil tile, or drag the watering can onto it."
+			if mode == ToolMode.TOOL_WATER
+			else "Click a soil tile to apply the selected tool."
+		)
 		return
 	if mode == ToolMode.TOOL_HARVEST:
 		selected_crop_label.text = "Tool: Harvest"
@@ -810,9 +981,13 @@ func _select_management_tool(mode: ToolMode) -> void:
 	if mode == ToolMode.TOOL_HOE:
 		selected_crop_label.text = "Tool: Hoe"
 		status_label.text = "Tap empty grass, or drag the hoe onto it to till."
-		return
+		return  # gdlint: ignore=max-returns
 	selected_crop_label.text = "Tool: Shovel" if mode == ToolMode.TOOL_REMOVE else "Tool: Move"
-	status_label.text = "Tap a crop or fence, or drag the shovel onto it to remove it." if mode == ToolMode.TOOL_REMOVE else "Click a crop, then an empty compatible tile."
+	status_label.text = (
+		"Tap a crop or fence, or drag the shovel onto it to remove it."
+		if mode == ToolMode.TOOL_REMOVE
+		else "Click a crop, then an empty compatible tile."
+	)
 
 
 func _handle_transfer_click(coordinates: Vector2i) -> void:
@@ -825,7 +1000,10 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 			return
 		_transfer_source = coordinates
 		_refresh_tool_targets(true)
-		status_label.text = "Moving (%d, %d): choose an empty compatible tile. Click source to cancel." % [coordinates.x, coordinates.y]
+		status_label.text = (
+			"Moving (%d, %d): choose an empty compatible tile. Click source to cancel."
+			% [coordinates.x, coordinates.y]
+		)
 		return
 	if coordinates == _transfer_source:
 		_transfer_source = Vector2i(-1, -1)
@@ -838,14 +1016,22 @@ func _handle_transfer_click(coordinates: Vector2i) -> void:
 		_enter_inspect_mode()
 		status_label.text = "Move queued. The farmer will visit both plots."
 	else:
-		status_label.text = farming_controller.last_error + " Choose another destination or click the source to cancel."
+		status_label.text = (
+			farming_controller.last_error
+			+ " Choose another destination or click the source to cancel."
+		)
 
 
 func _input(event: InputEvent) -> void:
 	if not _running or not game_state_manager.is_playing():
 		return
 	if shop_panel != null and shop_panel.visible:
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if (
+			event is InputEventKey
+			and event.pressed
+			and not event.echo
+			and event.keycode == KEY_ESCAPE
+		):
 			_close_shop()
 			get_viewport().set_input_as_handled()
 		return
@@ -854,14 +1040,18 @@ func _input(event: InputEvent) -> void:
 	if _held_tool_button == null and undo_button.is_visible_in_tree():
 		if event is InputEventMouseButton or event is InputEventScreenTouch:
 			var position: Vector2 = event.position
-			var local: Vector2 = undo_button.get_global_transform_with_canvas().affine_inverse() * position
+			var local: Vector2 = (
+				undo_button.get_global_transform_with_canvas().affine_inverse() * position
+			)
 			if Rect2(Vector2.ZERO, undo_button.size).has_point(local):
 				return
 	if _seed_drawer != null and _seed_drawer.handle_pointer(event, _planting_enabled):
 		get_viewport().set_input_as_handled()
 		return
 	if _bag_drawer != null:
-		var bag_tool_selected: bool = BAG_ITEM_IDS.has(_tool_mode) or _tool_mode == ToolMode.TOOL_TRANSFER
+		var bag_tool_selected: bool = (
+			BAG_ITEM_IDS.has(_tool_mode) or _tool_mode == ToolMode.TOOL_TRANSFER
+		)
 		if _bag_drawer.handle_pointer(event, bag_tool_selected):
 			get_viewport().set_input_as_handled()
 			return
@@ -889,7 +1079,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _handle_toolbar_pointer(position: Vector2, pointer: int, pressed: bool, canceled: bool = false) -> void:
+func _handle_toolbar_pointer(
+	position: Vector2, pointer: int, pressed: bool, canceled: bool = false
+) -> void:
 	if _held_tool_button != null:
 		get_viewport().set_input_as_handled()
 		if pointer != _held_tool_pointer or pressed:
@@ -917,7 +1109,15 @@ func _handle_toolbar_pointer(position: Vector2, pointer: int, pressed: bool, can
 
 
 func _toolbar_button_at(position: Vector2) -> Button:
-	for button: Button in [hoe_button, remove_button, water_button, water_bucket_button, sugarcane_button, rice_button, corn_button]:
+	for button: Button in [
+		hoe_button,
+		remove_button,
+		water_button,
+		water_bucket_button,
+		sugarcane_button,
+		rice_button,
+		corn_button
+	]:
 		if button == null or button.disabled or not button.is_visible_in_tree():
 			continue
 		var local: Vector2 = button.get_global_transform_with_canvas().affine_inverse() * position
@@ -989,7 +1189,21 @@ func _show_failure(message: String) -> void:
 	_running = false
 	_controls_enabled = false
 	_refresh_bag_items()
-	for button: Button in [remove_button, transfer_button, harvest_button, water_button, fertilize_button, pause_button, water_bucket_button, fungicide_button, bactericide_button, protectant_button, enhancer_button, fence_button, hoe_button]:
+	for button: Button in [
+		remove_button,
+		transfer_button,
+		harvest_button,
+		water_button,
+		fertilize_button,
+		pause_button,
+		water_bucket_button,
+		fungicide_button,
+		bactericide_button,
+		protectant_button,
+		enhancer_button,
+		fence_button,
+		hoe_button
+	]:
 		if button != null:
 			button.disabled = true
 	if tile_inspector != null:
@@ -1012,7 +1226,9 @@ func _show_failure(message: String) -> void:
 
 func _refresh_camera_button() -> void:
 	if camera_zoom_button != null:
-		camera_zoom_button.text = "Reset view" if world_view.camera.zoom.x > world_view.min_zoom + 0.00001 else "Zoom in"
+		camera_zoom_button.text = (
+			"Reset view" if world_view.camera.zoom.x > world_view.min_zoom + 0.00001 else "Zoom in"
+		)
 
 
 func _open_encyclopedia() -> void:
@@ -1034,7 +1250,13 @@ func _close_encyclopedia() -> void:
 
 
 func _on_cleaning_station_tapped() -> void:
-	if cleaning_station_standing_point == null or not _running or not game_state_manager.is_playing() or _walking_to_station or get_tree().paused:
+	if (
+		cleaning_station_standing_point == null
+		or not _running
+		or not game_state_manager.is_playing()
+		or _walking_to_station
+		or get_tree().paused
+	):
 		return
 	if not farming_controller.is_carrying_disease():
 		return
@@ -1089,6 +1311,7 @@ func _refresh_farmer_carriage() -> void:
 
 # --- Pause menu ---------------------------------------------------------------
 
+
 func _open_pause_menu() -> void:
 	if pause_menu == null or get_tree().paused:
 		return
@@ -1126,7 +1349,11 @@ func _make_action(coordinates: Vector2i, known_cell: FieldCellState = null) -> F
 		ToolMode.TOOL_HOE:
 			action.kind = SimulationEnums.FieldActionKind.DIG_GRASS
 		ToolMode.TOOL_REMOVE:
-			var cell: FieldCellState = known_cell if known_cell != null else farming_controller.get_grid_snapshot().get_cell(coordinates)
+			var cell: FieldCellState = (
+				known_cell
+				if known_cell != null
+				else farming_controller.get_grid_snapshot().get_cell(coordinates)
+			)
 			if cell != null and cell.has_fence:
 				action.kind = SimulationEnums.FieldActionKind.REMOVE_FENCE
 			else:
@@ -1141,10 +1368,22 @@ func _make_action(coordinates: Vector2i, known_cell: FieldCellState = null) -> F
 			action.kind = SimulationEnums.FieldActionKind.HARVEST
 		ToolMode.TOOL_WATER:
 			action.kind = SimulationEnums.FieldActionKind.WATER_SOIL
-			action.additions = Vector3(soil_tool_controller.water_infusion_amount, 0, 0) if soil_tool_controller != null else Vector3.INF
+			action.additions = (
+				Vector3(soil_tool_controller.water_infusion_amount, 0, 0)
+				if soil_tool_controller != null
+				else Vector3.INF
+			)
 		ToolMode.TOOL_FERTILIZE:
 			action.kind = SimulationEnums.FieldActionKind.FERTILIZE
-			action.additions = Vector3(0, soil_tool_controller.nitrogen_boost_amount, soil_tool_controller.potassium_boost_amount) if soil_tool_controller != null else Vector3.INF
+			action.additions = (
+				Vector3(
+					0,
+					soil_tool_controller.nitrogen_boost_amount,
+					soil_tool_controller.potassium_boost_amount
+				)
+				if soil_tool_controller != null
+				else Vector3.INF
+			)
 		ToolMode.TOOL_FUNGICIDE:
 			action.kind = SimulationEnums.FieldActionKind.APPLY_FUNGICIDE
 		ToolMode.TOOL_BACTERICIDE:
@@ -1171,7 +1410,9 @@ func _queue_at(coordinates: Vector2i, expected_kind: int = -1) -> bool:
 	if expected_kind >= 0 and action.kind != expected_kind:
 		return false
 	var success: bool = farming_controller.enqueue_action(action)
-	status_label.text = "Action queued. The farmer is on the way." if success else farming_controller.last_error
+	status_label.text = (
+		"Action queued. The farmer is on the way." if success else farming_controller.last_error
+	)
 	return success
 
 
@@ -1209,13 +1450,21 @@ func _refresh_tool_targets(mode_changed: bool = false, snapshot: FieldGridState 
 					var action: FieldAction = _make_action(coords, snapshot.get_cell(coords))
 					if farming_controller.action_error(action).is_empty():
 						eligible[coords] = action.kind
-	world_view.configure_tool(_tool_mode != ToolMode.INSPECT, _tool_mode != ToolMode.TOOL_TRANSFER, eligible, mode_changed)
+	world_view.configure_tool(
+		_tool_mode != ToolMode.INSPECT, _tool_mode != ToolMode.TOOL_TRANSFER, eligible, mode_changed
+	)
 	world_view.show_queued(reserved, _transfer_source)
 
 
 func _refresh_undo_button() -> void:
 	if undo_button != null:
-		undo_button.disabled = not _running or _walking_to_station or game_state_manager == null or not game_state_manager.is_playing() or not farming_controller.can_undo_action()
+		undo_button.disabled = (
+			not _running
+			or _walking_to_station
+			or game_state_manager == null
+			or not game_state_manager.is_playing()
+			or not farming_controller.can_undo_action()
+		)
 
 
 func _on_max_actions_changed(_maximum: int) -> void:
@@ -1238,12 +1487,22 @@ func _on_action_queue_changed() -> void:
 	_refresh_undo_button()
 	var action: FieldAction = farming_controller.get_current_action()
 	var carried_source := Vector2i(-1, -1)
-	if action != null and action.kind == SimulationEnums.FieldActionKind.MOVE_CROP and action.source_visited:
+	if (
+		action != null
+		and action.kind == SimulationEnums.FieldActionKind.MOVE_CROP
+		and action.source_visited
+	):
 		carried_source = action.source
 	world_view.set_carried_crop_source(carried_source, farming_controller.crop_database)
 	_refresh_tool_targets()
 	if next_turn_button != null:
-		next_turn_button.disabled = not _running or game_state_manager == null or not game_state_manager.is_playing() or _walking_to_station or farming_controller.has_pending_actions()
+		next_turn_button.disabled = (
+			not _running
+			or game_state_manager == null
+			or not game_state_manager.is_playing()
+			or _walking_to_station
+			or farming_controller.has_pending_actions()
+		)
 	var agent: FarmerAgent = world_view.farmer_agent
 	if agent == null or _walking_to_station:
 		return
@@ -1254,7 +1513,13 @@ func _on_action_queue_changed() -> void:
 		var stop: Vector2i = action.stop_coordinates()
 		var terrain: TileMapLayer = world_view.terrain_layer
 		var center: Vector2 = terrain.to_global(terrain.map_to_local(stop))
-		agent.walk_to(action.id, stop, world_view.standing_point(stop, agent.global_position), action.kind, center)
+		agent.walk_to(
+			action.id,
+			stop,
+			world_view.standing_point(stop, agent.global_position),
+			action.kind,
+			center
+		)
 
 
 func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
@@ -1268,10 +1533,18 @@ func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
 				_open_cleaning_station()
 		return
 	var action: FieldAction = farming_controller.get_current_action()
-	if farming_controller.arrive_at_action(action_id, coordinates, turn_controller.disease_database) and action != null:
+	if (
+		farming_controller.arrive_at_action(
+			action_id, coordinates, turn_controller.disease_database
+		)
+		and action != null
+	):
 		if action.kind != SimulationEnums.FieldActionKind.MOVE_CROP or action.source_visited:
 			_audio.play_action(action.kind)
-		if action.kind == SimulationEnums.FieldActionKind.WATER_SOIL or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY:
+		if (
+			action.kind == SimulationEnums.FieldActionKind.WATER_SOIL
+			or action.kind == SimulationEnums.FieldActionKind.MAKE_PADDY
+		):
 			_play_soil_burst(coordinates, false)
 		elif action.kind == SimulationEnums.FieldActionKind.FERTILIZE:
 			_play_soil_burst(coordinates, true)
@@ -1279,10 +1552,6 @@ func _on_farmer_arrived(action_id: int, coordinates: Vector2i) -> void:
 			world_view.play_crop_burst(coordinates)
 		elif action.kind == SimulationEnums.FieldActionKind.MOVE_CROP and action.source_visited:
 			world_view.play_crop_burst(coordinates)
-
-
-var _water_splash: CPUParticles2D
-var _fertilizer_burst: CPUParticles2D
 
 
 func _play_soil_burst(coordinates: Vector2i, fertilizing: bool) -> void:
@@ -1318,7 +1587,7 @@ func _play_soil_burst(coordinates: Vector2i, fertilizing: bool) -> void:
 	burst.restart()
 
 
-func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
+func _on_action_finished(_action_id: int, success: bool, reason: String) -> void:
 	if not success:
 		_audio.play_cue(FieldAudio.REJECT)
 		# Check for treatment-specific cues (cooldown, mismatch)
@@ -1336,7 +1605,10 @@ func _on_action_finished(action_id: int, success: bool, reason: String) -> void:
 	if treatment_controller != null and treatment_controller.treatment_state != null:
 		for ev: Dictionary in treatment_controller.treatment_state.events:
 			if ev.get("type", "") == "expired":
-				status_label.text = "%s expired at (%d, %d)." % [ev.get("treatment_id", ""), ev.get("cell_x", 0), ev.get("cell_y", 0)]
+				status_label.text = (
+					"%s expired at (%d, %d)."
+					% [ev.get("treatment_id", ""), ev.get("cell_x", 0), ev.get("cell_y", 0)]
+				)
 	if success and not farming_controller.last_carriage_summary.is_empty():
 		status_label.text += " " + farming_controller.last_carriage_summary
 
@@ -1348,7 +1620,11 @@ func _refresh_treatment_panel() -> void:
 
 
 func _on_queued_harvest_completed(result: HarvestResult) -> void:
-	status_label.text = "Harvested: %.0f%% yield quality." % (100.0 * result.quality_multiplier) if result.success else result.reason
+	status_label.text = (
+		"Harvested: %.0f%% yield quality." % (100.0 * result.quality_multiplier)
+		if result.success
+		else result.reason
+	)
 	if result.success and not farming_controller.last_carriage_summary.is_empty():
 		status_label.text += " " + farming_controller.last_carriage_summary
 
@@ -1391,29 +1667,43 @@ func _create_start_overlay() -> void:
 	var start_title := _make_start_label("SPORE FELD", 36, Color("#432a16"))
 	start_title.add_theme_font_override("font", heading_font)
 	start_vbox.add_child(start_title)
-	start_vbox.add_child(_make_start_label(
-		"Plant crops, manage soil, and harvest to earn points.",
-		19, Color("#55422b")
-	))
+	start_vbox.add_child(
+		_make_start_label(
+			"Plant crops, manage soil, and harvest to earn points.", 19, Color("#55422b")
+		)
+	)
 	var goal_text: String = "Reach %d points." % game_state_manager.score_goal
 	if game_state_manager.turn_limit > 0:
-		goal_text = "Reach %d points in %d turns." % [game_state_manager.score_goal, game_state_manager.turn_limit]
+		goal_text = (
+			"Reach %d points in %d turns."
+			% [game_state_manager.score_goal, game_state_manager.turn_limit]
+		)
 	var goal := _make_start_label(goal_text, 24, Color("#432a16"))
 	goal.add_theme_font_override("font", heading_font)
 	start_vbox.add_child(goal)
 
 	if farming_controller != null and farming_controller.crop_database != null:
 		var values := PackedStringArray()
-		var crop_types: Array[SimulationEnums.CropType] = [SimulationEnums.CropType.SUGARCANE, SimulationEnums.CropType.CORN, SimulationEnums.CropType.RICE]
+		var crop_types: Array[SimulationEnums.CropType] = [
+			SimulationEnums.CropType.SUGARCANE,
+			SimulationEnums.CropType.CORN,
+			SimulationEnums.CropType.RICE
+		]
 		for crop_type: SimulationEnums.CropType in crop_types:
 			var c: CropData = farming_controller.crop_database.get_crop(crop_type)
 			if c != null:
 				values.append("%s: %d" % [c.display_name, c.base_score])
 		if not values.is_empty():
-			start_vbox.add_child(_make_start_label(
-				"Points per harvest\n%s\nLower-quality harvests earn fewer points." % "  •  ".join(values),
-				17, Color("#55422b")
-			))
+			start_vbox.add_child(
+				_make_start_label(
+					(
+						"Points per harvest\n%s\nLower-quality harvests earn fewer points."
+						% "  •  ".join(values)
+					),
+					17,
+					Color("#55422b")
+				)
+			)
 
 	var start_button := Button.new()
 	start_button.accessibility_name = "Start Game"
@@ -1496,7 +1786,9 @@ func _on_start_pressed() -> void:
 	_show_action_configuration_error(configuration_error)
 
 
-func _on_game_state_changed(_old_state: GameStateManager.State, new_state: GameStateManager.State) -> void:
+func _on_game_state_changed(
+	_old_state: GameStateManager.State, new_state: GameStateManager.State
+) -> void:
 	match new_state:
 		GameStateManager.State.PLAYING:
 			_audio.set_background_playing(true)
@@ -1522,25 +1814,44 @@ func _on_score_changed(_total_score: float, _goal: int) -> void:
 
 func _update_score_display() -> void:
 	if _score_label != null and game_state_manager != null:
-		_score_label.text = "Score: %d / %d" % [floori(game_state_manager.total_score), game_state_manager.score_goal]
+		_score_label.text = (
+			"Score: %d / %d"
+			% [floori(game_state_manager.total_score), game_state_manager.score_goal]
+		)
 
 
 func _on_game_ended(victory: bool) -> void:
 	_audio.play_result(victory)
 	_set_controls_enabled(false)
-	_end_overlay_score.text = "Final Score: %d / %d" % [floori(game_state_manager.total_score), game_state_manager.score_goal]
+	_end_overlay_score.text = (
+		"Final Score: %d / %d"
+		% [floori(game_state_manager.total_score), game_state_manager.score_goal]
+	)
 	_end_overlay_breakdown.text = _build_score_breakdown()
 	if victory:
 		_end_overlay_title.text = "Victory!"
 		_end_overlay_title.add_theme_color_override("font_color", Color(0.3, 0.8, 0.3))
-		_end_overlay_details.text = "Goal reached in %d turns with %d harvests." % [game_state_manager.turns_reached, game_state_manager.harvest_count]
+		_end_overlay_details.text = (
+			"Goal reached in %d turns with %d harvests."
+			% [game_state_manager.turns_reached, game_state_manager.harvest_count]
+		)
 	else:
 		_end_overlay_title.text = "Game Over"
 		_end_overlay_title.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
 		if game_state_manager.lost_all_crops:
-			_end_overlay_details.text = "All crops were lost after %d turns." % game_state_manager.turns_reached
+			_end_overlay_details.text = (
+				"All crops were lost after %d turns." % game_state_manager.turns_reached
+			)
 		else:
-			_end_overlay_details.text = "Out of turns (%d). %d harvests. Finished with %d of %d points." % [game_state_manager.turn_limit, game_state_manager.harvest_count, floori(game_state_manager.total_score), game_state_manager.score_goal]
+			_end_overlay_details.text = (
+				"Out of turns (%d). %d harvests. Finished with %d of %d points."
+				% [
+					game_state_manager.turn_limit,
+					game_state_manager.harvest_count,
+					floori(game_state_manager.total_score),
+					game_state_manager.score_goal
+				]
+			)
 	_end_overlay_button.text = "Play Again"
 	_end_overlay.visible = true
 
@@ -1557,7 +1868,9 @@ func _build_score_breakdown() -> String:
 	var keys: Array = game_state_manager.crop_tally.keys()
 	keys.sort()
 	for key: int in keys:
-		var tally: GameStateManager.CropTally = game_state_manager.crop_tally[key] as GameStateManager.CropTally
+		var tally: GameStateManager.CropTally = (
+			game_state_manager.crop_tally[key] as GameStateManager.CropTally
+		)
 		if tally == null:
 			continue
 		var crop_name: String = names.get(key, "Crop %d" % key) as String
@@ -1590,3 +1903,4 @@ func _on_actions_remaining_changed(remaining: int, max: int) -> void:
 		action_bar_view.set_counts(remaining, max)
 	if remaining <= 0:
 		status_label.text = "No actions remaining. End turn to reset."
+# gdlint: ignore=max-file-lines

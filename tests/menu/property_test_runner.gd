@@ -14,10 +14,11 @@ extends RefCounted
 ##     func _initialize() -> void:
 ##         var runner := PropertyTestRunner.new()
 ##         # Feature: scene-management-and-navigation, Property 1: Settings save clears dirty state
-##         runner.run_property(1, "Settings save clears dirty state", func(r: PropertyTestRunner) -> bool:
-##             r.describe_input("master_volume=%f" % r.volume())
-##             # ... exercise the code under test ...
-##             return not ctrl.is_dirty()
+##         runner.run_property(
+##             1, "Settings save clears dirty state", func(r: PropertyTestRunner) -> bool:
+##                 r.describe_input("master_volume=%f" % r.volume())
+##                 # ... exercise the code under test ...
+##                 return not ctrl.is_dirty()
 ##         )
 ##         quit(runner.finish("MENU_PROPERTY_PASS"))
 ##
@@ -51,18 +52,22 @@ func _init(seed: int = -1) -> void:
 # Random input generators
 # ---------------------------------------------------------------------------
 
+
 ## A random float within [min_value, max_value] (inclusive). Use for volumes and any
 ## scalar that may fall outside a valid range during validation edge-case tests.
 func float_range(min_value: float, max_value: float) -> float:
 	return _rng.randf_range(min_value, max_value)
 
+
 ## A random int within [min_value, max_value] (inclusive).
 func int_range(min_value: int, max_value: int) -> int:
 	return _rng.randi_range(min_value, max_value)
 
+
 ## A random boolean. Use for SaveGameController existence and SettingsState toggles.
 func boolean() -> bool:
 	return _rng.randf() < 0.5
+
 
 ## A random element from a non-empty array. Use to pick setting keys or other enums.
 func element(options: Array) -> Variant:
@@ -71,52 +76,75 @@ func element(options: Array) -> Variant:
 		return null
 	return options[_rng.randi_range(0, options.size() - 1)]
 
+
 ## A random valid volume in [0.0, 1.0] (for SettingsState volume fields).
 func volume() -> float:
 	return float_range(0.0, 1.0)
 
+
 ## A random Screen value (for NavigationController transitions).
 func screen() -> NavigationEnums.Screen:
 	match _rng.randi_range(0, 6):
-		0: return NavigationEnums.Screen.MAIN_MENU
-		1: return NavigationEnums.Screen.SETTINGS
-		2: return NavigationEnums.Screen.ABOUT_US
-		3: return NavigationEnums.Screen.PLAY_MENU
-		4: return NavigationEnums.Screen.DISCARD_DIALOG
-		5: return NavigationEnums.Screen.EXIT_DIALOG
-		_: return NavigationEnums.Screen.GAME_SCENE
+		0:
+			return NavigationEnums.Screen.MAIN_MENU
+		1:
+			return NavigationEnums.Screen.SETTINGS
+		2:
+			return NavigationEnums.Screen.ABOUT_US
+		3:
+			return NavigationEnums.Screen.PLAY_MENU
+		4:
+			return NavigationEnums.Screen.DISCARD_DIALOG
+		5:
+			return NavigationEnums.Screen.EXIT_DIALOG
+		_:
+			return NavigationEnums.Screen.GAME_SCENE  # gdlint: ignore=max-returns
+
 
 ## A random SettingsTab value (for SettingsController categories).
 func settings_tab() -> NavigationEnums.SettingsTab:
 	match _rng.randi_range(0, 2):
-		0: return NavigationEnums.SettingsTab.SOUND
-		1: return NavigationEnums.SettingsTab.GRAPHICS
-		_: return NavigationEnums.SettingsTab.DIFFICULTY
+		0:
+			return NavigationEnums.SettingsTab.SOUND
+		1:
+			return NavigationEnums.SettingsTab.GRAPHICS
+		_:
+			return NavigationEnums.SettingsTab.DIFFICULTY
+
 
 ## A random GraphicsQuality value (for SettingsState.graphics_quality).
 func graphics_quality() -> NavigationEnums.GraphicsQuality:
 	match _rng.randi_range(0, 2):
-		0: return NavigationEnums.GraphicsQuality.LOW
-		1: return NavigationEnums.GraphicsQuality.MEDIUM
-		_: return NavigationEnums.GraphicsQuality.HIGH
+		0:
+			return NavigationEnums.GraphicsQuality.LOW
+		1:
+			return NavigationEnums.GraphicsQuality.MEDIUM
+		_:
+			return NavigationEnums.GraphicsQuality.HIGH
+
 
 ## A random Difficulty value (for SettingsState.difficulty).
 func difficulty() -> NavigationEnums.Difficulty:
 	match _rng.randi_range(0, 2):
-		0: return NavigationEnums.Difficulty.EASY
-		1: return NavigationEnums.Difficulty.NORMAL
-		_: return NavigationEnums.Difficulty.HARD
+		0:
+			return NavigationEnums.Difficulty.EASY
+		1:
+			return NavigationEnums.Difficulty.NORMAL
+		_:
+			return NavigationEnums.Difficulty.HARD
 
 
 # ---------------------------------------------------------------------------
 # Counterexample reporting
 # ---------------------------------------------------------------------------
 
+
 ## Records a human-readable description of the current randomized input so a failing
 ## iteration's counterexample can be understood. Call this inside the check callable
 ## after generating inputs, before asserting.
 func describe_input(description: String) -> void:
 	_input_description = description
+
 
 ## _check()-style assertion helper. Records a failure (tagged with the current property
 ## and iteration) when condition is false.
@@ -126,7 +154,9 @@ func check(condition: bool, label: String) -> void:
 
 
 func _record(label: String) -> void:
-	var header: String = "FAIL: Property %d: %s | iteration %d" % [_property_id, _property_text, _iteration]
+	var header: String = (
+		"FAIL: Property %d: %s | iteration %d" % [_property_id, _property_text, _iteration]
+	)
 	if not _input_description.is_empty():
 		header += " | input: %s" % _input_description
 	_failures.append("%s | %s" % [header, label])
@@ -136,13 +166,19 @@ func _record(label: String) -> void:
 # Property runner
 # ---------------------------------------------------------------------------
 
+
 ## Runs a property check for at least MIN_ITERATIONS iterations. The check callable
 ## receives this runner, generates randomized inputs via its generators, describes the
 ## input for reporting (describe_input), and returns true when the property holds for
 ## that iteration (or uses runner.check() for finer-grained assertions). The first
 ## failing iteration is recorded as a counterexample and iteration stops for that
 ## property (standard property-based testing behavior).
-func run_property(property_id: int, property_text: String, property_check: Callable, iterations: int = MIN_ITERATIONS) -> void:
+func run_property(
+	property_id: int,
+	property_text: String,
+	property_check: Callable,
+	iterations: int = MIN_ITERATIONS
+) -> void:
 	_property_id = property_id
 	_property_text = property_text
 	var count: int = maxi(iterations, MIN_ITERATIONS)

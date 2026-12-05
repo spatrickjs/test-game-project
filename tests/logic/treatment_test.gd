@@ -4,6 +4,10 @@ extends SceneTree
 ## resolver math, process_turn integration, enum preservation, controller
 ## commit logic, treatment behaviors, resistance, and turn advance.
 
+const CROP_DATABASE_PATH := "res://src/data/databases/crop_database.tres"
+const DISEASE_DATABASE_PATH := "res://src/data/databases/default_disease_database.tres"
+const TREATMENT_CONFIG_PATH := "res://src/data/treatments/treatment_config.tres"
+
 var failures: int = 0
 
 
@@ -46,8 +50,9 @@ func _initialize() -> void:
 
 # --- Task 2.4: Disease category unit tests ---
 
+
 func _test_disease_categories() -> void:
-	var catalog: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	var catalog: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
 	if catalog == null:
 		fail("Disease database must load")
 		return
@@ -58,18 +63,70 @@ func _test_disease_categories() -> void:
 		if not disease.validate().is_empty():
 			fail("Disease %s must validate cleanly" % disease.display_name)
 	# Specific mappings
-	_check_category(catalog, SimulationEnums.DiseaseId.RICE_BLAST, DiseaseData.DiseaseCategory.FUNGAL, false, "Rice Blast")
-	_check_category(catalog, SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT, DiseaseData.DiseaseCategory.BACTERIAL, false, "BLB")
-	_check_category(catalog, SimulationEnums.DiseaseId.RICE_TUNGRO, DiseaseData.DiseaseCategory.VIRAL, true, "Tungro")
-	_check_category(catalog, SimulationEnums.DiseaseId.SUGARCANE_SMUT, DiseaseData.DiseaseCategory.FUNGAL, false, "Smuts")
-	_check_category(catalog, SimulationEnums.DiseaseId.LEAF_SCALD, DiseaseData.DiseaseCategory.BACTERIAL, false, "Scald")
-	_check_category(catalog, SimulationEnums.DiseaseId.COMMON_CORN_RUST, DiseaseData.DiseaseCategory.FUNGAL, false, "Rust")
-	_check_category(catalog, SimulationEnums.DiseaseId.PHILIPPINE_DOWNY_MILDEW, DiseaseData.DiseaseCategory.FUNGAL, false, "Mildew")
-	_check_category(catalog, SimulationEnums.DiseaseId.EAR_ROT, DiseaseData.DiseaseCategory.FUNGAL, false, "Ear Rot")
-	_check_category(catalog, SimulationEnums.DiseaseId.RSSI, DiseaseData.DiseaseCategory.VIRAL, true, "RSSI")
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.RICE_BLAST,
+		DiseaseData.DiseaseCategory.FUNGAL,
+		false,
+		"Rice Blast"
+	)
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT,
+		DiseaseData.DiseaseCategory.BACTERIAL,
+		false,
+		"BLB"
+	)
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.RICE_TUNGRO,
+		DiseaseData.DiseaseCategory.VIRAL,
+		true,
+		"Tungro"
+	)
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.SUGARCANE_SMUT,
+		DiseaseData.DiseaseCategory.FUNGAL,
+		false,
+		"Smuts"
+	)
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.LEAF_SCALD,
+		DiseaseData.DiseaseCategory.BACTERIAL,
+		false,
+		"Scald"
+	)
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.COMMON_CORN_RUST,
+		DiseaseData.DiseaseCategory.FUNGAL,
+		false,
+		"Rust"
+	)
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.PHILIPPINE_DOWNY_MILDEW,
+		DiseaseData.DiseaseCategory.FUNGAL,
+		false,
+		"Mildew"
+	)
+	_check_category(
+		catalog,
+		SimulationEnums.DiseaseId.EAR_ROT,
+		DiseaseData.DiseaseCategory.FUNGAL,
+		false,
+		"Ear Rot"
+	)
+	_check_category(
+		catalog, SimulationEnums.DiseaseId.RSSI, DiseaseData.DiseaseCategory.VIRAL, true, "RSSI"
+	)
 
 
-func _check_category(catalog: DiseaseDatabase, id: int, expected_cat: int, expected_vec: bool, label: String) -> void:
+func _check_category(
+	catalog: DiseaseDatabase, id: int, expected_cat: int, expected_vec: bool, label: String
+) -> void:
 	var d: DiseaseData = catalog.get_disease(id)
 	if d == null:
 		fail("Missing disease for %s" % label)
@@ -77,7 +134,12 @@ func _check_category(catalog: DiseaseDatabase, id: int, expected_cat: int, expec
 	if d.disease_category != expected_cat:
 		fail("%s category mismatch: got %d expected %d" % [label, d.disease_category, expected_cat])
 	if d.is_vector_borne != expected_vec:
-		fail("%s vector-borne mismatch: got %s expected %s" % [label, d.is_vector_borne, expected_vec])
+		fail(
+			(
+				"%s vector-borne mismatch: got %s expected %s"
+				% [label, d.is_vector_borne, expected_vec]
+			)
+		)
 
 
 func _test_disease_categories_unset_fails() -> void:
@@ -108,8 +170,9 @@ func _test_disease_categories_unset_fails() -> void:
 
 # --- Task 3.3: Treatment data validation ---
 
+
 func _test_treatment_data_validation() -> void:
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	if config == null:
 		fail("Treatment config must load")
 		return
@@ -154,8 +217,9 @@ func _test_treatment_data_validation() -> void:
 
 # --- Task 3.3: Treatment config loads from .tres ---
 
+
 func _test_treatment_config_load() -> void:
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	if config == null:
 		fail("treatment_config.tres must load")
 		return
@@ -171,9 +235,10 @@ func _test_treatment_config_load() -> void:
 
 # --- Task 4.4: Round-trip save/load test ---
 
+
 func _test_treatment_state_roundtrip() -> void:
 	var state: TreatmentState = TreatmentState.new()
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	# Add an effect
 	var effect: TreatmentEffect = TreatmentEffect.new()
 	effect.treatment_id = &"fungicide"
@@ -209,6 +274,7 @@ func _test_treatment_state_roundtrip() -> void:
 
 # --- Task 4.4: Old save loads with empty treatment state ---
 
+
 func _test_treatment_state_old_save() -> void:
 	# Empty dict = old save before treatments existed
 	var state: TreatmentState = TreatmentState.from_dict({})
@@ -233,9 +299,10 @@ func _test_treatment_state_old_save() -> void:
 
 # --- Task 5.4: Resolver overlap and clamp tests ---
 
+
 func _test_resolver_overlap() -> void:
 	var state: TreatmentState = TreatmentState.new()
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	var cell: Vector2i = Vector2i(0, 0)
 	# Fungicide + enhancer on same cell → multiplicative
 	var fung: TreatmentData = config.get_data(&"fungicide")
@@ -260,7 +327,7 @@ func _test_resolver_overlap() -> void:
 
 func _test_resolver_clamps() -> void:
 	var state: TreatmentState = TreatmentState.new()
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	# No effects → identity
 	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(0, 0), state, config)
 	check_approx(mods.hazard_mult, 1.0, "No effects hazard")
@@ -286,7 +353,7 @@ func _test_resolver_clamps() -> void:
 
 func _test_resolver_gamma_scale() -> void:
 	var state: TreatmentState = TreatmentState.new()
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	var e: TreatmentEffect = TreatmentEffect.new()
 	e.treatment_id = &"fungicide"
 	e.cell = Vector2i(0, 0)
@@ -299,6 +366,7 @@ func _test_resolver_gamma_scale() -> void:
 
 
 # --- Task 7.3: Enum value preservation ---
+
 
 func _test_enum_preservation() -> void:
 	# Existing values must be unchanged
@@ -333,10 +401,11 @@ func _test_enum_preservation() -> void:
 
 # --- Task 8.6: Controller commit tests ---
 
+
 func _make_controller() -> TreatmentController:
 	var tc: TreatmentController = TreatmentController.new()
-	tc.treatment_config = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	tc.disease_database = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	tc.treatment_config = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
+	tc.disease_database = (load(DISEASE_DATABASE_PATH) as DiseaseDatabase)
 	tc.treatment_state = TreatmentState.new()
 	return tc
 
@@ -382,7 +451,12 @@ func _test_controller_happy_path() -> void:
 			fail("Happy path: duration should be 3, got %d" % effect.remaining_turns)
 	# Cooldown should be started
 	if tc.treatment_state.get_cooldown(&"fungicide") != 2:
-		fail("Happy path: cooldown should be 2, got %d" % tc.treatment_state.get_cooldown(&"fungicide"))
+		fail(
+			(
+				"Happy path: cooldown should be 2, got %d"
+				% tc.treatment_state.get_cooldown(&"fungicide")
+			)
+		)
 	# Usage should be logged
 	if tc.treatment_state.usage_count(TreatmentData.ResistanceGroup.FUNGICIDE, 10, 0) != 1:
 		fail("Happy path: usage should be logged")
@@ -439,7 +513,12 @@ func _test_controller_healthy_noop() -> void:
 	if has_effect:
 		fail("Healthy noop: no effects should be applied")
 	if tc.treatment_state.mistakes.size() != 0:
-		fail("Healthy noop: no mistakes should be logged, got %d" % tc.treatment_state.mistakes.size())
+		fail(
+			(
+				"Healthy noop: no mistakes should be logged, got %d"
+				% tc.treatment_state.mistakes.size()
+			)
+		)
 
 
 func _test_controller_discard() -> void:
@@ -471,13 +550,17 @@ func _test_no_apply_outside_commit() -> void:
 	# Preview should show MATCH for the infected cell
 	var found_match: bool = false
 	for p in previews:
-		if p.cell == Vector2i(2, 2) and p.classification == TreatmentController.Classification.MATCH:
+		if (
+			p.cell == Vector2i(2, 2)
+			and p.classification == TreatmentController.Classification.MATCH
+		):
 			found_match = true
 	if not found_match:
 		fail("No apply outside commit: preview should show MATCH for infected cell")
 
 
 # --- Task 9: Fungicide and Bactericide behavior ---
+
 
 func _test_fungicide_behavior() -> void:
 	var tc: TreatmentController = _make_controller()
@@ -489,7 +572,9 @@ func _test_fungicide_behavior() -> void:
 	tc.commit_treatment(action, grid, 0)
 	# Verify hazard_mult is 0.5 for the treated cell
 	var config: TreatmentConfig = tc.treatment_config
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, config)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, config
+	)
 	check_approx(mods.hazard_mult, 0.5, "Fungicide hazard_mult on fungal cell")
 
 
@@ -501,7 +586,9 @@ func _test_bactericide_behavior() -> void:
 	action.kind = SimulationEnums.FieldActionKind.APPLY_BACTERICIDE
 	action.target = Vector2i(2, 2)
 	tc.commit_treatment(action, grid, 0)
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	check_approx(mods.hazard_mult, 0.5, "Bactericide hazard_mult on bacterial cell")
 	check_approx(mods.gamma_scale, 1.0 / 0.7, "Bactericide gamma_scale")
 	# Separate cost, cooldown, resistance group
@@ -513,6 +600,7 @@ func _test_bactericide_behavior() -> void:
 
 # --- Task 10: Protectant behavior ---
 
+
 func _test_protectant_behavior() -> void:
 	var tc: TreatmentController = _make_controller()
 	var grid: FieldGridState = _make_grid()
@@ -521,7 +609,9 @@ func _test_protectant_behavior() -> void:
 	action.kind = SimulationEnums.FieldActionKind.APPLY_PROTECTANT
 	action.target = Vector2i(2, 2)
 	tc.commit_treatment(action, grid, 0)
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	# susceptibility_mult = 0.6 → hazard *= 0.6
 	check_approx(mods.hazard_mult, 0.6, "Protectant susceptibility hazard")
 	# No gamma change
@@ -547,6 +637,7 @@ func _test_protectant_infected_mismatch() -> void:
 
 # --- Task 11: Enhancer behavior ---
 
+
 func _test_enhancer_behavior() -> void:
 	var tc: TreatmentController = _make_controller()
 	var grid: FieldGridState = _make_grid()
@@ -555,7 +646,9 @@ func _test_enhancer_behavior() -> void:
 	action.kind = SimulationEnums.FieldActionKind.APPLY_ENHANCER
 	action.target = Vector2i(2, 2)
 	tc.commit_treatment(action, grid, 0)
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	# hazard *= (1 - 0.15) = 0.85
 	check_approx(mods.hazard_mult, 0.85, "Enhancer hazard (resilience)")
 	# gamma unchanged
@@ -581,7 +674,9 @@ func _test_enhancer_neutrality() -> void:
 	if cell.has_active_disease != before_active:
 		fail("Enhancer neutrality: active disease must not change on commit")
 	# Gamma scale = 1.0
-	var mods: TreatmentModifiers = TreatmentResolver.resolve(Vector2i(2, 2), tc.treatment_state, tc.treatment_config)
+	var mods: TreatmentModifiers = TreatmentResolver.resolve(
+		Vector2i(2, 2), tc.treatment_state, tc.treatment_config
+	)
 	check_approx(mods.gamma_scale, 1.0, "Enhancer neutrality: gamma unchanged")
 
 
@@ -608,6 +703,7 @@ func _test_enhancer_diminishing_returns() -> void:
 
 # --- Task 12: Resistance tracking ---
 
+
 func _test_resistance_monotonic() -> void:
 	var tc: TreatmentController = _make_controller()
 	var grid: FieldGridState = _make_grid()
@@ -625,7 +721,12 @@ func _test_resistance_monotonic() -> void:
 	# Potency should be monotonically non-increasing
 	for i: int in range(1, potencies.size()):
 		if potencies[i] > potencies[i - 1] + 0.0001:
-			fail("Resistance: potency should be monotonic, %f > %f at index %d" % [potencies[i], potencies[i-1], i])
+			fail(
+				(
+					"Resistance: potency should be monotonic, %f > %f at index %d"
+					% [potencies[i], potencies[i - 1], i]
+				)
+			)
 
 
 func _test_resistance_shared_group() -> void:
@@ -645,7 +746,9 @@ func _test_resistance_shared_group() -> void:
 	# Both should contribute to the same group
 	var uses: int = tc.treatment_state.usage_count(TreatmentData.ResistanceGroup.FUNGICIDE, 10, 0)
 	if uses != 2:
-		fail("Shared group: fungicide + protectant should share FUNGICIDE group, got %d uses" % uses)
+		fail(
+			"Shared group: fungicide + protectant should share FUNGICIDE group, got %d uses" % uses
+		)
 
 
 func _test_resistance_insecticide_excluded() -> void:
@@ -660,7 +763,9 @@ func _test_resistance_insecticide_excluded() -> void:
 	for group in tc.treatment_state.usage_log:
 		fail("Insecticide: should not log usage to any group")
 	# Potency should be 1.0 (no resistance)
-	var potency: float = TreatmentResolver.resistance_potency(TreatmentData.ResistanceGroup.NONE, tc.treatment_state, tc.treatment_config, 0)
+	var potency: float = TreatmentResolver.resistance_potency(
+		TreatmentData.ResistanceGroup.NONE, tc.treatment_state, tc.treatment_config, 0
+	)
 	check_approx(potency, 1.0, "Insecticide excluded from resistance")
 
 
@@ -680,15 +785,18 @@ func _test_resistance_decay() -> void:
 	if tc.treatment_state.usage_count(TreatmentData.ResistanceGroup.FUNGICIDE, 10, 11) != 0:
 		fail("Resistance decay: uses should be pruned after window expires")
 	# Potency should return to 1.0
-	var potency: float = TreatmentResolver.resistance_potency(TreatmentData.ResistanceGroup.FUNGICIDE, tc.treatment_state, config, 11)
+	var potency: float = TreatmentResolver.resistance_potency(
+		TreatmentData.ResistanceGroup.FUNGICIDE, tc.treatment_state, config, 11
+	)
 	check_approx(potency, 1.0, "Resistance decay: potency returns to 1.0")
 
 
 # --- Task 13: Turn advance ---
 
+
 func _test_turn_advance_expiry() -> void:
 	var state: TreatmentState = TreatmentState.new()
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	# Add effect with 3 turns remaining
 	var e: TreatmentEffect = TreatmentEffect.new()
 	e.treatment_id = &"fungicide"
@@ -713,7 +821,7 @@ func _test_turn_advance_expiry() -> void:
 
 func _test_turn_advance_cooldown() -> void:
 	var state: TreatmentState = TreatmentState.new()
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	state.set_cooldown(&"fungicide", 2)
 	state.advance_turn(1, config.resistance_window_turns)
 	if state.get_cooldown(&"fungicide") != 1:
@@ -728,7 +836,7 @@ func _test_turn_advance_cooldown() -> void:
 
 func _test_turn_advance_decay() -> void:
 	var state: TreatmentState = TreatmentState.new()
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
 	state.log_usage(TreatmentData.ResistanceGroup.FUNGICIDE, 0)
 	state.log_usage(TreatmentData.ResistanceGroup.FUNGICIDE, 1)
 	# Advance to turn 12 (window=10, so turn 0 and 1 should be pruned)
@@ -738,8 +846,8 @@ func _test_turn_advance_decay() -> void:
 
 
 func _test_determinism() -> void:
-	var config: TreatmentConfig = load("res://src/data/treatments/treatment_config.tres") as TreatmentConfig
-	var db: DiseaseDatabase = load("res://src/data/databases/default_disease_database.tres") as DiseaseDatabase
+	var config: TreatmentConfig = load(TREATMENT_CONFIG_PATH) as TreatmentConfig
+	var db: DiseaseDatabase = load(DISEASE_DATABASE_PATH) as DiseaseDatabase
 	# Two identical runs should produce identical results
 	for algo: int in [0, 1, 2]:
 		var grid1: FieldGridState = _make_grid()
@@ -757,12 +865,12 @@ func _test_determinism() -> void:
 		# Run turns with same seed
 		var sim1: SimulationController = SimulationController.new()
 		sim1.rng.seed = 42
-		sim1.crop_database = load("res://src/data/databases/crop_database.tres") as CropDatabase
+		sim1.crop_database = load(CROP_DATABASE_PATH) as CropDatabase
 		sim1.treatment_state = tc1.treatment_state
 		sim1.treatment_config = config
 		var sim2: SimulationController = SimulationController.new()
 		sim2.rng.seed = 42
-		sim2.crop_database = load("res://src/data/databases/crop_database.tres") as CropDatabase
+		sim2.crop_database = load(CROP_DATABASE_PATH) as CropDatabase
 		sim2.treatment_state = tc2.treatment_state
 		sim2.treatment_config = config
 		for tick: int in range(3):
@@ -776,14 +884,22 @@ func _test_determinism() -> void:
 				var c1: FieldCellState = grid1.get_cell(Vector2i(x, y))
 				var c2: FieldCellState = grid2.get_cell(Vector2i(x, y))
 				if c1.infected_fraction != c2.infected_fraction:
-					fail("Determinism: infected_fraction mismatch at (%d,%d) algo %d" % [x, y, algo])
+					fail(
+						"Determinism: infected_fraction mismatch at (%d,%d) algo %d" % [x, y, algo]
+					)
 					return
 				if c1.susceptible_fraction != c2.susceptible_fraction:
-					fail("Determinism: susceptible_fraction mismatch at (%d,%d) algo %d" % [x, y, algo])
+					fail(
+						(
+							"Determinism: susceptible_fraction mismatch at (%d,%d) algo %d"
+							% [x, y, algo]
+						)
+					)
 					return
 
 
 # --- Helpers ---
+
 
 func check_approx(a: float, b: float, label: String) -> void:
 	if absf(a - b) > 0.001:

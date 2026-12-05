@@ -193,13 +193,21 @@ func _style_header(shop: ShopPanel, field: Node) -> void:
 
 
 func _style_controls(shop: ShopPanel, field: Node) -> void:
-	var pause_title: Label = field.get_node("PauseLayer/PauseMenu/CenterContainer/Panel/Margin/VBox/TitleLabel")
+	var pause_title: Label = field.get_node(
+		"PauseLayer/PauseMenu/CenterContainer/Panel/Margin/VBox/TitleLabel"
+	)
 	var font: Font = pause_title.get_theme_font("font")
 	var content: VBoxContainer = shop.get_node("Center/Panel/Margin/Content")
 	for control_type: String in ["Label", "Button", "LineEdit"]:
 		content.theme.set_font("font", control_type, font)
-	_apply_button_art(shop.close_button, preload("res://assets/art/buttons/x_button.png"), Vector2(48, 48))
-	_apply_button_art(shop.purchase_button, preload("res://assets/art/buttons/purchase_button.png"), Vector2(162, 48))
+	_apply_button_art(
+		shop.close_button, preload("res://assets/art/buttons/x_button.png"), Vector2(48, 48)
+	)
+	_apply_button_art(
+		shop.purchase_button,
+		preload("res://assets/art/buttons/purchase_button.png"),
+		Vector2(162, 48)
+	)
 
 
 func _apply_button_art(button: Button, texture: Texture2D, minimum_size: Vector2) -> void:

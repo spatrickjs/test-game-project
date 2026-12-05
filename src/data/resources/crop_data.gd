@@ -23,11 +23,15 @@ extends Resource
 ## Seedling, Vegetative, Reproductive, Mature. -1 means not authored yet.
 ## Logic and Simulation must not interpret these TileSet identifiers.
 @export var growth_stage_source_ids: Array[int] = [-1, -1, -1, -1]
-@export var growth_stage_atlas_coords: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]
+@export var growth_stage_atlas_coords: Array[Vector2i] = [
+	Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO
+]
 ## Generic diseased fallback, parallel to growth stages; -1 means not authored.
 ## Per-disease visuals in disease_visuals take precedence over this fallback.
 @export var disease_stage_source_ids: Array[int] = [-1, -1, -1, -1]
-@export var disease_stage_atlas_coords: Array[Vector2i] = [Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO]
+@export var disease_stage_atlas_coords: Array[Vector2i] = [
+	Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO, Vector2i.ZERO
+]
 ## Per-disease visual sets. Checked before the generic fallback above.
 ## Add as many as needed; unlisted diseases fall back to the generic diseased look.
 @export var disease_visuals: Array[DiseaseVisualSet] = []
@@ -66,7 +70,9 @@ func validate() -> PackedStringArray:
 		for error: String in rule.validate():
 			errors.append("abiotic_tolerance_rules[%d]: %s" % [index, error])
 		if seen_factors.has(rule.factor):
-			errors.append("abiotic_tolerance_rules[%d] duplicates factor %d." % [index, rule.factor])
+			errors.append(
+				"abiotic_tolerance_rules[%d] duplicates factor %d." % [index, rule.factor]
+			)
 		else:
 			seen_factors.append(rule.factor)
 	var seen_nutrients: Array[SimulationEnums.NutrientType] = []
@@ -78,7 +84,9 @@ func validate() -> PackedStringArray:
 		for error: String in rule.validate():
 			errors.append("nutrient_requirement_rules[%d]: %s" % [index, error])
 		if seen_nutrients.has(rule.nutrient):
-			errors.append("nutrient_requirement_rules[%d] duplicates nutrient %d." % [index, rule.nutrient])
+			errors.append(
+				"nutrient_requirement_rules[%d] duplicates nutrient %d." % [index, rule.nutrient]
+			)
 		else:
 			seen_nutrients.append(rule.nutrient)
 	return errors
@@ -125,14 +133,22 @@ func get_disease_visual(disease_id: int, stage: int) -> Variant:
 	# Per-disease lookup
 	for visual_set: DiseaseVisualSet in disease_visuals:
 		if visual_set != null and visual_set.disease_id == disease_id:
-			if stage >= 0 and stage < visual_set.stage_source_ids.size() and visual_set.stage_source_ids[stage] >= 0:
+			if (
+				stage >= 0
+				and stage < visual_set.stage_source_ids.size()
+				and visual_set.stage_source_ids[stage] >= 0
+			):
 				var coord: Vector2i = Vector2i.ZERO
 				if stage < visual_set.stage_atlas_coords.size():
 					coord = visual_set.stage_atlas_coords[stage]
 				return [visual_set.stage_source_ids[stage], coord]
 			break
 	# Generic fallback
-	if stage >= 0 and stage < disease_stage_source_ids.size() and disease_stage_source_ids[stage] >= 0:
+	if (
+		stage >= 0
+		and stage < disease_stage_source_ids.size()
+		and disease_stage_source_ids[stage] >= 0
+	):
 		var coord: Vector2i = Vector2i.ZERO
 		if stage < disease_stage_atlas_coords.size():
 			coord = disease_stage_atlas_coords[stage]

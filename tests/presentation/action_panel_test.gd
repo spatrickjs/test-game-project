@@ -20,8 +20,10 @@ func _run() -> void:
 	_check(panel != null, "The field scene wires the action panel")
 	if panel != null:
 		var artwork := panel.get_node_or_null("Artwork") as TextureRect
-		_check(artwork != null and artwork.get_global_rect() == panel.get_global_rect(),
-			"The panel bounds match the visible artwork")
+		_check(
+			artwork != null and artwork.get_global_rect() == panel.get_global_rect(),
+			"The panel bounds match the visible artwork"
+		)
 		_check_updates(field, panel.action_bar_label)
 	field.queue_free()
 	await process_frame
@@ -40,14 +42,19 @@ func _check_updates(field: FieldPrototypePresenter, label: Label) -> void:
 	action.kind = SimulationEnums.FieldActionKind.WATER_SOIL
 	action.target = Vector2i.ZERO
 	_check(farm.enqueue_action(action) and QueueDriver.finish(field), "One field action completes")
-	_check(label.text == "Actions left: %d / %d" % [maximum - 1, maximum], "A completed action spends one point")
+	_check(
+		label.text == "Actions left: %d / %d" % [maximum - 1, maximum],
+		"A completed action spends one point"
+	)
 	field._on_undo_pressed()
 	_check(label.text == "Actions left: %d / %d" % [maximum, maximum], "Undo refunds the point")
 	farm.adjust_actions_remaining(-maximum)
 	_check(label.text == "Actions left: 0 / %d" % maximum, "The counter displays zero")
 	field._on_next_turn_pressed()
-	_check(label.text == "Actions left: %d / %d" % [maximum + 1, maximum + 1],
-		"End Turn refills the counter to the increased Day 2 allowance")
+	_check(
+		label.text == "Actions left: %d / %d" % [maximum + 1, maximum + 1],
+		"End Turn refills the counter to the increased Day 2 allowance"
+	)
 
 
 func _check(condition: bool, message: String) -> void:

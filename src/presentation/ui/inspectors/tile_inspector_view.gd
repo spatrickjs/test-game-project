@@ -12,12 +12,6 @@ signal seed_infection_requested
 @export_range(8.0, 64.0, 1.0) var tile_gap: float = 16.0
 @export_range(0.0, 0.5, 0.01) var opening_duration: float = 0.15
 
-var _opening_tween: Tween
-var _opening_offset: float = 0.0
-var _pointer_side: int = 0
-var _pointer_y: float = 0.0
-var _displayed_coordinates: Vector2i = Vector2i(-1, -1)
-
 @export_group("Catalog")
 ## Optional during authoring; an unresolved active ID is displayed explicitly.
 @export var disease_database: DiseaseDatabase
@@ -50,6 +44,12 @@ var _displayed_coordinates: Vector2i = Vector2i(-1, -1)
 @export var immune_bar: ProgressBar
 @export var dead_bar: ProgressBar
 
+var _opening_tween: Tween
+var _opening_offset: float = 0.0
+var _pointer_side: int = 0
+var _pointer_y: float = 0.0
+var _displayed_coordinates: Vector2i = Vector2i(-1, -1)
+
 
 func _ready() -> void:
 	preload("res://src/presentation/ui/inspectors/inspector_theme.gd").apply(self, _bars())
@@ -63,7 +63,10 @@ func _ready() -> void:
 		scroll_container.custom_minimum_size = Vector2(0, 80)
 		scroll_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll_container.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	if seed_infection_button != null and not seed_infection_button.pressed.is_connected(_on_seed_pressed):
+	if (
+		seed_infection_button != null
+		and not seed_infection_button.pressed.is_connected(_on_seed_pressed)
+	):
 		seed_infection_button.pressed.connect(_on_seed_pressed)
 	if close_button != null and not close_button.pressed.is_connected(_on_close_pressed):
 		close_button.pressed.connect(_on_close_pressed)
@@ -131,8 +134,14 @@ func display_cell(cell_state: FieldCellState, crop_data: CropData) -> void:
 		return
 	var opening: bool = not visible or _displayed_coordinates != cell_state.coordinates
 	_displayed_coordinates = cell_state.coordinates
-	title_label.text = crop_data.display_name if cell_state.has_crop and crop_data != null else _terrain_name(cell_state.terrain_type)
-	title_label.tooltip_text = "Tile (%d, %d)" % [cell_state.coordinates.x, cell_state.coordinates.y]
+	title_label.text = (
+		crop_data.display_name
+		if cell_state.has_crop and crop_data != null
+		else _terrain_name(cell_state.terrain_type)
+	)
+	title_label.tooltip_text = (
+		"Tile (%d, %d)" % [cell_state.coordinates.x, cell_state.coordinates.y]
+	)
 	terrain_label.text = "Terrain: %s" % _terrain_name(cell_state.terrain_type)
 	if cell_state.has_fence:
 		terrain_label.text += " (fenced)"
@@ -141,14 +150,23 @@ func display_cell(cell_state: FieldCellState, crop_data: CropData) -> void:
 		macronutrients_label.text = "N: —   P: —   K: —"
 	else:
 		var soil: SoilState = cell_state.soil
-		if is_nan(soil.soil_ph) or is_inf(soil.soil_ph) or soil.soil_ph < 0.0 or soil.soil_ph > 14.0:
+		if (
+			is_nan(soil.soil_ph)
+			or is_inf(soil.soil_ph)
+			or soil.soil_ph < 0.0
+			or soil.soil_ph > 14.0
+		):
 			soil_ph_label.text = "Soil pH: INVALID (%s)" % soil.soil_ph
 		else:
 			soil_ph_label.text = "Soil pH: %.2f" % soil.soil_ph
-		macronutrients_label.text = "Availability\nN: %s   P: %s   K: %s" % [
-			_normalized_text(soil.nitrogen), _normalized_text(soil.phosphorus),
-			_normalized_text(soil.potassium),
-		]
+		macronutrients_label.text = (
+			"Availability\nN: %s   P: %s   K: %s"
+			% [
+				_normalized_text(soil.nitrogen),
+				_normalized_text(soil.phosphorus),
+				_normalized_text(soil.potassium),
+			]
+		)
 		macronutrients_label.text += "\nSoil moisture: " + _normalized_text(soil.moisture)
 	if not cell_state.has_crop:
 		_show_empty_crop()
@@ -163,7 +181,12 @@ func display_cell(cell_state: FieldCellState, crop_data: CropData) -> void:
 		_opening_offset = 8.0
 		_opening_tween = create_tween().set_parallel(true)
 		_opening_tween.tween_property(self, "modulate:a", 1.0, opening_duration)
-		_opening_tween.tween_property(self, "_opening_offset", 0.0, opening_duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		(
+			_opening_tween
+			. tween_property(self, "_opening_offset", 0.0, opening_duration)
+			. set_trans(Tween.TRANS_QUAD)
+			. set_ease(Tween.EASE_OUT)
+		)
 
 
 func clear_display() -> void:
@@ -201,22 +224,35 @@ func _show_empty_crop() -> void:
 func _show_crop(cell: FieldCellState, crop: CropData) -> void:
 	if crop == null or crop.crop_type != cell.crop_type:
 		crop_name_label.text = "Unknown crop (ID %d)" % cell.crop_type
-		growth_label.text = "Growth: %d / — ticks; crop definition unavailable" % cell.growth_elapsed_ticks
+		growth_label.text = (
+			"Growth: %d / — ticks; crop definition unavailable" % cell.growth_elapsed_ticks
+		)
 		growth_bar.hide()
 	elif crop.growth_ticks < 1 or cell.growth_elapsed_ticks < 0:
 		crop_name_label.text = crop.display_name
-		growth_label.text = "Growth: INVALID (%d / %d ticks)" % [cell.growth_elapsed_ticks, crop.growth_ticks]
+		growth_label.text = (
+			"Growth: INVALID (%d / %d ticks)" % [cell.growth_elapsed_ticks, crop.growth_ticks]
+		)
 		growth_bar.hide()
 	else:
 		crop_name_label.text = crop.display_name
-		growth_label.text = "%s — %d / %d ticks" % [
-			"Mature" if cell.is_mature(crop) else "Growing",
-			cell.growth_elapsed_ticks, crop.growth_ticks,
-		]
-		growth_bar.value = minf(100.0, 100.0 * float(cell.growth_elapsed_ticks) / float(crop.growth_ticks))
+		growth_label.text = (
+			"%s — %d / %d ticks"
+			% [
+				"Mature" if cell.is_mature(crop) else "Growing",
+				cell.growth_elapsed_ticks,
+				crop.growth_ticks,
+			]
+		)
+		growth_bar.value = minf(
+			100.0, 100.0 * float(cell.growth_elapsed_ticks) / float(crop.growth_ticks)
+		)
 		growth_label.text += "  ·  %.1f%%" % growth_bar.value
 		growth_bar.show()
-	growth_label.text += "\nVitality: %s | Yield quality: %s" % [_normalized_text(cell.vitality), _normalized_text(1.0 - cell.yield_quality_loss)]
+	growth_label.text += (
+		"\nVitality: %s | Yield quality: %s"
+		% [_normalized_text(cell.vitality), _normalized_text(1.0 - cell.yield_quality_loss)]
+	)
 	disease_label.text = "Active disease: None"
 	if cell.has_active_disease:
 		var disease: DiseaseData = null
@@ -234,8 +270,11 @@ func _show_crop(cell: FieldCellState, crop: CropData) -> void:
 	_display_fraction(immune_label, immune_bar, "Immune", cell.recovered_immune_fraction)
 	_display_fraction(dead_label, dead_bar, "Dead", cell.dead_fraction)
 	var total: float = (
-		cell.susceptible_fraction + cell.exposed_fraction + cell.infected_fraction
-		+ cell.recovered_immune_fraction + cell.dead_fraction
+		cell.susceptible_fraction
+		+ cell.exposed_fraction
+		+ cell.infected_fraction
+		+ cell.recovered_immune_fraction
+		+ cell.dead_fraction
 	)
 	if is_nan(total) or is_inf(total) or absf(total - 1.0) > FieldCellState.FRACTION_SUM_TOLERANCE:
 		state_label.text += "\nINVALID compartment total: %s (expected 1.0)" % total
@@ -297,7 +336,22 @@ func _outcome_name(outcome: SimulationEnums.RemovedOutcome) -> String:
 
 
 func _labels() -> Array[Label]:
-	return [title_label, terrain_label, soil_ph_label, macronutrients_label, crop_name_label, growth_label, disease_label, state_label, removed_outcome_label, susceptible_label, exposed_label, infected_label, immune_label, dead_label]
+	return [
+		title_label,
+		terrain_label,
+		soil_ph_label,
+		macronutrients_label,
+		crop_name_label,
+		growth_label,
+		disease_label,
+		state_label,
+		removed_outcome_label,
+		susceptible_label,
+		exposed_label,
+		infected_label,
+		immune_label,
+		dead_label
+	]
 
 
 func _bars() -> Array[ProgressBar]:
@@ -305,7 +359,9 @@ func _bars() -> Array[ProgressBar]:
 
 
 ## The presenter supplies canvas coordinates and occupied HUD rectangles.
-func place_near_tile(target: Vector2, obstacles: Array[Rect2], tile_half_width: float = 0.0) -> void:
+func place_near_tile(
+	target: Vector2, obstacles: Array[Rect2], tile_half_width: float = 0.0
+) -> void:
 	var bounds: Rect2 = get_viewport_rect()
 	# Keep the card readable when the project stretches its 1280-wide canvas
 	# into a smaller physical window, including portrait phone screens.
@@ -320,7 +376,13 @@ func place_near_tile(target: Vector2, obstacles: Array[Rect2], tile_half_width: 
 	bounds = bounds.grow(-screen_margin * ui_scale)
 	var canvas_inverse: Transform2D = get_canvas_transform().affine_inverse()
 	bounds = canvas_inverse * bounds
-	var chosen: Rect2 = popup_rect(target, bounds, Vector2(popup_width, popup_height) * ui_scale, tile_gap * ui_scale + tile_half_width, obstacles)
+	var chosen: Rect2 = popup_rect(
+		target,
+		bounds,
+		Vector2(popup_width, popup_height) * ui_scale,
+		tile_gap * ui_scale + tile_half_width,
+		obstacles
+	)
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	scale = Vector2.ONE * ui_scale
 	size = chosen.size / ui_scale
@@ -332,18 +394,28 @@ func place_near_tile(target: Vector2, obstacles: Array[Rect2], tile_half_width: 
 		elif chosen.end.x <= target.x - tile_gap * ui_scale + 1.0:
 			_pointer_side = 1
 	var slide: float = _opening_offset * float(-_pointer_side)
-	global_position.x = clampf(global_position.x + slide, bounds.position.x, bounds.end.x - size.x * ui_scale)
+	global_position.x = clampf(
+		global_position.x + slide, bounds.position.x, bounds.end.x - size.x * ui_scale
+	)
 	_pointer_y = clampf((target.y - global_position.y) / ui_scale, 24.0, size.y - 24.0)
 	queue_redraw()
 
 
-static func popup_rect(target: Vector2, bounds: Rect2, desired: Vector2, gap: float, obstacles: Array[Rect2]) -> Rect2:
+static func popup_rect(
+	target: Vector2, bounds: Rect2, desired: Vector2, gap: float, obstacles: Array[Rect2]
+) -> Rect2:
 	var card_size: Vector2 = desired.min(bounds.size)
 	var left_room: float = target.x - gap - bounds.position.x
 	var right_room: float = bounds.end.x - target.x - gap
 	if maxf(left_room, right_room) < card_size.x:
-		card_size = Vector2(minf(bounds.size.x, desired.x * 1.6), minf(card_size.y, maxf(desired.y * 0.36, bounds.size.y * 0.45)))
-		return Rect2(Vector2(bounds.get_center().x - card_size.x * 0.5, bounds.end.y - card_size.y), card_size)
+		card_size = Vector2(
+			minf(bounds.size.x, desired.x * 1.6),
+			minf(card_size.y, maxf(desired.y * 0.36, bounds.size.y * 0.45))
+		)
+		return Rect2(
+			Vector2(bounds.get_center().x - card_size.x * 0.5, bounds.end.y - card_size.y),
+			card_size
+		)
 	var prefer_right: bool = target.x < bounds.get_center().x
 	var best := Rect2()
 	var best_score: float = INF
@@ -351,7 +423,9 @@ static func popup_rect(target: Vector2, bounds: Rect2, desired: Vector2, gap: fl
 		var x: float = target.x + gap if right_side else target.x - gap - card_size.x
 		if x < bounds.position.x or x + card_size.x > bounds.end.x:
 			continue
-		var ideal_y: float = clampf(target.y - card_size.y * 0.4, bounds.position.y, bounds.end.y - card_size.y)
+		var ideal_y: float = clampf(
+			target.y - card_size.y * 0.4, bounds.position.y, bounds.end.y - card_size.y
+		)
 		for y: float in [ideal_y, bounds.position.y, bounds.end.y - card_size.y]:
 			var candidate := Rect2(Vector2(x, y), card_size)
 			var score: float = absf(y - ideal_y) + (0.0 if right_side == prefer_right else 100.0)
@@ -363,7 +437,13 @@ static func popup_rect(target: Vector2, bounds: Rect2, desired: Vector2, gap: fl
 				best = candidate
 	# A panned-offscreen tile can leave both candidates outside the viewport.
 	if best_score == INF:
-		best = Rect2(Vector2(clampf(target.x, bounds.position.x, bounds.end.x - card_size.x), clampf(target.y, bounds.position.y, bounds.end.y - card_size.y)), card_size)
+		best = Rect2(
+			Vector2(
+				clampf(target.x, bounds.position.x, bounds.end.x - card_size.x),
+				clampf(target.y, bounds.position.y, bounds.end.y - card_size.y)
+			),
+			card_size
+		)
 	return best
 
 
@@ -371,7 +451,13 @@ func _draw() -> void:
 	if _pointer_side == 0:
 		return
 	var x: float = 0.0 if _pointer_side < 0 else size.x
-	var points := PackedVector2Array([Vector2(x, _pointer_y - 9), Vector2(x + _pointer_side * 10, _pointer_y), Vector2(x, _pointer_y + 9)])
+	var points := PackedVector2Array(
+		[
+			Vector2(x, _pointer_y - 9),
+			Vector2(x + _pointer_side * 10, _pointer_y),
+			Vector2(x, _pointer_y + 9)
+		]
+	)
 	draw_colored_polygon(points, Color("fbf3df"))
 	draw_polyline(points, Color("b48a4c"), 1.0, true)
 

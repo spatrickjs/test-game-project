@@ -28,7 +28,9 @@ func _run() -> void:
 	var initial_draws: int = warning_draws[0]
 	success = success and initial_draws > 0 and alert._crop_warnings.self_modulate.a == 1.0
 	alert._process(0.5)
-	success = success and not alert.is_flash_visible() and alert._crop_warnings.self_modulate.a == 0.0
+	success = (
+		success and not alert.is_flash_visible() and alert._crop_warnings.self_modulate.a == 0.0
+	)
 	await process_frame
 	alert._process(0.5)
 	success = success and alert.is_flash_visible() and alert._crop_warnings.self_modulate.a == 1.0

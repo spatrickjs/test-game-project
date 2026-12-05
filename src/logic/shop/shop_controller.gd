@@ -17,7 +17,9 @@ var _purchasing: bool = false
 
 ## The balance reader returns current spendable points. The debit must be synchronous
 ## and return false without mutation if the amount cannot be paid.
-func _init(catalog: ShopCatalog, read_balance: Callable = Callable(), try_debit: Callable = Callable()) -> void:
+func _init(
+	catalog: ShopCatalog, read_balance: Callable = Callable(), try_debit: Callable = Callable()
+) -> void:
 	_catalog = catalog
 	_read_balance = read_balance
 	_try_debit = try_debit
@@ -97,4 +99,4 @@ func purchase(item_id: StringName, quantity: int, displayed_total: int) -> bool:
 	_owned[item_id] = current_quantity + quantity
 	purchase_completed.emit(item_id, quantity)
 	_purchasing = false
-	return true
+	return true  # gdlint: ignore=max-returns

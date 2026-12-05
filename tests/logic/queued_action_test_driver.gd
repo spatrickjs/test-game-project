@@ -1,4 +1,6 @@
 extends RefCounted
+
+
 ## Advance the real visual walker deterministically without wall-clock sleeps.
 static func finish(scene: FieldPrototypePresenter) -> bool:
 	if scene.world_view.farmer_agent == null:

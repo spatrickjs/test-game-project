@@ -3,10 +3,12 @@ extends Button
 
 var _authored_offsets: Vector4 = Vector4.ZERO
 
+
 func _ready() -> void:
 	_authored_offsets = Vector4(offset_left, offset_top, offset_right, offset_bottom)
 	get_viewport().size_changed.connect(_apply_safe_area)
 	_apply_safe_area()
+
 
 func _apply_safe_area() -> void:
 	if get_parent() is Control:

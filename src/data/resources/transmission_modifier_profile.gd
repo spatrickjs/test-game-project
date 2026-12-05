@@ -17,6 +17,7 @@ extends Resource
 @export var maximum_effective_beta: float = 1000000.0
 @export var maximum_hazard: float = 1000000.0
 
+
 func validate() -> PackedStringArray:
 	var errors: PackedStringArray = PackedStringArray()
 	if not is_finite(optimal_temperature_min):
@@ -47,7 +48,11 @@ func validate() -> PackedStringArray:
 		errors.append("Temperature interval must be ordered and above absolute zero.")
 	if temperature_falloff_celsius <= 0.0 or potassium_falloff <= 0.0:
 		errors.append("Falloff widths must be positive.")
-	if minimum_weather_multiplier < 0.0 or minimum_weather_multiplier > 1.0 or maximum_weather_multiplier < 1.0:
+	if (
+		minimum_weather_multiplier < 0.0
+		or minimum_weather_multiplier > 1.0
+		or maximum_weather_multiplier < 1.0
+	):
 		errors.append("Weather bounds must contain 1; minimum must be nonnegative.")
 	if humidity_reference < 0.0 or humidity_reference >= 1.0:
 		errors.append("humidity_reference must be in [0,1).")

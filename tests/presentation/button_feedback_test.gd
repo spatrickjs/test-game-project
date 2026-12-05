@@ -2,12 +2,15 @@ extends SceneTree
 
 var failures: PackedStringArray = []
 
+
 func _initialize() -> void:
 	call_deferred("_run")
+
 
 func check(value: bool, message: String) -> void:
 	if not value:
 		failures.append(message)
+
 
 func _run() -> void:
 	var button := Button.new()
@@ -50,7 +53,9 @@ func _run() -> void:
 	await process_frame
 	feedback.call("_process", 0.1)
 	check(feedback.get("_press_amount") == 0.0, "Disabled control clears press")
-	check(button.material.get_shader_parameter("disabled_amount") == 1.0, "Disabled control is dimmed")
+	check(
+		button.material.get_shader_parameter("disabled_amount") == 1.0, "Disabled control is dimmed"
+	)
 	button.disabled = false
 	button.button_down.emit()
 	feedback.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
@@ -61,4 +66,3 @@ func _run() -> void:
 		print("FAIL: ", failure)
 	print("BUTTON_FEEDBACK_PASS" if failures.is_empty() else "BUTTON_FEEDBACK_FAIL")
 	quit(0 if failures.is_empty() else 1)
-

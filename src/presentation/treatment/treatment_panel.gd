@@ -9,8 +9,8 @@ var _treatment_controller: TreatmentController = null
 var _farming_controller: FarmingController = null
 var _container: VBoxContainer = null
 var _treatment_buttons: Dictionary = {}  # treatment_id -> Button
-var _cooldown_labels: Dictionary = {}    # treatment_id -> Label
-var _resistance_bars: Dictionary = {}     # group (int) -> ProgressBar
+var _cooldown_labels: Dictionary = {}  # treatment_id -> Label
+var _resistance_bars: Dictionary = {}  # group (int) -> ProgressBar
 var _queue_label: Label = null
 var _effects_label: Label = null
 var _turn: int = 0
@@ -54,7 +54,9 @@ func _build_ui() -> void:
 		_cooldown_labels[t.treatment_id] = cd_label
 		row.add_child(cd_label)
 	# Resistance bars per group
-	var groups: Array[int] = [TreatmentData.ResistanceGroup.FUNGICIDE, TreatmentData.ResistanceGroup.BACTERICIDE]
+	var groups: Array[int] = [
+		TreatmentData.ResistanceGroup.FUNGICIDE, TreatmentData.ResistanceGroup.BACTERICIDE
+	]
 	for group: int in groups:
 		var bar_row := HBoxContainer.new()
 		_container.add_child(bar_row)
@@ -126,7 +128,12 @@ func refresh(turn: int) -> void:
 		for key: String in _treatment_controller.treatment_state.effects:
 			var e: TreatmentEffect = _treatment_controller.treatment_state.effects[key]
 			if e != null:
-				lines.append("%s (%d,%d) %dt" % [String(e.treatment_id), e.cell.x, e.cell.y, e.remaining_turns])
+				lines.append(
+					(
+						"%s (%d,%d) %dt"
+						% [String(e.treatment_id), e.cell.x, e.cell.y, e.remaining_turns]
+					)
+				)
 		_effects_label.text = ", ".join(lines)
 
 

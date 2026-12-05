@@ -183,15 +183,21 @@ func _build_panel() -> void:
 		gold_panel.set_texture_margin(side, 44.0)
 		gold_panel.set_content_margin(side, 40.0)
 	card.add_theme_stylebox_override("panel", gold_panel)
-	_progress.add_theme_stylebox_override("background", InspectorTheme.box(Color("#e7dcc5"), Color("#d3c3a3"), 7))
-	_progress.add_theme_stylebox_override("fill", InspectorTheme.box(Color("#75934e"), Color("#637e41"), 7))
+	_progress.add_theme_stylebox_override(
+		"background", InspectorTheme.box(Color("#e7dcc5"), Color("#d3c3a3"), 7)
+	)
+	_progress.add_theme_stylebox_override(
+		"fill", InspectorTheme.box(Color("#75934e"), Color("#637e41"), 7)
+	)
 
 
 func _add_button(parent: Container, caption: String) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(48, 44)
-	button.add_theme_stylebox_override("disabled", InspectorTheme.box(Color("#e7dcc580"), Color("#b48a4c55"), 10))
+	button.add_theme_stylebox_override(
+		"disabled", InspectorTheme.box(Color("#e7dcc580"), Color("#b48a4c55"), 10)
+	)
 	button.add_theme_color_override("font_disabled_color", Color("#49372a66"))
 	parent.add_child(button)
 	return button
@@ -219,13 +225,17 @@ func _layout_item() -> void:
 		return
 	var texture_size: Vector2 = _equipment.texture.get_size()
 	var available: Vector2 = (_work_surface.size - Vector2(32, 24)).max(Vector2.ONE)
-	_equipment.size = texture_size * minf(available.x / texture_size.x, available.y / texture_size.y)
+	_equipment.size = (
+		texture_size * minf(available.x / texture_size.x, available.y / texture_size.y)
+	)
 	_equipment.position = (_work_surface.size - _equipment.size) * 0.5
 	for index: int in range(_dirt.size()):
 		var center: Vector2 = DIRT_POSITIONS[_item_index][index]
 		var diameter: float = DIRT_SIZES[_item_index][index] * 0.85
 		_dirt[index].size = Vector2(diameter, diameter)
-		_dirt[index].position = _equipment.position + center * _equipment.size - _dirt[index].size * 0.5
+		_dirt[index].position = (
+			_equipment.position + center * _equipment.size - _dirt[index].size * 0.5
+		)
 
 
 func _refresh_progress() -> void:
@@ -241,7 +251,11 @@ func _refresh_progress() -> void:
 	for dirt: PackedFloat32Array in _remaining:
 		if _get_item_progress(dirt) == 1.0:
 			clean_count += 1
-	_set_label.text = "✓ All equipment clean" if clean_count == ITEMS.size() else "%d of %d clean" % [clean_count, ITEMS.size()]
+	_set_label.text = (
+		"✓ All equipment clean"
+		if clean_count == ITEMS.size()
+		else "%d of %d clean" % [clean_count, ITEMS.size()]
+	)
 
 
 func _get_item_progress(dirt: PackedFloat32Array) -> float:
@@ -282,8 +296,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _try_begin_stroke(pointer: int, viewport_position: Vector2) -> void:
-	var point: Vector2 = _work_surface.get_global_transform_with_canvas().affine_inverse() * viewport_position
-	if _active_pointer != NO_POINTER or not Rect2(Vector2.ZERO, _work_surface.size).has_point(point):
+	var point: Vector2 = (
+		_work_surface.get_global_transform_with_canvas().affine_inverse() * viewport_position
+	)
+	if (
+		_active_pointer != NO_POINTER
+		or not Rect2(Vector2.ZERO, _work_surface.size).has_point(point)
+	):
 		return
 	_active_pointer = pointer
 	_last_contact = point
@@ -298,7 +317,9 @@ func _end_stroke() -> void:
 
 
 func _drag_to(viewport_position: Vector2) -> void:
-	var point: Vector2 = _work_surface.get_global_transform_with_canvas().affine_inverse() * viewport_position
+	var point: Vector2 = (
+		_work_surface.get_global_transform_with_canvas().affine_inverse() * viewport_position
+	)
 	_brush.position = point - BRUSH_CONTACT
 	get_viewport().set_input_as_handled()
 	var movement: Vector2 = point - _last_contact
@@ -329,7 +350,9 @@ func _drag_to(viewport_position: Vector2) -> void:
 		item_cleaned.emit(ITEMS[_item_index])
 
 
-func _distance_inside_dirt(center: Vector2, radius: float, direction: Vector2, distance: float) -> float:
+func _distance_inside_dirt(
+	center: Vector2, radius: float, direction: Vector2, distance: float
+) -> float:
 	var to_center: Vector2 = center - _last_contact
 	var along_stroke: float = to_center.dot(direction)
 	var half_chord_squared: float = radius * radius - to_center.cross(direction) ** 2

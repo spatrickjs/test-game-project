@@ -106,13 +106,18 @@ func enhancer_use_count(cell: Vector2i, window_turns: int, current_turn: int) ->
 
 ## Records a mistake (wrong treatment on a mismatched cell).
 func log_mistake(treatment_id: StringName, disease_id: int, cell: Vector2i, turn: int) -> void:
-	mistakes.append({
-		"treatment_id": String(treatment_id),
-		"disease_id": disease_id,
-		"cell_x": cell.x,
-		"cell_y": cell.y,
-		"turn": turn,
-	})
+	(
+		mistakes
+		. append(
+			{
+				"treatment_id": String(treatment_id),
+				"disease_id": disease_id,
+				"cell_x": cell.x,
+				"cell_y": cell.y,
+				"turn": turn,
+			}
+		)
+	)
 
 
 ## Advances the turn: decrement durations, expire effects, decrement cooldowns,
@@ -128,13 +133,18 @@ func advance_turn(current_turn: int, window_turns: int) -> void:
 		effect.remaining_turns -= 1
 		if effect.remaining_turns <= 0:
 			expired_keys.append(key)
-			events.append({
-				"type": "expired",
-				"treatment_id": String(effect.treatment_id),
-				"cell_x": effect.cell.x,
-				"cell_y": effect.cell.y,
-				"turn": current_turn,
-			})
+			(
+				events
+				. append(
+					{
+						"type": "expired",
+						"treatment_id": String(effect.treatment_id),
+						"cell_x": effect.cell.x,
+						"cell_y": effect.cell.y,
+						"turn": current_turn,
+					}
+				)
+			)
 	for key: String in expired_keys:
 		effects.erase(key)
 	# Decrement cooldowns

@@ -7,6 +7,8 @@ extends Resource
 ## UNSET forces explicit classification in every resource; validation fails on it.
 enum DiseaseCategory { UNSET = -1, FUNGAL = 0, BACTERIAL = 1, VIRAL = 2 }
 
+const DISEASE_ID = SimulationEnums.DiseaseId
+
 @export_group("Identity")
 @export var disease_id: SimulationEnums.DiseaseId = SimulationEnums.DiseaseId.RSSI
 @export var display_name: String = ""
@@ -20,7 +22,9 @@ enum DiseaseCategory { UNSET = -1, FUNGAL = 0, BACTERIAL = 1, VIRAL = 2 }
 
 @export_group("Algorithm")
 ## The benchmark runner may override this without mutating the resource.
-@export var default_algorithm: SimulationEnums.SimulationAlgorithm = SimulationEnums.SimulationAlgorithm.SPATIAL_SIR
+@export var default_algorithm: SimulationEnums.SimulationAlgorithm = (
+	SimulationEnums.SimulationAlgorithm.SPATIAL_SIR
+)
 
 @export_group("Compartment Rates")
 ## Rates use inverse simulation-time units, initially one time unit per tick.
@@ -37,7 +41,8 @@ enum DiseaseCategory { UNSET = -1, FUNGAL = 0, BACTERIAL = 1, VIRAL = 2 }
 @export_group("Spatial Neighborhood")
 ## Manhattan radius for VON_NEUMANN_4; Chebyshev radius for MOORE_8.
 ## Both exclude the center tile.
-@export var neighborhood_type: SimulationEnums.NeighborhoodType = SimulationEnums.NeighborhoodType.MOORE_8
+@export
+var neighborhood_type: SimulationEnums.NeighborhoodType = SimulationEnums.NeighborhoodType.MOORE_8
 @export var dispersal_radius: int = 1
 ## Future kernel: exp(-distance_decay * euclidean_distance_in_tiles).
 @export var distance_decay: float = 0.0
@@ -107,7 +112,9 @@ func validate() -> PackedStringArray:
 		for error: String in rule.validate():
 			errors.append("nutrient_susceptibility_rules[%d]: %s" % [index, error])
 		if seen_nutrients.has(rule.nutrient):
-			errors.append("nutrient_susceptibility_rules[%d] duplicates nutrient %d." % [index, rule.nutrient])
+			errors.append(
+				"nutrient_susceptibility_rules[%d] duplicates nutrient %d." % [index, rule.nutrient]
+			)
 		else:
 			seen_nutrients.append(rule.nutrient)
 	return errors
@@ -145,11 +152,7 @@ func copy() -> DiseaseData:
 	return result
 
 
-func _validate_nonnegative(
-	property_name: String,
-	value: float,
-	errors: PackedStringArray
-) -> void:
+func _validate_nonnegative(property_name: String, value: float, errors: PackedStringArray) -> void:
 	if is_nan(value) or is_inf(value):
 		errors.append("%s must be finite." % property_name)
 	elif value < 0.0:
@@ -160,11 +163,11 @@ func _validate_nonnegative(
 ## Called only after disease_id has passed enum validation.
 func _expected_target_crop() -> SimulationEnums.CropType:
 	match disease_id:
-		SimulationEnums.DiseaseId.RSSI, SimulationEnums.DiseaseId.SUGARCANE_SMUT, SimulationEnums.DiseaseId.LEAF_SCALD:
+		DISEASE_ID.RSSI, DISEASE_ID.SUGARCANE_SMUT, DISEASE_ID.LEAF_SCALD:
 			return SimulationEnums.CropType.SUGARCANE
-		SimulationEnums.DiseaseId.RICE_TUNGRO, SimulationEnums.DiseaseId.BACTERIAL_LEAF_BLIGHT, SimulationEnums.DiseaseId.RICE_BLAST:
+		DISEASE_ID.RICE_TUNGRO, DISEASE_ID.BACTERIAL_LEAF_BLIGHT, DISEASE_ID.RICE_BLAST:
 			return SimulationEnums.CropType.RICE
-		SimulationEnums.DiseaseId.COMMON_CORN_RUST, SimulationEnums.DiseaseId.PHILIPPINE_DOWNY_MILDEW, SimulationEnums.DiseaseId.EAR_ROT:
+		DISEASE_ID.COMMON_CORN_RUST, DISEASE_ID.PHILIPPINE_DOWNY_MILDEW, DISEASE_ID.EAR_ROT:
 			return SimulationEnums.CropType.CORN
 	push_error("Cannot resolve target crop for invalid disease_id.")
 	return SimulationEnums.CropType.SUGARCANE

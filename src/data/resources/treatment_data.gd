@@ -65,9 +65,18 @@ func validate() -> PackedStringArray:
 	_validate_mult("susceptibility_mult", susceptibility_mult, errors)
 	_validate_mult("recovery_period_mult", recovery_period_mult, errors)
 	_validate_mult("vitality_loss_mult", vitality_loss_mult, errors)
-	if is_nan(resilience_bonus) or is_inf(resilience_bonus) or resilience_bonus < 0.0 or resilience_bonus > 1.0:
+	if (
+		is_nan(resilience_bonus)
+		or is_inf(resilience_bonus)
+		or resilience_bonus < 0.0
+		or resilience_bonus > 1.0
+	):
 		errors.append("resilience_bonus must be finite and in [0.0, 1.0].")
-	if is_nan(vector_pressure_override) or is_inf(vector_pressure_override) or vector_pressure_override < -1.0:
+	if (
+		is_nan(vector_pressure_override)
+		or is_inf(vector_pressure_override)
+		or vector_pressure_override < -1.0
+	):
 		errors.append("vector_pressure_override must be >= -1.0.")
 	if is_nan(beneficial_index_delta) or is_inf(beneficial_index_delta):
 		errors.append("beneficial_index_delta must be finite.")

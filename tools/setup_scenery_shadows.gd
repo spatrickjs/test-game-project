@@ -1,8 +1,11 @@
 @tool
 extends EditorScript
+
+
 ## Generates editable, simplified occluders for existing scenery atlas tiles.
 func _run() -> void:
 	await run_setup()
+
 
 func run_setup() -> int:
 	var tree: SceneTree = EditorInterface.get_base_control().get_tree()
@@ -24,7 +27,9 @@ func run_setup() -> int:
 		tiles.set_occlusion_layer_light_mask(0, 2)
 		layer.occlusion_enabled = true
 		for source_index: int in range(tiles.get_source_count()):
-			var atlas: TileSetAtlasSource = tiles.get_source(tiles.get_source_id(source_index)) as TileSetAtlasSource
+			var atlas: TileSetAtlasSource = (
+				tiles.get_source(tiles.get_source_id(source_index)) as TileSetAtlasSource
+			)
 			if atlas == null or atlas.resource_name not in ["foliage", "tree"]:
 				continue
 			var image: Image = atlas.texture.get_image()
@@ -34,11 +39,13 @@ func run_setup() -> int:
 				var coords: Vector2i = atlas.get_tile_id(tile_index)
 				var data: TileData = atlas.get_tile_data(coords, 0)
 				if data.get_occluder(0) != null:
-					continue # Preserve hand-edited shapes on subsequent runs.
+					continue  # Preserve hand-edited shapes on subsequent runs.
 				var region: Rect2i = atlas.get_tile_texture_region(coords)
 				var bitmap: BitMap = BitMap.new()
 				bitmap.create_from_image_alpha(image.get_region(region), 0.3)
-				var outlines: Array[PackedVector2Array] = bitmap.opaque_to_polygons(Rect2i(Vector2i.ZERO, region.size), 6.0)
+				var outlines: Array[PackedVector2Array] = bitmap.opaque_to_polygons(
+					Rect2i(Vector2i.ZERO, region.size), 6.0
+				)
 				var points: PackedVector2Array = PackedVector2Array()
 				for outline: PackedVector2Array in outlines:
 					points.append_array(outline)
@@ -47,7 +54,9 @@ func run_setup() -> int:
 				# Eight support points bound GPU work independently of leaf detail.
 				var simple: PackedVector2Array = PackedVector2Array()
 				for direction_index: int in range(8):
-					var direction: Vector2 = Vector2.RIGHT.rotated(TAU * float(direction_index) / 8.0)
+					var direction: Vector2 = Vector2.RIGHT.rotated(
+						TAU * float(direction_index) / 8.0
+					)
 					var best: Vector2 = points[0]
 					for point: Vector2 in points:
 						if point.dot(direction) > best.dot(direction):
@@ -73,7 +82,10 @@ func run_setup() -> int:
 	light.shadow_filter = Light2D.SHADOW_FILTER_PCF5
 	light.shadow_filter_smooth = 1.5
 	light.shadow_color = Color(0.08, 0.10, 0.16, 0.65)
-	light.editor_description = "Soft scenery shadows: PCF5. Adjust Shadow Filter Smooth and Color alpha. Occluder mask uses layer 2."
+	light.editor_description = (
+		"Soft scenery shadows: PCF5. Adjust Shadow Filter Smooth and Color alpha. Occluder "
+		+ "mask uses layer 2."
+	)
 	# Keep the global fill unshadowed: directional 2D shadows extend infinitely.
 	(world.get_node("Lighting/Sunlight") as DirectionalLight2D).shadow_enabled = false
 	EditorInterface.mark_scene_as_unsaved()

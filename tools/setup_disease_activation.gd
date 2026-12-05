@@ -2,8 +2,13 @@
 extends EditorScript
 ## Adds only activation/session wiring, using native Editor serialization.
 
+const ACTIVATION_SCRIPT_PATH := "res://src/logic/environment/disease_activation_controller.gd"
+const POLICY_PATH := "res://src/data/resources/disease_activation/default_activation_policy.tres"
+
+
 func _run() -> void:
 	await run_setup()
+
 
 func run_setup() -> int:
 	var tree: SceneTree = EditorInterface.get_base_control().get_tree()
@@ -21,13 +26,14 @@ func run_setup() -> int:
 	var turns: Node = scene.get("turn_controller") as Node
 	if turns == null:
 		return 1
-	var policy_path: String = "res://src/data/resources/disease_activation/default_activation_policy.tres"
-	if not FileAccess.file_exists(policy_path):
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(policy_path.get_base_dir()))
+	if not FileAccess.file_exists(POLICY_PATH):
+		DirAccess.make_dir_recursive_absolute(
+			ProjectSettings.globalize_path(POLICY_PATH.get_base_dir())
+		)
 		var policy: DiseaseActivationPolicy = DiseaseActivationPolicy.new()
-		if ResourceSaver.save(policy, policy_path) != OK:
+		if ResourceSaver.save(policy, POLICY_PATH) != OK:
 			return 1
-		EditorInterface.get_resource_filesystem().update_file(policy_path)
+		EditorInterface.get_resource_filesystem().update_file(POLICY_PATH)
 		for frame: int in range(3):
 			await tree.process_frame
 	var activation: Node = turns.get("disease_activation_controller") as Node
@@ -36,14 +42,14 @@ func run_setup() -> int:
 		if activation == null:
 			activation = Node.new()
 			activation.name = "DiseaseActivationController"
-			activation.set_script(load("res://src/logic/environment/disease_activation_controller.gd"))
+			activation.set_script(load(ACTIVATION_SCRIPT_PATH))
 			scene.add_child(activation)
 			activation.owner = scene
-	if activation.get_script() != load("res://src/logic/environment/disease_activation_controller.gd"):
+	if activation.get_script() != load(ACTIVATION_SCRIPT_PATH):
 		push_error("Existing activation node has an incompatible script.")
 		return 1
 	if activation.get("policy") == null:
-		activation.set("policy", load(policy_path))
+		activation.set("policy", load(POLICY_PATH))
 	turns.set("disease_activation_controller", activation)
 	var manager: Node = scene.get("game_state_manager") as Node
 	if manager == null:

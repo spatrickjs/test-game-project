@@ -100,7 +100,6 @@ enum AbioticFactor {
 	ATMOSPHERIC_PRESSURE_KPA = 3,
 }
 
-
 enum TerrainType {
 	DRY_SOIL = 0,
 	PADDY_MUD = 1,

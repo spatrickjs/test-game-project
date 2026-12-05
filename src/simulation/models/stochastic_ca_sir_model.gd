@@ -2,7 +2,14 @@ class_name StochasticCASIRModel
 extends RefCounted
 
 
-func evaluate(cell: FieldCellState, disease: DiseaseData, hazard: float, dt: float, rng: RandomNumberGenerator, gamma_scale: float = 1.0) -> FieldCellState:
+func evaluate(
+	cell: FieldCellState,
+	disease: DiseaseData,
+	hazard: float,
+	dt: float,
+	rng: RandomNumberGenerator,
+	gamma_scale: float = 1.0
+) -> FieldCellState:
 	var next: FieldCellState = cell.copy()
 	var state: int = CompartmentMath.one_hot_index(cell)
 	# Exactly one transition per tick; CA entry has already been validated.
