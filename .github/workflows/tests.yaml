@@ -1,0 +1,27 @@
+name: Full Test Suite
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  godot-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: '4.7.2'
+          use-dotnet: false
+      - name: Import Godot project
+        run: godot --headless --import
+      - name: Run GUT Unit Tests
+        run: godot --headless -d -s --path "$PWD" addons/gut/gut_cmdln.gd -gdir=tests/unit/ --gexit
+      - name: Run GUT Integration Tests
+        run: godot --headless -d -s --path "$PWD" addons/gut/gut_cmdln.gd -gdir=tests/integration/ --gexit
+      - name: Run GUT End-to-End Tests
+        run: godot --headless -d -s --path "$PWD" addons/gut/gut_cmdln.gd -gdir=tests/end-to-end/ --gexit
