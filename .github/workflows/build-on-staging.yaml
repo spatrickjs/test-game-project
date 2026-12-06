@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: auto-tag-staging
+  cancel-in-progress: false
+
 jobs:
   pre-commit:
     uses: ./.github/workflows/pre-commit.yaml
@@ -15,10 +19,30 @@ jobs:
   godot-tests:
     uses: ./.github/workflows/tests.yaml
 
+  tag:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.new_version }}
+      version_tag: ${{ steps.version.outputs.new_tag }}
+    steps:
+      - name: Calculate the next semantic prerelease version
+        id: version
+        uses: mathieudutour/github-tag-action@v7
+        with:
+          github_token: ${{ github.token }}
+          release_branches: '^main$'
+          pre_release_branches: '^staging$'
+          append_to_pre_release_tag: rc
+          dry_run: true
+
   export-android:
-    needs: [pre-commit, godot-tests]
+    needs: [pre-commit, godot-tests, tag]
+    if: needs.tag.outputs.version_tag != ''
     permissions:
       contents: write
+    env:
+      DEBUG_BUILD_NAME: sporefeld-debug-${{ needs.tag.outputs.version }}
+      VERSION_TAG: ${{ needs.tag.outputs.version_tag }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -65,7 +89,7 @@ jobs:
 
       - name: Export and verify staging APK
         run: |
-          apk_path="$RUNNER_TEMP/sporefeld-staging-${{ github.sha }}.apk"
+          apk_path="$RUNNER_TEMP/${DEBUG_BUILD_NAME}.apk"
           godot --headless --import
           godot --headless --export-debug "Android" "$apk_path"
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$apk_path"
@@ -73,18 +97,17 @@ jobs:
       - name: Upload staging APK
         uses: actions/upload-artifact@v4
         with:
-          name: sporefeld-staging-apk-${{ github.sha }}
-          path: ${{ runner.temp }}/sporefeld-staging-${{ github.sha }}.apk
+          name: ${{ env.DEBUG_BUILD_NAME }}
+          path: ${{ runner.temp }}/${{ env.DEBUG_BUILD_NAME }}.apk
           if-no-files-found: error
 
       - name: Publish staging APK as a prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="sporefeld-staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" \
-            "$RUNNER_TEMP/sporefeld-staging-${GITHUB_SHA}.apk" \
+          gh release create "$VERSION_TAG" \
+            "$RUNNER_TEMP/${DEBUG_BUILD_NAME}.apk" \
             --target "$GITHUB_SHA" \
-            --title "Staging build ${GITHUB_RUN_NUMBER} (attempt ${GITHUB_RUN_ATTEMPT}, ${GITHUB_SHA:0:6})" \
+            --title "$DEBUG_BUILD_NAME" \
             --notes "Android staging APK built from commit ${GITHUB_SHA}." \
             --prerelease
