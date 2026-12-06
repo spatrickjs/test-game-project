@@ -21,7 +21,7 @@ Both export workflows use Godot 4.7.2 with export templates, Java 17, and the ru
 | `staging` | `sporefeld-staging-apk-<commit SHA>` | The optional `STAGING_DEBUG_KEYSTORE_BASE64` secret supplies a persistent debug key with alias `androiddebugkey` and password `android`. Without it, the workflow generates a fresh key for each run, so testers must uninstall a staging APK signed with a different key before installing the new one. |
 | `main` | `sporefeld-release-apk-<version tag>` | Requires `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEY_ALIAS`, and `ANDROID_RELEASE_KEYSTORE_PASSWORD`. |
 
-Download the staging APK from its workflow run in GitHub Actions or from the GitHub prerelease tagged `sporefeld-staging-<run ID>-<run attempt>`. The APK is named `sporefeld-staging-<commit SHA>.apk` in both places.
+Download the staging APK from its workflow run in GitHub Actions or from the GitHub prerelease. Staging calculates a semantic prerelease version from Git tags and commit history. For example, version `1.3.0-rc.0` uses the Git tag `v1.3.0-rc.0`, the artifact and release title `sporefeld-debug-1.3.0-rc.0`, and the APK filename `sporefeld-debug-1.3.0-rc.0.apk`.
 
 Download the main APK from its workflow run or from the GitHub release with the same version tag. For example, release `v1.2.3` contains `sporefeld-release-v1.2.3.apk`, and the workflow artifact is named `sporefeld-release-apk-v1.2.3`.
 
