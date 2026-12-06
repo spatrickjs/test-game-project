@@ -5,11 +5,41 @@ on:
     branches:
       - main
 
+concurrency:
+  group: auto-tag-main
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
+  pre-commit:
+    uses: ./.github/workflows/pre-commit.yaml
+
+  godot-tests:
+    uses: ./.github/workflows/tests.yaml
+
+  tag:
+    runs-on: ubuntu-24.04
+    outputs:
+      version_tag: ${{ steps.version.outputs.new_tag }}
+    steps:
+      - name: Calculate the next semantic version
+        id: version
+        uses: mathieudutour/github-tag-action@v7
+        with:
+          github_token: ${{ github.token }}
+          release_branches: '^main$'
+          default_bump: 'false'
+          dry_run: true
+
   export-android:
+    needs: [pre-commit, godot-tests, tag]
+    if: needs.tag.outputs.version_tag != ''
+    permissions:
+      contents: write
+    env:
+      VERSION_TAG: ${{ needs.tag.outputs.version_tag }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -62,13 +92,23 @@ jobs:
           unset ANDROID_RELEASE_KEYSTORE_BASE64
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$keystore_path"
 
-          apk_path="$RUNNER_TEMP/release-${GITHUB_SHA}.apk"
+          apk_path="$RUNNER_TEMP/sporefeld-release-${VERSION_TAG}.apk"
           godot --headless --export-release "Android" "$apk_path"
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$apk_path"
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: release-apk-${{ github.sha }}
-          path: ${{ runner.temp }}/release-${{ github.sha }}.apk
+          name: sporefeld-release-apk-${{ env.VERSION_TAG }}
+          path: ${{ runner.temp }}/sporefeld-release-${{ env.VERSION_TAG }}.apk
           if-no-files-found: error
+
+      - name: Publish APK as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$VERSION_TAG" \
+            "$RUNNER_TEMP/sporefeld-release-${VERSION_TAG}.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Sporefeld ${VERSION_TAG}" \
+            --notes "Android release APK built from commit ${GITHUB_SHA}."
