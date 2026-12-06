@@ -65,7 +65,7 @@ jobs:
 
       - name: Export and verify staging APK
         run: |
-          apk_path="$RUNNER_TEMP/staging-${{ github.sha }}.apk"
+          apk_path="$RUNNER_TEMP/sporefeld-staging-${{ github.sha }}.apk"
           godot --headless --import
           godot --headless --export-debug "Android" "$apk_path"
           "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify "$apk_path"
@@ -73,17 +73,17 @@ jobs:
       - name: Upload staging APK
         uses: actions/upload-artifact@v4
         with:
-          name: staging-apk-${{ github.sha }}
-          path: ${{ runner.temp }}/staging-${{ github.sha }}.apk
+          name: sporefeld-staging-apk-${{ github.sha }}
+          path: ${{ runner.temp }}/sporefeld-staging-${{ github.sha }}.apk
           if-no-files-found: error
 
       - name: Publish staging APK as a prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          tag="sporefeld-staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$tag" \
-            "$RUNNER_TEMP/staging-${GITHUB_SHA}.apk" \
+            "$RUNNER_TEMP/sporefeld-staging-${GITHUB_SHA}.apk" \
             --target "$GITHUB_SHA" \
             --title "Staging build ${GITHUB_RUN_NUMBER} (attempt ${GITHUB_RUN_ATTEMPT}, ${GITHUB_SHA:0:6})" \
             --notes "Android staging APK built from commit ${GITHUB_SHA}." \
