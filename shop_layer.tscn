@@ -55,12 +55,11 @@ modulate_color = Color(1.1, 1.1, 1.1, 1)
 texture = ExtResource("5_qm4va")
 modulate_color = Color(0.65, 0.65, 0.65, 0.75)
 
-[node name="ShopPanel" type="ColorRect" unique_id=2117419234 node_paths=PackedStringArray("balance_label", "item_buttons", "item_name", "item_purpose", "details_scroll", "crop_icons_row", "feedback_label", "total_label", "quantity_field", "decrease_button", "increase_button", "purchase_button", "close_button")]
-visible = false
+[node name="ShopPanel" type="Control" unique_id=1701428231 node_paths=PackedStringArray("balance_label", "item_buttons", "item_name", "item_purpose", "details_scroll", "crop_icons_row", "feedback_label", "total_label", "quantity_field", "decrease_button", "increase_button", "purchase_button", "close_button")]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.06, 0.07, 0.05, 0.68)
 script = ExtResource("1_pjbow")
 balance_label = NodePath("Center/Panel/Margin/Content/Header/BalancePanel/Balance")
 item_buttons = NodePath("Center/Panel/Margin/Content/Items/CatalogScroll/Catalog")
@@ -75,6 +74,15 @@ decrease_button = NodePath("Center/Panel/Margin/Content/Footer/Decrease")
 increase_button = NodePath("Center/Panel/Margin/Content/Footer/Increase")
 purchase_button = NodePath("Center/Panel/Margin/Content/Footer/Purchase")
 close_button = NodePath("Center/Panel/Margin/Content/Header/Close")
+
+[node name="BackgroundDim" type="ColorRect" parent="." unique_id=206804283]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05882353, 0.07058824, 0.050980393, 0.6784314)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=186824196]
 layout_mode = 0

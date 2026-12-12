@@ -1,5 +1,5 @@
 class_name ShopPanel
-extends ColorRect
+extends Control
 
 signal close_requested
 
