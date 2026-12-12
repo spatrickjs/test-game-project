@@ -13,7 +13,6 @@
 [ext_resource type="Resource" uid="uid://dfb1u1g6nryvu" path="res://src/data/databases/default_disease_database.tres" id="8_qayry"]
 [ext_resource type="Script" uid="uid://ddq1k2v5ci1j1" path="res://src/data/resources/abiotic_state.gd" id="8_yhesb"]
 [ext_resource type="Resource" uid="uid://cp5eu6rwmxfxc" path="res://src/presentation/world/fence_visual.tres" id="11_11m5t"]
-[ext_resource type="Script" uid="uid://dphgo78jfmxeh" path="res://src/presentation/ui/inspectors/tile_inspector_view.gd" id="12_56fpe"]
 [ext_resource type="Texture2D" uid="uid://bw2pkjwmu08i5" path="res://assets/art/tilesets/terrain/Dry_soil.png" id="13_8xqhb"]
 [ext_resource type="TileSet" uid="uid://bh0d55kljfsfl" path="res://assets/art/tilesets/terrain/resource/tile_set.tres" id="13_aotfg"]
 [ext_resource type="Texture2D" uid="uid://bixoupcnuu5k" path="res://assets/art/tilesets/terrain/Grass.png" id="14_2hfqp"]
@@ -92,6 +91,7 @@
 [ext_resource type="Texture2D" uid="uid://biw4k5jdrvui" path="res://assets/art/buttons/water.png" id="78_k5dj2"]
 [ext_resource type="Texture2D" uid="uid://b8nmwer3gnhq" path="res://assets/art/buttons/water_bucket.png" id="79_6pmr1"]
 [ext_resource type="Texture2D" uid="uid://coldxjmf0g0ci" path="res://assets/art/buttons/sugar_cane.png" id="80_6pmr1"]
+[ext_resource type="PackedScene" uid="uid://oq03llficcxw" path="res://tile_inspector_panel.tscn" id="80_fwll2"]
 [ext_resource type="Texture2D" uid="uid://m5ylu3mefvhr" path="res://assets/art/buttons/fence_button.png" id="80_ga15o"]
 [ext_resource type="Texture2D" uid="uid://bjfxdc1fomejk" path="res://assets/art/buttons/rice_button.png" id="81_ga15o"]
 [ext_resource type="Texture2D" uid="uid://dcoyvifnpnhqm" path="res://assets/art/buttons/corn_button.png" id="82_o1eil"]
@@ -1481,6 +1481,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Panel" type="PanelContainer" parent="HUD" unique_id=423698777]
+visible = false
 offset_left = 14.0
 offset_top = 14.0
 offset_right = 240.0
@@ -1570,261 +1571,7 @@ text = "Actions left: 0 / 0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TileInspectorPanel" type="PanelContainer" parent="HUD" unique_id=716647788 node_paths=PackedStringArray("close_button", "seed_infection_button", "scroll_container", "title_label", "terrain_label", "soil_ph_label", "macronutrients_label", "crop_name_label", "growth_label", "disease_label", "state_label", "removed_outcome_label", "susceptible_label", "exposed_label", "infected_label", "immune_label", "dead_label", "growth_bar", "susceptible_bar", "exposed_bar", "infected_bar", "immune_bar", "dead_bar")]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -989.0
-offset_top = 35.0
-offset_right = -744.0
-offset_bottom = 610.0
-grow_horizontal = 0
-size_flags_horizontal = 3
-mouse_force_pass_scroll_events = false
-script = ExtResource("12_56fpe")
-disease_database = ExtResource("8_qayry")
-close_button = NodePath("Margin/Layout/Header/CloseButton")
-seed_infection_button = NodePath("Margin/Layout/SeedInfectionButton")
-scroll_container = NodePath("Margin/Layout/Scroll")
-title_label = NodePath("Margin/Layout/Header/TitleLabel")
-terrain_label = NodePath("Margin/Layout/Scroll/Content/TerrainLabel")
-soil_ph_label = NodePath("Margin/Layout/Scroll/Content/SoilPHLabel")
-macronutrients_label = NodePath("Margin/Layout/Scroll/Content/MacronutrientsLabel")
-crop_name_label = NodePath("Margin/Layout/Scroll/Content/CropNameLabel")
-growth_label = NodePath("Margin/Layout/Scroll/Content/GrowthLabel")
-disease_label = NodePath("Margin/Layout/Scroll/Content/DiseaseLabel")
-state_label = NodePath("Margin/Layout/Scroll/Content/StateLabel")
-removed_outcome_label = NodePath("Margin/Layout/Scroll/Content/RemovedOutcomeLabel")
-susceptible_label = NodePath("Margin/Layout/Scroll/Content/Compartments/SusceptibleLabel")
-exposed_label = NodePath("Margin/Layout/Scroll/Content/Compartments/ExposedLabel")
-infected_label = NodePath("Margin/Layout/Scroll/Content/Compartments/InfectedLabel")
-immune_label = NodePath("Margin/Layout/Scroll/Content/Compartments/ImmuneLabel")
-dead_label = NodePath("Margin/Layout/Scroll/Content/Compartments/DeadLabel")
-growth_bar = NodePath("Margin/Layout/Scroll/Content/GrowthBar")
-susceptible_bar = NodePath("Margin/Layout/Scroll/Content/Compartments/SusceptibleBar")
-exposed_bar = NodePath("Margin/Layout/Scroll/Content/Compartments/ExposedBar")
-infected_bar = NodePath("Margin/Layout/Scroll/Content/Compartments/InfectedBar")
-immune_bar = NodePath("Margin/Layout/Scroll/Content/Compartments/ImmuneBar")
-dead_bar = NodePath("Margin/Layout/Scroll/Content/Compartments/DeadBar")
-
-[node name="Margin" type="MarginContainer" parent="HUD/TileInspectorPanel" unique_id=1843207620]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
-
-[node name="Layout" type="VBoxContainer" parent="HUD/TileInspectorPanel/Margin" unique_id=836714648]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="Header" type="HBoxContainer" parent="HUD/TileInspectorPanel/Margin/Layout" unique_id=1117545395]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="TitleLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Header" unique_id=662054669]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Tile inspector"
-autowrap_mode = 3
-
-[node name="CloseButton" type="Button" parent="HUD/TileInspectorPanel/Margin/Layout/Header" unique_id=817343230]
-custom_minimum_size = Vector2(64, 44)
-layout_mode = 2
-size_flags_horizontal = 8
-mouse_force_pass_scroll_events = false
-text = "Close"
-
-[node name="Scroll" type="ScrollContainer" parent="HUD/TileInspectorPanel/Margin/Layout" unique_id=1361795520]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-mouse_filter = 0
-mouse_force_pass_scroll_events = false
-horizontal_scroll_mode = 0
-
-[node name="Content" type="VBoxContainer" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll" unique_id=2025552734]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="TerrainHeading" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1911255130]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Terrain & soil"
-autowrap_mode = 3
-
-[node name="TerrainLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=251803910]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Terrain: --"
-autowrap_mode = 3
-
-[node name="SoilPHLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=656821684]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Soil Ph: --"
-autowrap_mode = 3
-
-[node name="MacronutrientsLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1577839116]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Macronutrients: --"
-autowrap_mode = 3
-
-[node name="TerrainSeparator" type="HSeparator" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1060970464]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="CropHeading" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=2002588814]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Crop"
-autowrap_mode = 3
-
-[node name="CropNameLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=414624686]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Crop Name: --"
-autowrap_mode = 3
-
-[node name="GrowthLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1934741546]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Growth: --"
-autowrap_mode = 3
-
-[node name="GrowthBar" type="ProgressBar" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=129060923]
-custom_minimum_size = Vector2(96, 16)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-step = 0.1
-show_percentage = false
-
-[node name="DiseaseSeparator" type="HSeparator" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=385135721]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="EpidemicHeading" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1083131636]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Epidemic state"
-autowrap_mode = 3
-
-[node name="DiseaseLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=621632360]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Disease: --"
-autowrap_mode = 3
-
-[node name="StateLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1861291840]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "State: --"
-autowrap_mode = 3
-
-[node name="RemovedOutcomeLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1337744060]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Removed Outcome: --"
-autowrap_mode = 3
-
-[node name="FractionsHeading" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=1025731924]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Compartment fractions"
-autowrap_mode = 3
-
-[node name="Compartments" type="GridContainer" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content" unique_id=2010737451]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-columns = 2
-
-[node name="SusceptibleLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=893368402]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Susceptible: --"
-autowrap_mode = 3
-
-[node name="SusceptibleBar" type="ProgressBar" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=234288469]
-custom_minimum_size = Vector2(96, 16)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-step = 0.1
-show_percentage = false
-
-[node name="ExposedLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=355441522]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Exposed: --"
-autowrap_mode = 3
-
-[node name="ExposedBar" type="ProgressBar" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=1583083482]
-custom_minimum_size = Vector2(96, 16)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-step = 0.1
-show_percentage = false
-
-[node name="InfectedLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=2017996691]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Infected: --"
-autowrap_mode = 3
-
-[node name="InfectedBar" type="ProgressBar" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=193050931]
-custom_minimum_size = Vector2(96, 16)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-step = 0.1
-show_percentage = false
-
-[node name="ImmuneLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=1581015435]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Immune: --"
-autowrap_mode = 3
-
-[node name="ImmuneBar" type="ProgressBar" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=816722695]
-custom_minimum_size = Vector2(96, 16)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-step = 0.1
-show_percentage = false
-
-[node name="DeadLabel" type="Label" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=1042514811]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Dead: --"
-autowrap_mode = 3
-
-[node name="DeadBar" type="ProgressBar" parent="HUD/TileInspectorPanel/Margin/Layout/Scroll/Content/Compartments" unique_id=1828871947]
-custom_minimum_size = Vector2(96, 16)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-step = 0.1
-show_percentage = false
-
-[node name="SeedInfectionButton" type="Button" parent="HUD/TileInspectorPanel/Margin/Layout" unique_id=1565661412]
-visible = false
-custom_minimum_size = Vector2(64, 44)
-layout_mode = 2
-size_flags_horizontal = 8
-mouse_force_pass_scroll_events = false
-text = "Seed Infection"
+[node name="TileInspectorPanel" parent="HUD" unique_id=1834853140 instance=ExtResource("80_fwll2")]
 
 [node name="FieldToolArc" type="Control" parent="HUD" unique_id=1723018790]
 layout_mode = 3
