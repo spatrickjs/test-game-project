@@ -1270,17 +1270,17 @@ farming_controller = NodePath("FarmingController")
 turn_controller = NodePath("TurnController")
 world_view = NodePath("World")
 tile_inspector = NodePath("HUD/TileInspectorPanel")
-hud_panel = NodePath("HUD/Panel")
+hud_panel = NodePath("HUD/ScorePanel")
 turn_label = NodePath("HUD/TurnCalendar/TurnLabel")
-selected_crop_label = NodePath("HUD/Panel/Margin/Controls/SelectedCropLabel")
-status_label = NodePath("HUD/Panel/Margin/Controls/StatusLabel")
+selected_crop_label = NodePath("HUD/ScorePanel/Margin/Controls/SelectedCropLabel")
+status_label = NodePath("HUD/ScorePanel/Margin/Controls/StatusLabel")
 action_bar_view = NodePath("HUD/ActionPanel")
 sugarcane_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/SugarcaneButton")
 rice_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/RiceButton")
 corn_button = NodePath("HUD/SeedDrawer/Reveal/Tray/Crops/CornButton")
 next_turn_button = NodePath("HUD/FieldToolArc/NextTurnButton")
 undo_button = NodePath("HUD/UndoButton")
-algorithm_selector = NodePath("HUD/Panel/Margin/Controls/AlgorithmSelector")
+algorithm_selector = NodePath("HUD/ScorePanel/Margin/Controls/AlgorithmSelector")
 remove_button = NodePath("HUD/FieldToolPanels/RightPanel/FieldToolRow/RemoveButton")
 transfer_button = NodePath("HUD/BagDrawer/Reveal/Tray/Tools/TransferButton")
 camera_zoom_button = NodePath("HUD/FieldToolArc/CameraZoomButton")
@@ -1480,8 +1480,7 @@ text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Panel" type="PanelContainer" parent="HUD" unique_id=423698777]
-visible = false
+[node name="ScorePanel" type="PanelContainer" parent="HUD" unique_id=423698777]
 offset_left = 14.0
 offset_top = 14.0
 offset_right = 240.0
@@ -1489,15 +1488,15 @@ offset_bottom = 100.0
 mouse_force_pass_scroll_events = false
 theme_override_styles/panel = SubResource("StyleBoxTexture_score_panel")
 
-[node name="Margin" type="MarginContainer" parent="HUD/Panel" unique_id=1575669002]
+[node name="Margin" type="MarginContainer" parent="HUD/ScorePanel" unique_id=1575669002]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Controls" type="VBoxContainer" parent="HUD/Panel/Margin" unique_id=2059401905]
+[node name="Controls" type="VBoxContainer" parent="HUD/ScorePanel/Margin" unique_id=2059401905]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="ScoreLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1256923581]
+[node name="ScoreLabel" type="Label" parent="HUD/ScorePanel/Margin/Controls" unique_id=1256923581]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.26, 0.17, 0.09, 1)
@@ -1507,18 +1506,18 @@ text = "Score: 0 / 1000"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SelectedCropLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1290996043]
+[node name="SelectedCropLabel" type="Label" parent="HUD/ScorePanel/Margin/Controls" unique_id=1290996043]
 visible = false
 layout_mode = 2
 text = "Mode: Inspect"
 
-[node name="StatusLabel" type="Label" parent="HUD/Panel/Margin/Controls" unique_id=1366868233]
+[node name="StatusLabel" type="Label" parent="HUD/ScorePanel/Margin/Controls" unique_id=1366868233]
 visible = false
 layout_mode = 2
 text = "Click a tile to inspect it."
 autowrap_mode = 3
 
-[node name="AlgorithmSelector" type="OptionButton" parent="HUD/Panel/Margin/Controls" unique_id=188980615]
+[node name="AlgorithmSelector" type="OptionButton" parent="HUD/ScorePanel/Margin/Controls" unique_id=188980615]
 visible = false
 custom_minimum_size = Vector2(160, 44)
 layout_mode = 2
