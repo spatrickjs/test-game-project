@@ -1,6 +1,83 @@
 [gd_scene format=4 uid="uid://jx2iyxfaey6a"]
 
 [ext_resource type="TileSet" uid="uid://bh0d55kljfsfl" path="res://assets/art/tilesets/terrain/resource/tile_set.tres" id="1_mk758"]
+[ext_resource type="Texture2D" uid="uid://bw2pkjwmu08i5" path="res://assets/art/tilesets/terrain/Dry_soil.png" id="2_3206j"]
+[ext_resource type="Texture2D" uid="uid://bixoupcnuu5k" path="res://assets/art/tilesets/terrain/Grass.png" id="3_s476j"]
+[ext_resource type="Texture2D" uid="uid://c4fpifar6lrnd" path="res://assets/art/tilesets/terrain/paddy_mud.png.png" id="4_b7h4x"]
+[ext_resource type="Texture2D" uid="uid://ymbkqy087onx" path="res://assets/art/tilesets/foliage/animated_grass_tuft.png" id="5_wox24"]
+[ext_resource type="Texture2D" uid="uid://bg1dp5fsf3rn2" path="res://assets/art/tilesets/tree/sprite_sheettree.png" id="6_c432m"]
+[ext_resource type="Texture2D" uid="uid://cpygagx0xslap" path="res://assets/art/tilesets/tree/sprite_sheettree2.png" id="7_iex2m"]
+[ext_resource type="Texture2D" uid="uid://dblvnis68hd22" path="res://assets/art/tilesets/tree/sprite_sheettree3.png" id="8_dd8wk"]
+[ext_resource type="Script" uid="uid://cpbkj57tukql6" path="res://src/presentation/world/tree_sway.gd" id="9_yxcwp"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_70dgu"]
+resource_name = "dry_soil"
+texture = ExtResource("2_3206j")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(4, -14)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wdk52"]
+resource_name = "grass"
+texture = ExtResource("3_s476j")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(4, -14)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_lqnwa"]
+resource_name = "paddy_mud"
+texture = ExtResource("4_b7h4x")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(4, -14)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_6ml3j"]
+texture = ExtResource("5_wox24")
+texture_region_size = Vector2i(875, 875)
+0:0/animation_columns = 4
+0:0/animation_speed = 7.0
+0:0/animation_frame_0/duration = 1.0
+0:0/animation_frame_1/duration = 1.0
+0:0/animation_frame_2/duration = 1.0
+0:0/animation_frame_3/duration = 1.0
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_liypx"]
+texture = ExtResource("6_c432m")
+texture_region_size = Vector2i(571, 853)
+0:0/animation_columns = 4
+0:0/animation_speed = 8.0
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(-40, 346)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bu154"]
+texture = ExtResource("7_iex2m")
+texture_region_size = Vector2i(571, 853)
+0:0/animation_columns = 4
+0:0/animation_speed = 8.0
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(63, 341)
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0sd5k"]
+texture = ExtResource("8_dd8wk")
+texture_region_size = Vector2i(571, 853)
+0:0/animation_columns = 4
+0:0/animation_speed = 8.0
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(24, 349)
+
+[sub_resource type="TileSet" id="TileSet_uxovr"]
+tile_shape = 1
+tile_layout = 4
+tile_size = Vector2i(276, 140)
+occlusion_layer_0/light_mask = 2
+sources/2 = SubResource("TileSetAtlasSource_lqnwa")
+sources/1 = SubResource("TileSetAtlasSource_wdk52")
+sources/0 = SubResource("TileSetAtlasSource_70dgu")
+sources/3 = SubResource("TileSetAtlasSource_6ml3j")
+sources/4 = SubResource("TileSetAtlasSource_liypx")
+sources/5 = SubResource("TileSetAtlasSource_bu154")
+sources/6 = SubResource("TileSetAtlasSource_0sd5k")
 
 [node name="WorldView" type="Node2D" unique_id=673589198]
 
@@ -37,3 +114,12 @@ y_sort_enabled = true
 tile_map_data = PackedByteArray("AAD9//r/CQAEAAQAAAD9/wQACQAEAAQAAAD+//r/CQAEAAQAAAD+/wQACQAEAAQAAAD///r/CQAEAAQAAAD//wQACQAEAAQAAAAAAPr/CQAEAAQAAAAAAAQACQAEAAQAAAABAPr/CQAEAAQAAAABAAQACQAEAAQAAAACAPr/CQAEAAQAAAACAAQACQAEAAQAAAADAPr/CQAEAAQAAAADAAQACQAEAAQAAAAEAPr/CQAEAAQAAAAEAAQACQAEAAQAAAD8//r/CQAEAAQAAAD8/wQACQAEAAQAAAAFAPv/CQAFAAQAAAAFAPz/CQAFAAQAAAAFAP3/CQAFAAQAAAAFAP7/CQAFAAQAAAAFAP//CQAFAAQAAAAFAAAACQAFAAQAAAAFAAEACQAFAAQAAAAFAAIACQAFAAQAAAAFAAMACQAFAAQAAAD5//3/BwAAAAAAAAD6//7/DAAAAAAAAAA=")
 tile_set = ExtResource("1_mk758")
 navigation_enabled = false
+
+[node name="Trees" type="TileMapLayer" parent="." unique_id=1824219243]
+z_index = 2
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAD///j/BQAAAAAAAAAFAPj/BgAAAAAAAAD2//r/BQAAAAAAAAD3//r/BgAAAAAAAAD3/wgABQAAAAAAAAD4//b/BQAAAAAAAAD4//n/BgAAAAAAAAD4//r/BAAAAAAAAAD4/wgABAAAAAAAAAD5//b/BAAAAAAAAAD6//j/BgAAAAAAAAD6/wgABgAAAAAAAAD7/wgABgAAAAAAAAD9//b/BAAAAAAAAAD9//j/BgAAAAAAAAD9/wgABAAAAAAAAAD+//n/BQAAAAAAAAD///n/BgAAAAAAAAD//wgABQAAAAAAAAAAAPj/BAAAAAAAAAAAAAkABgAAAAAAAAABAPj/BQAAAAAAAAABAAcABQAAAAAAAAACAPn/BQAAAAAAAAADAPn/BgAAAAAAAAADAAUABQAAAAAAAAADAAcABgAAAAAAAAAEAAMABgAAAAAAAAAFAPn/BgAAAAAAAAAFAPr/BQAAAAAAAAAHAPr/BAAAAAAAAAAIAPr/BgAAAAAAAAAIAAEABgAAAAAAAAAIAAQABQAAAAAAAAAJAPb/BQAAAAAAAAAGAPv/BAAAAAAAAAAHAP3/BAAAAAAAAAAJAPv/BAAAAAAAAAAIAP7/BAAAAAAAAAAJAP3/BAAAAAAAAAAIAAAABAAAAAAAAAAGAP3/BQAAAAAAAAAHAPv/BQAAAAAAAAAIAP3/BQAAAAAAAAAGAP//BQAAAAAAAAAHAPn/BQAAAAAAAAAJAP//BQAAAAAAAAAIAAMABQAAAAAAAAAHAAIABQAAAAAAAAA=")
+tile_set = SubResource("TileSet_uxovr")
+collision_enabled = false
+navigation_enabled = false
+script = ExtResource("9_yxcwp")
