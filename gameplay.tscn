@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://qfydyhpbmdig"]
+
+[ext_resource type="PackedScene" uid="uid://jx2iyxfaey6a" path="res://world_view.tscn" id="2_oe8ih"]
+[ext_resource type="PackedScene" uid="uid://brgfel03v0owv" path="res://hud_view.tscn" id="3_xuee5"]
+
+[node name="GameplayController" type="Node" unique_id=730806340]
+
+[node name="WorldView" parent="." unique_id=673589198 instance=ExtResource("2_oe8ih")]
+
+[node name="HudView" parent="." unique_id=204951239 instance=ExtResource("3_xuee5")]
