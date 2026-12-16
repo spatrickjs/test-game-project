@@ -10,4 +10,8 @@
 [node name="HudView" parent="." unique_id=204951239 instance=ExtResource("3_xuee5")]
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=268701905]
-zoom = Vector2(0.5, 0.5)
+limit_left = -1280
+limit_top = -720
+limit_right = 1280
+limit_bottom = 720
+editor_draw_limits = true
