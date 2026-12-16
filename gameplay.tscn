@@ -8,3 +8,6 @@
 [node name="WorldView" parent="." unique_id=673589198 instance=ExtResource("2_oe8ih")]
 
 [node name="HudView" parent="." unique_id=204951239 instance=ExtResource("3_xuee5")]
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=268701905]
+zoom = Vector2(0.5, 0.5)
