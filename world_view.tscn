@@ -107,7 +107,7 @@ tile_map_data = PackedByteArray("AAD4/wUAAwAAAAAAAAD5/wUABAAAAAAAAAD6/wUABAAAAAA
 tile_set = ExtResource("1_mk758")
 navigation_enabled = false
 
-[node name="Foliage" type="TileMapLayer" parent="." unique_id=1218547690]
+[node name="DecorativeObjects" type="TileMapLayer" parent="." unique_id=1218547690]
 editor_description = "DESIGN HERE: scenery tiles and child sprites/scenes such as trees, roads and foliage."
 z_index = 2
 y_sort_enabled = true
