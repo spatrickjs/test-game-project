@@ -123,3 +123,12 @@ tile_set = SubResource("TileSet_uxovr")
 collision_enabled = false
 navigation_enabled = false
 script = ExtResource("9_yxcwp")
+
+[node name="Interactable" type="TileMapLayer" parent="." unique_id=618259324]
+editor_description = "PAINT HERE: manual ground outside the 9x9 playable area (coordinates 0..8 on both axes)."
+z_index = 3
+y_sort_enabled = true
+tile_set = ExtResource("1_mk758")
+collision_enabled = false
+navigation_enabled = false
+navigation_visibility_mode = 1

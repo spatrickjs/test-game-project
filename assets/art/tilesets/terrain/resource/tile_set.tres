@@ -10,7 +10,9 @@
 [ext_resource type="Texture2D" uid="uid://bh0u6vur8l0uc" path="res://assets/art/tilesets/foliage/grass2.png" id="5_eoemk"]
 [ext_resource type="Texture2D" uid="uid://dxgn88ud4p3t7" path="res://assets/art/tilesets/foliage/Isometric Assets 6.png" id="5_reoau"]
 [ext_resource type="Texture2D" uid="uid://c2oq5ik36bl3b" path="res://assets/art/tilesets/extras/caar.png" id="6_5rg5e"]
+[ext_resource type="Texture2D" uid="uid://kojko330eo26" path="res://assets/art/tilesets/terrain/highlighted_interactable_tile.png" id="6_7r5na"]
 [ext_resource type="Texture2D" uid="uid://t0ctppsja7on" path="res://assets/art/tilesets/terrain/TextureAssets.png" id="8_1ojcj"]
+[ext_resource type="Texture2D" uid="uid://dysst3o035jg2" path="res://assets/art/tilesets/terrain/selected_interactable_tile.png" id="12_11wg5"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_reoau"]
 resource_name = "dry_soil"
@@ -90,6 +92,13 @@ texture_region_size = Vector2i(571, 853)
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(0, 200)
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_gnk3v"]
+texture = ExtResource("6_7r5na")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, -16)
+0:1/0 = 0
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_oa2xd"]
 resource_name = "paddy_mud"
 texture = ExtResource("1_td5fv")
@@ -158,6 +167,13 @@ texture_region_size = Vector2i(571, 853)
 0:0/0 = 0
 0:0/0/texture_origin = Vector2i(15, 223)
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_ekt6n"]
+texture = ExtResource("12_11wg5")
+texture_region_size = Vector2i(256, 256)
+0:0/0 = 0
+0:0/0/texture_origin = Vector2i(0, -16)
+0:1/0 = 0
+
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_eoemk"]
 resource_name = "fence"
 texture = ExtResource("5_reoau")
@@ -189,3 +205,5 @@ sources/7 = SubResource("TileSetAtlasSource_r23bm")
 sources/12 = SubResource("TileSetAtlasSource_0aj0n")
 sources/13 = SubResource("TileSetAtlasSource_7r5na")
 sources/6 = SubResource("TileSetAtlasSource_11wg5")
+sources/8 = SubResource("TileSetAtlasSource_ekt6n")
+sources/15 = SubResource("TileSetAtlasSource_gnk3v")
